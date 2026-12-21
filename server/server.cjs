@@ -19,6 +19,7 @@ const catalog=require('./catalog-admin.cjs');
 const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.wasm':'application/wasm','.woff2':'font/woff2'};
 const adminAssets=new Map([['/admin','index.html'],['/admin/','index.html'],['/admin/dashboard.js','dashboard.js'],['/admin/style.css','style.css']]);
 const scans=require('./scans.cjs');
+const israel=require('./israel.cjs').start();
 async function body(req){
   const chunks=[];let size=0;
   for await(const chunk of req){
@@ -28,6 +29,16 @@ async function body(req){
   }
   try{return JSON.parse(Buffer.concat(chunks).toString())}
   catch{throw Object.assign(Error('Invalid JSON'),{status:400})}
+}
+let mobile;
+function phoneRelease(live){
+  const versions=Object.values(israel.data);
+  if(mobile?.base!==live.hash||versions.some((g,i)=>mobile.versions[i]!==g)){
+    const payload=JSON.stringify({...live.data,israelLocal:israel.data});
+    if(Buffer.byteLength(payload)>32000000)return live;
+    mobile={base:live.hash,versions,payload,hash:crypto.createHash('sha256').update(payload).digest('hex')};
+  }
+  return mobile;
 }
 let minute=0,requests=0;
 function key(s){return crypto.createHash('sha256').update(s).digest()}
@@ -66,7 +77,8 @@ http.createServer(async(req,res)=>{
       if(req.method==='GET'||req.method==='HEAD'){
         if(adminAssets.has(name)){const f=adminAssets.get(name);return finish(200,types[path.extname(f)],fs.readFileSync(path.join(__dirname,'..','dashboard',f)))}
         if(name==='/admin/api/scans')return json(200,scans.list(url.searchParams));
-        if(name==='/admin/api/products')return json(200,require('./products.cjs').search(catalog.active,url.searchParams));
+        if(name==='/admin/api/israel')return json(200,israel.summary());
+        if(name==='/admin/api/products')return json(200,require('./products.cjs').search(catalog.active,url.searchParams,israel.data));
         if(name==='/admin/api/status')return json(200,catalog.status());
         if(name==='/admin/api/changes'){
           if(url.searchParams.get('hash')!==catalog.status().pending)return json(409,{error:'Candidate changed. Reload the review.'});
@@ -93,11 +105,13 @@ http.createServer(async(req,res)=>{
     }
     if(!['GET','HEAD'].includes(req.method))return finish(405,'text/plain','Read only');
     const live=catalog.active;
+    if(name==='/israel-local.json')return json(200,israel.data);
     if(name==='/health')return json(200,{status:'ok',catalog:live.hash});
     if(name==='/catalog/v1.json'){
-      res.setHeader('ETag','"'+live.hash+'"');
-      if(req.headers['if-none-match']==='"'+live.hash+'"')return finish(304,'application/json');
-      return finish(200,'application/json',live.payload);
+      const phone=phoneRelease(live);
+      res.setHeader('ETag','"'+phone.hash+'"');
+      if(req.headers['if-none-match']==='"'+phone.hash+'"')return finish(304,'application/json');
+      return finish(200,'application/json',phone.payload);
     }
     const asset=name.slice(1),type=types[path.extname(asset)]||'application/octet-stream';
     if(live.assets.has(asset))return finish(200,type,live.assets.get(asset));

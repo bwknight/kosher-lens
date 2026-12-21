@@ -526,7 +526,7 @@ const markets = {
     "Israel",
     "Chief Rabbinate of Israel",
     "https://data.gov.il/he/datasets/rabanot/mazon",
-    "Import register and selected local listings",
+    "Import register, manufacturers and local directories",
   ],
   IT: [
     "Italy",
@@ -610,6 +610,7 @@ function change() {
   endShelf();
   original=photoSource=null; packageMarks=[];
   market = picker.value;
+  if(market==="IL")globalThis.ilLocal?.load();
   context = null;
   globalThis.scanLog?.resume(null);
   found = "";
@@ -852,12 +853,14 @@ function openSnack(index,pack=null){
 }
 function israelGuides(n){
   if(market!=="IL")return "";
-  return '<details><summary>Israeli-made product? Check local directories</summary><p>The import register covers imported food. Search by name or paste '+(n?'<bdi>'+esc(n)+'</bdi>':"the package barcode")+' in '+link("https://www.ikr.org.il/index2.php?id=2&lang=HEB","IKR")+' or '+link("https://www.kosharot.co.il/index2.php?id=49&lang=HEB","Kosharot recommendations")+'. Compare the exact package and supervision. These links do not verify this scan.</p></details>';
+  return '<details><summary>Israeli-made product? Check local directories</summary><p>Local results include manufacturer labels and business directories. Check the actual seal. Search by name or paste '+(n?'<bdi>'+esc(n)+'</bdi>':"the package barcode")+' in '+link("https://www.ikr.org.il/index2.php?id=2&lang=HEB","IKR")+' or '+link("https://www.kosharot.co.il/index2.php?id=49&lang=HEB","Kosharot recommendations")+'. Compare the exact package and supervision.</p><p>'+link("https://cust-info.bdzjr.org/","Edah HaChareidis inquiries")+' · '+link("https://www.badatz.biz/search/?qclass=27","Beit Yosef factories")+' · '+link("https://data.gov.il/he/datasets/religion-office/kosherbusiness","Religious councils")+' · '+link("https://cbcsales.co.il/cashrut/","CBC certificates")+'</p></details>';
 }
 function domesticPackage(n){
   if(market!=="IL")return null;
   const pack=snackPack(n);
   if(pack)return pack;
+  const indexed=globalThis.ilLocal?.pack(n);
+  if(indexed)return indexed;
   if(["7290000211503","07290000211503","7290001990087","07290001990087"].includes(n))return {
     name:"Sugat White Sugar · 1 kg",hebrew:"סוגת · סוכר לבן · 1 ק״ג",
     importer:"סוגת",identitySource:"https://www.sugat.com/products/white-sugar/",
@@ -921,7 +924,16 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   if(method==="skip")globalThis.scanLog?.resume(null);
   else if(method!=="shelf")globalThis.scanLog?.begin(fromPhoto?"photo":method,n);
   rememberBarcode(n,previous);
+  if(market==="IL"&&globalThis.ilLocal){
+    const ticket=run;
+    await ilLocal.load();
+    if(ticket!==run||market!=="IL")return;
+  }
   const domestic=domesticPackage(n);
+  if(domestic?.ilRow){
+    context={n,q:domestic.ilRow.name,fromPhoto,marks,evidence};
+    return ilLocal.open(domestic.ilRow.id);
+  }
   if(domestic?.snack){
     context={n,q:domestic.name,fromPhoto,marks,evidence};
     return openSnack(osemSnacks.indexOf(domestic.snack),domestic);
@@ -1071,10 +1083,16 @@ async function checkName(
   if(market==="IL"){
     const preview=()=>{
       context.q=input.value.trim();
-      out.innerHTML=snackSuggestions(context.q)||"Loading records…";
+      const local=context.q.length>=2?globalThis.ilLocal?.suggestions(context.q,n):"";
+      out.innerHTML=(snackSuggestions(context.q)+(local||""))||"Loading records…";
     };
     input.oninput=preview;
     preview();
+    if(globalThis.ilLocal){
+      await ilLocal.load();
+      if(run!==t)return;
+      preview();
+    }
   }
   try {
     let list = await loadList();
@@ -1122,8 +1140,13 @@ async function checkName(
           "</p>";
         return;
       }
+      const local=market==="IL"?(globalThis.ilLocal?.suggestions(context.q,n)||""):"";
       const snacks=snackSuggestions(context.q);
-      if(snacks){out.innerHTML=snacks;return}
+      if(snacks){
+        const specific=/ביסלי|מיקס|מאנצ|יום הולדת|biss?li|mix|birthday/i.test(context.q);
+        out.innerHTML=specific&&local?local:snacks+local;
+        return;
+      }
       if(isLocalIceCream(context.q)){
         out.innerHTML=button(esc(localIceCream.name)+'<small dir="rtl">'+esc(localIceCream.hebrew)+'</small>'+
           '<small>Israel · Be’er Tuvia factory · Badatz Beit Yosef seal required</small>',"openIceCreamListing()","item");
@@ -1187,7 +1210,7 @@ async function checkName(
         ids=rows.filter(({i,key})=>key && sugatImporter(list[i]) &&
           productWords.every(w=>key.split(" ").includes(w)));
       }
-      out.innerHTML = ids.length
+      out.innerHTML = local + (ids.length
         ? "<small>" +
           ids.length +
           " suggestions · Check label details</small>" +
@@ -1196,15 +1219,15 @@ async function checkName(
             .map((o) => candidate(list[o.i], o.i))
             .join("") +
           (ids.length > limit ? button("Show more", "more()") : "")
-        : '<div class="status">Unverified · No listing</div><p>Try a shorter brand name or check ' +
+        : local ? "" : '<div class="status">Unverified · No listing</div><p>Try a shorter brand name or check ' +
           official() +
-          ".</p>";
+          ".</p>");
       window.more = () => draw(limit + 25);
     }
     input.oninput = () => draw();
     draw();
   } catch {
-    if (t === run) out.innerHTML = "Register unavailable. Check " + official();
+    if (t === run) out.innerHTML = (market==="IL"?(globalThis.ilLocal?.suggestions(context.q,n)||""):"")+"Register unavailable. Check " + official();
   }
 }
 function back() {

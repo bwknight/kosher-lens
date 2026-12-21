@@ -107,6 +107,11 @@ struct CatalogInstaller {
             else if !data.starts(with:[0x1f,0x8b]) { throw invalid }
             try data.write(to:stage.appendingPathComponent(name))
         }
+        // Optional data section keeps the original catalog format readable by older apps.
+        if let local = obj["israelLocal"] as? [String:Any], !local.isEmpty {
+            let data = try JSONSerialization.data(withJSONObject:local)
+            try data.write(to:stage.appendingPathComponent("israel-local.json"),atomically:true)
+        }
         // Only the bundled templates execute. Downloaded values are serialized as JSON data.
         func value(_ key:String) throws -> String {
             guard let object = obj[key], JSONSerialization.isValidJSONObject(object) else { throw invalid }

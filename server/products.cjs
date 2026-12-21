@@ -18,7 +18,16 @@ function index(release){
   for(const [barcode,[reference,name,conditions]] of release.data.ajRows)add('AR',name,{Barcode:barcode,Reference:reference,Conditions:conditions});
   caches.set(release,rows);return rows;
 }
-function search(release,params){
+const israelIndex=require('../KosherLens/Web/israel.js');
+let cachedIL,previous=[];
+function localRows(data,query){
+  if(!cachedIL||Object.values(data).some((g,i)=>previous[i]!==g)){
+    cachedIL=israelIndex.build(data);
+    previous=Object.values(data);
+  }
+  return query.trim()?cachedIL.search(query):cachedIL.rows;
+}
+function search(release,params,data){
   const country=params.get('country'),words=(params.get('q')||'').slice(0,150).normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
   const offset=Math.max(0,Number.parseInt(params.get('start'),10)||0);
   const page=[],rows=index(release);
@@ -27,6 +36,12 @@ function search(release,params){
     if(country&&country!==item.country)continue;
     if(!words.every(w=>key.includes(item.country==='IL'&&w==='sugat'?'סוגת':w)))continue;
     if(total++>=offset&&page.length<15)page.push(item);
+  }
+  if(data&&(!country||country==='IL')){
+    for(const r of localRows(data,(params.get('q')||'').slice(0,150))){
+      if(total++>=offset&&page.length<15)page.push({country:'IL',name:r.display,details:{
+        Coverage:r.kind,Source:r.source,Category:r.category,Barcode:r.code,Label:r.claim,Date:r.date,URL:r.url}});
+    }
   }
   return {total,rows:page,records:rows.length,barcodes:Object.keys(release.data.codes).length,views:release.data.coCatalog.reviewedViews?.length||0,hash:release.hash};
 }

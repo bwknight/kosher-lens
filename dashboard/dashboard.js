@@ -85,6 +85,13 @@ el('rollback').onclick=async()=>{
   catch(e){error(e)}
 };
 
+api('israel').then(groups=>{
+  const panel=el('localSources');
+  panel.append(make('p','Local references are counted separately. Business and brand entries do not certify products.'));
+  for(const g of groups){
+    panel.append(make('p',[g.key,g.count+' entries',g.codes+' barcodes',g.claims+' label statements',g.date,g.status].join(' · ')));
+  }
+}).catch(()=>el('localSources').textContent='Local source status unavailable');
 let offset=0,requestId=0,delay;
 async function browse(){
   const id=++requestId;
