@@ -758,7 +758,7 @@ function candidate(x, i) {
         market === "IT"
           ? x.tipologia + " · " + x.hekhsher
           : market === "CO" ? [x.status,x.category,x.maker].filter(Boolean).join(" · ")
-          : [x[1],x[2]&&"Manufacturer: "+x[2],x[4]&&"Importer: "+x[4],x[5]&&"Origin: "+x[5]].filter(Boolean).join(" · "),
+          : [x[1],x[2]&&"Manufacturer: "+x[2],x[4]&&"Importer: "+x[4],x[5]&&"Origin: "+x[5],typeof supervisorAt==="function"&&supervisorAt(i)].filter(Boolean).join(" · "),
       ) +
       "</small>",
     "record(" + i + ")",
@@ -1057,7 +1057,7 @@ async function checkName(
         : "") +
       '<label for="term">' +
       (fromPhoto ? "Product name · edit if needed" : "Brand or product name") +
-      '</label><input aria-label="Product name" dir="auto" id="term" placeholder="Type a name" value="' +
+      '</label><input aria-label="Product name" dir="auto" id="term" placeholder="Product, brand or kosher agency" value="' +
       esc(q) +
       '"><small>' +
       official() +
@@ -1065,17 +1065,30 @@ async function checkName(
       area().mode +
       '</small>' + versionNote() +
       (fromPhoto&&!n ? '<details hidden id="memory"><summary>Remember a confirmed or corrected name</summary><p>Check the name above. Save the name and a visual fingerprint on this device for future suggestions. No photo is saved. Add more angles by repeating the scan.</p>'+button("Save confirmed name","rememberExample()")+'<small id="memoryNotice" role="status"></small></details>' : "")+
+      '<div id="sourceHits" aria-live="polite"></div>' +
       '<div id="matches" aria-live="polite">Loading records…</div>' +
       (intro && !fromPhoto ? button("Scan another", "scan()") : ""),
   );
   let t = run,
     input = $("#term"),
     out = $("#matches");
+  let extraCount=0;
+  function supplement(){
+    if(typeof extraSearch==="undefined" || run!==t)return;
+    const panel=$("#sourceHits");
+    if(!panel)return;
+    const result=extraSearch.render(market,input.value,n);
+    extraCount=result.count;
+    panel.innerHTML=result.html;
+  }
+  supplement();
+  input.oninput=supplement;
   if (fromPhoto) input.blur();
   if(fromPhoto && !n && typeof photoSource!=="undefined" && photoSource)comparePhoto();
   if (kind) {
     input.oninput = () => {
       context.q = input.value.trim();
+      supplement();
       guided(out);
     };
     return guided(out);
@@ -1086,7 +1099,7 @@ async function checkName(
       const local=context.q.length>=2?globalThis.ilLocal?.suggestions(context.q,n):"";
       out.innerHTML=(snackSuggestions(context.q)+(local||""))||"Loading records…";
     };
-    input.oninput=preview;
+    input.oninput=()=>{supplement();preview()};
     preview();
     if(globalThis.ilLocal){
       await ilLocal.load();
@@ -1149,7 +1162,7 @@ async function checkName(
       }
       if(isLocalIceCream(context.q)){
         out.innerHTML=button(esc(localIceCream.name)+'<small dir="rtl">'+esc(localIceCream.hebrew)+'</small>'+
-          '<small>Israel · Be’er Tuvia factory · Badatz Beit Yosef seal required</small>',"openIceCreamListing()","item");
+          '<small>Separate factory listing · Only for Be’er Tuvia packages bearing the Badatz Beit Yosef seal</small>',"openIceCreamListing()","item");
         return;
       }
       if(market==="CO" && /\b(?:alpina|papilla)\b/.test(term) &&
@@ -1193,6 +1206,10 @@ async function checkName(
         });
       }
       if(market==="IT" && n)ids=ids.filter(o=>!list[o.i].codici?.length||barcodeIds([list[o.i]],n).length);
+      if(!n && typeof supervisionSearch==="function"){
+        const filtered=supervisionSearch(context.q,rows,list,market);
+        if(filtered)ids=filtered;
+      }
       const numbered = numberedResults(context.q,rows,market);
       if(numbered){
         ids=numbered.exact.filter(o=>Number.isFinite(variantScore(context.q,title(list[o.i]))) && (market!=="IT" || !n || !list[o.i].codici?.length || barcodeIds([list[o.i]],n).length));
@@ -1219,12 +1236,12 @@ async function checkName(
             .map((o) => candidate(list[o.i], o.i))
             .join("") +
           (ids.length > limit ? button("Show more", "more()") : "")
-        : local ? "" : '<div class="status">Unverified · No listing</div><p>Try a shorter brand name or check ' +
+        : local || extraCount ? "" : '<div class="status">Unverified · No listing</div><p>Try a shorter brand name or check ' +
           official() +
           ".</p>");
       window.more = () => draw(limit + 25);
     }
-    input.oninput = () => draw();
+    input.oninput = () => {supplement();draw()};
     draw();
   } catch {
     if (t === run) out.innerHTML = (market==="IL"?(globalThis.ilLocal?.suggestions(context.q,n)||""):"")+"Register unavailable. Check " + official();
