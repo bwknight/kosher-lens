@@ -43,9 +43,12 @@ function ingest(rows){
   check(Array.isArray(rows)&&rows.length&&rows.length<=25);
   return transaction(()=>{
     for(const r of rows){
-      check(r&&typeof r.id==='string'&&uuid.test(r.id)&&typeof r.device==='string'&&uuid.test(r.device));
+      check(r&&typeof r.id==='string'&&uuid.test(r.id));
+      // Older clients send a device ID. New reports are scoped to a single event.
+      if(r.device===undefined)r.device=r.id;
+      check(typeof r.device==='string'&&uuid.test(r.device));
       check(Object.hasOwn(countries,r.country)&&typeof r.country==='string'&&gtin(r.barcode));
-      check(['barcode','photo','shelf','manual','selection'].includes(r.method)&&['unverified','listed','user-confirmed','user-rejected'].includes(r.result));
+      check(['barcode','photo','shelf','manual','selection'].includes(r.method)&&['unverified','listed','kosher-listing','user-confirmed','user-rejected'].includes(r.result));
       check(Number.isSafeInteger(r.at)&&r.at>Date.now()-retention&&r.at<=Date.now()+300000);
       check(Number.isSafeInteger(r.seq)&&r.seq>0&&typeof r.reported==='boolean');
       upsert.run(r.id,r.device,r.at,r.country,r.method,r.barcode,string(r.name,180),r.result,+r.reported,r.seq);
@@ -75,15 +78,15 @@ function list(params){
   const args=[since,country,country];
   const scope=" FROM scans WHERE at>=? AND (?='' OR country=?)";
   const filters={
-    pending:"decision='pending' AND (result='unverified' OR reported=1)",
+    pending:"decision='pending' AND (result IN ('unverified','kosher-listing') OR reported=1)",
     missing:"name='' AND corrected=''",reported:'reported=1',reviewed:"decision<>'pending'",all:'1'
   };
-  const stats=db.prepare(`SELECT count(*) total,count(distinct device) devices,
+  const stats=db.prepare(`SELECT count(*) total,count(distinct CASE WHEN device<>id THEN device END) devices,
     count(distinct CASE WHEN barcode<>'' THEN printf('%014d',cast(barcode as integer)) END) products,
     count(*) FILTER(WHERE ${filters.pending}) pending,count(*) FILTER(WHERE reported=1) reports,
-    count(*) FILTER(WHERE name<>'') named,count(*) FILTER(WHERE result='listed') listed,
+    count(*) FILTER(WHERE name<>'') named,count(*) FILTER(WHERE result IN ('listed','kosher-listing')) listed,
     count(*) FILTER(WHERE decision='kosher') approved`+scope).get(...args);
-  const breakdown=db.prepare("SELECT country,count(*) total,count(*) FILTER(WHERE name<>'') named,count(*) FILTER(WHERE result='unverified') unverified"+scope+" GROUP BY country ORDER BY total DESC").all(...args);
+  const breakdown=db.prepare("SELECT country,count(*) total,count(*) FILTER(WHERE name<>'') named,count(*) FILTER(WHERE result IN ('unverified','kosher-listing')) unverified"+scope+" GROUP BY country ORDER BY total DESC").all(...args);
   const top=extra=>db.prepare("SELECT country,barcode,name,count(*) total"+scope+extra+" GROUP BY country,barcode,name ORDER BY total DESC LIMIT 10").all(...args);
   const q=(params.get('q')||'').slice(0,150).toLowerCase();
   const mode=params.get('mode')||'pending',start=Math.max(0,parseInt(params.get('start'),10)||0);

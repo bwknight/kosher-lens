@@ -1,123 +1,113 @@
-// Sharing is per server and device. Only explicitly selected fields leave the scanner.
+// One random ID per scan. Retries and later confirmations update the same row.
 globalThis.scanLog=(()=>{
   const native=!!window.webkit?.messageHandlers?.catalogUpdate;
-  let origin=native?'':location.origin,current=null,busy=false,timer,controller;
-  const key='kl-share-1',queueKey='kl-pending-1';
+  let origin=native?'':location.origin,current=null,busy=false,timer,failed=false;
+  const memory=new Map(),lifetime=89*86400000;
+  const key=()=> 'kl-outbox-31:'+origin;
   function read(k,fallback){try{return JSON.parse(localStorage.getItem(k))??fallback}catch{return fallback}}
-  function settings(){
-    const s=read(key,{});
-    return origin&&s.origin===origin&&s.device?s:null;
-  }
   function queue(){
-    const device=settings()?.device;
-    return read(queueKey,[]).filter(x=>device&&x.device===device&&Date.now()-x.at<89*86400000);
+    const rows=memory.get(key())||read(key(),[]);
+    return rows.filter(x=>Date.now()-x.at<lifetime);
   }
-  let failed=false,offered=null;
-  function selectListing(name){
-    current=settings()?.listings?start('selection'):null;
-    send(current,name,'unverified');
+  function store(rows){
+    try{localStorage.setItem(key(),JSON.stringify(rows));memory.delete(key())}
+    catch{memory.set(key(),rows)}
+  }
+  function migrate(){
+    const previous=read('kl-share-1',null);
+    if(!previous||previous.origin!==origin)return;
+    // Preserve only already queued reports to this server, never local history.
+    const rows=read('kl-pending-1',[]).filter(e=>e.device===previous.device&&Date.now()-e.at<lifetime);
+    store([...rows,...queue()].slice(-200));
+    if(!memory.has(key()))try{localStorage.removeItem('kl-share-1');localStorage.removeItem('kl-pending-1')}catch{}
+  }
+  function status(){
+    if(!current)return '';
+    return queue().some(x=>x.id===current.id)?
+      (failed?'Upload pending · Retrying automatically':'Sending to dashboard…'):'Received by dashboard';
   }
   function deliveryStatus(barcode){
-    if(current?.seq&&current.country===market&&current.barcode===barcode&&current.device===settings()?.device){
-      return '<small id="delivery" role="status">Sending to dashboard…</small>';
-    }
-    return '';
+    return current?.seq&&current.country===market&&current.barcode===barcode?
+      '<small id="delivery" role="status">'+status()+'</small>':'';
   }
-  function resultStatus(name,barcode){
-    const status=deliveryStatus(barcode);
-    if(status)return status;
-    offered={name,barcode,country:market};
-    return button('Share this product with dashboard','scanLog.panel(true)');
-  }
-  function renderSharing(){
-    const on=settings(),count=queue().length;
+  function render(){
+    const count=queue().length;
     const control=document.getElementById('shareControl');
-    if(control)control.textContent='Scan sharing · '+(!on?'Off':count?count+(failed?' waiting to retry':' pending'):'On');
+    if(control)control.textContent=!origin?'Dashboard unavailable':count?'Dashboard · '+count+(failed?' waiting to retry':' pending'):'Dashboard sync · Automatic';
     const delivery=document.getElementById('delivery');
-    if(delivery&&current&&current.device===on?.device){
-      delivery.textContent=queue().some(e=>e.id===current.id)?
-        (failed?'Upload pending · Retrying automatically':'Sending to dashboard…'):'Received by dashboard';
-    }
-    const status=document.getElementById('queueSize');
-    if(status)status.textContent=count+(failed&&count?' pending · Sync failed. Retrying automatically.':' pending');
+    if(delivery)delivery.textContent=status();
+    const label=document.getElementById('queueSize');
+    if(label)label.textContent=count+' pending'+(count&&failed?' · Retrying automatically':'');
   }
-  function schedule(ms=600){clearTimeout(timer);timer=setTimeout(sync,ms)}
+  function schedule(ms=250){clearTimeout(timer);timer=setTimeout(sync,ms)}
   async function sync(){
-    if(!settings()||busy)return;
+    if(!origin||busy)return;
     const rows=queue().slice(0,25);
-    if(!rows.length){renderSharing();return}
-    busy=true;controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),12000);
-    let retry=60000;
+    if(!rows.length){render();return}
+    busy=true;
+    const server=origin,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
     try{
-      const r=await fetch(origin+'/api/scans',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',
-        body:JSON.stringify(rows),signal:controller.signal});
-      if(!r.ok||(await r.json()).received!==rows.length)return;
-      if(settings()?.device!==rows[0].device)return;
-      const remaining=queue().filter(x=>!rows.some(y=>x.id===y.id&&x.seq===y.seq));
-      localStorage.setItem(queueKey,JSON.stringify(remaining));retry=300;
-    }catch{}finally{
+      const r=await fetch(server+'/api/scans',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',redirect:'error',
+        body:JSON.stringify(rows),signal:controller.signal,keepalive:!native});
+      if(!r.ok||(await r.json()).received!==rows.length)throw Error();
+      if(origin===server){
+        store(queue().filter(x=>!rows.some(y=>x.id===y.id&&x.seq===y.seq)));
+        failed=false;
+      }
+    }catch{if(origin===server)failed=true}
+    finally{
       clearTimeout(timeout);busy=false;
-      if(queue().length)schedule(retry);
-      failed=retry===60000&&settings()?.device===rows[0].device;
-      renderSharing();
+      if(queue().length)schedule(failed?15000:100);
+      render();
     }
-  }
-  function disable(){
-    controller?.abort();clearTimeout(timer);current=null;
-    localStorage.removeItem(key);localStorage.removeItem(queueKey);failed=false;renderSharing();
   }
   function configure(url){
     if(!native)return;
     const next=url?new URL(url):null;
-    origin=next?.protocol==='https:'?next.origin:'';
-    if(!settings())disable();
-    renderSharing();schedule();
+    const server=next?.protocol==='https:'?next.origin:'';
+    if(origin!==server){current=null;failed=false}
+    origin=server;
+    if(origin)migrate();
+    render();schedule();
   }
-  function panel(include=false){
-    if(!include)offered=null;
-    const on=settings();
-    show('Share scan results',!origin?'<p>Configure your HTTPS catalog server with Update offline catalog first.</p>':
-      '<p>Sharing is optional. Send future scans and product listings you select to <b>'+esc(origin)+'</b> for product reviews and statistics.</p>'+
-      '<p>Includes the country, time, input method, barcode, product name or photo-derived suggestion when available, result, flags and a random device ID. Photos and full OCR text stay on your device.</p>'+
-      '<p>Server retention is 90 days. Up to 200 pending events are stored locally for offline sync. Turning this off clears pending events and your sharing ID. Already sent scans remain until expiry.</p>'+
-      (include&&offered?'<p>Include this product: '+esc(offered.name)+'</p>'+button('Enable sharing &amp; send this product','scanLog.toggle(true,true)','primary'):
-      on?'<p>Sharing on · <span id="queueSize">'+queue().length+' pending</span></p>'+button('Sync now','scanLog.sync()')+button('Turn off sharing','scanLog.toggle(false)'):
-        button('Enable sharing','scanLog.toggle(true)','primary')));
-    renderSharing();
-  }
-  function toggle(on,include=false){
-    try{
-      if(on&&origin&&crypto.randomUUID){
-        localStorage.setItem(key,JSON.stringify({origin,device:settings()?.device||crypto.randomUUID(),listings:true}));
-        if(include&&offered?.country===market){
-          current=start('selection',offered.barcode);
-          if(!send(current,offered.name,'unverified'))throw Error();
-        }
-      }
-      else if(on)throw Error();
-      else disable();
-      panel();
-      if(include){document.getElementById('queueSize')?.insertAdjacentHTML('afterend','<small id="delivery" role="status">Sending to dashboard…</small>');sync()}
-    }catch{show('Sharing unavailable','<p>Check secure connection and local storage.</p>')}
+  function panel(){
+    show('Dashboard sync',!origin?'<p>Configure an HTTPS catalog server using Update offline catalog.</p>':
+      '<p>Each scan and selected listing is automatically reported to the administrator at <b>'+esc(origin)+'</b>.</p>'+
+      '<p>Reports include country, time, method, barcode, available product name, result, flags and a random scan ID. Photos, raw label text, typed queries and preferences stay out of reports.</p>'+
+      '<p>The server keeps scans for 90 days. This device queues up to 200 pending reports for offline retries.</p>'+
+      '<p id="queueSize" role="status"></p>'+button('Sync now','scanLog.sync()'));
+    render();
   }
   function start(method,barcode=''){
-    const s=settings();
-    return s?{id:crypto.randomUUID(),device:s.device,country:market,method,barcode,at:Date.now(),seq:0,reported:false}:null;
+    if(!origin||!crypto.randomUUID)return null;
+    return {id:crypto.randomUUID(),country:market,method,barcode,at:Date.now(),seq:0,reported:false};
   }
-  function send(event,name,result){
-    if(!event||event.device!==settings()?.device||event.country!==market)return;
-    event.name=(name===event.barcode||name==='Photo'?'':String(name||'')).replace(/[\x00-\x1f]/g,' ').slice(0,180);
-    event.result=result;event.seq++;
-    try{
-      const pending=queue().filter(x=>x.id!==event.id);pending.push(event);
-      localStorage.setItem(queueKey,JSON.stringify(pending.slice(-200)));renderSharing();schedule();
-      return {...event};
-    }catch{return null}
+  function send(e,name,result){
+    if(!e||!origin||e.country!==market)return;
+    e.name=(name===e.barcode||name==='Photo'?'':String(name||'')).replace(/[\x00-\x1f]/g,' ').slice(0,180);
+    e.result=result;e.seq++;
+    const pending=queue().filter(x=>x.id!==e.id);
+    pending.push({...e});
+    store(pending.slice(-200));render();schedule();
+    return {...e,server:origin};
+  }
+  function begin(method,code=''){
+    current=start(method,code);
+    if(code)send(current,'','unverified');
+  }
+  function selectListing(name,listed=false){
+    current=start('selection');
+    send(current,name,listed?'kosher-listing':'unverified');
+  }
+  function resume(e){
+    if(!e||e.server!==origin){current=null;return}
+    const {server,...row}=e;
+    current=row;
   }
   function save(name,state,code){
     if(!current||current.barcode!==code)return;
     const result=state.startsWith('Matched by barcode · listed by ARI')?'listed':
+      state.startsWith('Kosher listing')?'kosher-listing':
       state.startsWith('Kosher')?'user-confirmed':state.startsWith('Not kosher')?'user-rejected':'unverified';
     return send(current,name,result);
   }
@@ -129,18 +119,18 @@ globalThis.scanLog=(()=>{
   }
   function flag(i){
     const e=hist[i]?.scanEvent;
-    if(!e||e.device!==settings()?.device)return;
-    e.reported=true;send(e,e.name,e.result);
+    if(!e||e.server!==origin)return;
+    const {server,...row}=e;
+    row.reported=true;hist[i].scanEvent=send(row,row.name,row.result);
     try{localStorage.setItem('kl-'+market,JSON.stringify(hist))}catch{}
     historyList();
   }
   window.addEventListener('online',sync);
-  renderSharing();
-  if(!native)schedule();
-  return {selectListing,deliveryStatus,resultStatus,panel,toggle,configure,sync,flag,save,shelf,
-    begin(method,code=''){current=start(method,code)},
-    resume(e){current=e||null},
-    reportButton(h,i){return h.scanEvent&&h.scanEvent.device===settings()?.device?
+  window.addEventListener('pagehide',sync);
+  if(origin){migrate();schedule()}
+  render();
+  return {selectListing,deliveryStatus,resultStatus:(_,code)=>deliveryStatus(code),panel,configure,sync,flag,save,shelf,begin,resume,
+    reportButton(h,i){return h.scanEvent?.server===origin?
       (h.scanEvent.reported?'<small>Flagged for review</small>':button('Report incorrect result','scanLog.flag('+i+')')):''}
   };
 })();

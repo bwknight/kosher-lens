@@ -101,3 +101,9 @@ dialog .status{line-height:1.4}
  .actions button{font-size:.91rem}
 }
 @media(max-width:365px){.actions button{flex:auto}}
+.syncNotice{margin:0 auto 16px;color:#394e69;line-height:1.4;font-size:.85rem}
+.syncNotice button{display:inline;color:#174fae;text-decoration:underline}
+dialog .registryVerdict{position:sticky;top:-12px;z-index:2;box-shadow:0 -14px 0 6px white,0 0 0 4px white;padding:10px 12px;line-height:1.25}
+.registryVerdict small{color:#115c43;font-size:.86rem}
+dialog:has(.registryVerdict){scroll-padding-top:130px}
+@media(max-height:400px){dialog .registryVerdict{position:static}}

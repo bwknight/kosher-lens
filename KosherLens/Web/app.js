@@ -473,6 +473,7 @@ async function readPhoto(f, rect) {
     if(t===run && knownPhoto)return checkName(knownPhoto.q,"","","",knownPhoto.reason,true,true);
     if(t===run && photoSource)
       return checkName("", "", "Text recognition unavailable", "", "", true, false, true);
+    if (t === run)globalThis.scanLog?.save("","Unverified","");
     if (t === run)
       show(
         "Could not read photo",
@@ -629,8 +630,8 @@ function change() {
 picker.onchange = change;
 picker.value = "";
 change();
-function save(name, state, code = "", query = "") {
-  const scanEvent=globalThis.scanLog?.save(name,state,code);
+function save(name, state, code = "", query = "", reportName = name) {
+  const scanEvent=globalThis.scanLog?.save(reportName,state,code);
   hist = [
     { name, state, code, query, scanEvent, entry:context?.entry, date:new Date().toISOString() },
     ...hist.filter((h) => h.name !== name || h.code !== code),
@@ -685,7 +686,7 @@ function help() {
       link(markets.IL[2], "Chief Rabbinate import register") +
       " dated "+esc(listVersions.IL.date)+". It has no barcode field. For Colombia, visual references and vocabulary from the Bogotá list help identify packages. Only VKC records are used for current checks. Colombia uses the " + link(markets.CO[2], "VKC product list") + " dated 14 Dec 2026. It has no barcode field and coverage is incomplete. All three lists are snapshots. Check for updates and compare every package condition.</p><h3>Guided checks</h3><p>Argentina includes a limited set of Ajdut barcodes. In Argentina, open Ajdut Kosher to search by barcode or name and confirm the exact entry. For other markets, open the authority’s directory or PDF and compare the exact entry. The app records what you confirm. A missing record never means non-kosher.</p><h3>Shelf mode · Beta</h3><p>Live view detects barcodes and suggests package names while the camera is steady. Suggestions are temporary and may move between similar packages. Freeze or upload a photo to review detected packages in groups of 30. Package boxes come from the shelf detector or the simpler fallback and can be adjusted. Check shelf tags against the package. Green indicates an eligible barcode listing or your own confirmation. Orange asks for review. Gray is unknown. Red is reserved for an explicit negative result you confirmed. Closing the shelf removes the image.</p><h3>Visual suggestions</h3><p>For photos without a barcode, MobileNet compares packaging on this device against Italian catalog photos, Open Food Facts examples and your saved references. Guided markets also get a visual check. Similar packaging can have different contents. Choose a suggestion to search your selected country. Appearance alone never confirms kosher status.</p>"+dataCredit()+"<h3>Privacy</h3><p>The package library can request a name and photo from Open Food Facts by barcode. Optional corrections and visual fingerprints stay on this device. Export or erase them through History. Symbol suggestions use experimental local detection and never certify a package. Photos are read locally with English and an additional language where supported. Argentina sends the search term to Ajdut when you open its directory. Other unmatched barcodes go to " +
       link("https://world.openfoodfacts.org/", "Open Food Facts") +
-      " (ODbL) for identification only. A guided search can send the query to your chosen authority when you open its link. History stays on this device.</p><p>For everyday use only. Check current alerts and consult your rabbi if unsure.</p>",
+      " (ODbL) for identification only. A guided search can send the query to your chosen authority when you open its link. Your history is local. Each new scan and selected listing sends a product report to the admin dashboard for 90 days. See Dashboard sync for details.</p><p>For everyday use only. Check current alerts and consult your rabbi if unsure.</p>",
   );
 }
 const again = button("Scan another", "scan()", "primary");
@@ -910,10 +911,11 @@ async function checkName(
   context = { q, n, text, label, reason, fromPhoto, familyOnly, marks, evidence, identificationSource };
   let { kind } = area(),
     intro = n || text;
-  if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q);
+  if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q, label || "");
   show(
     familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
     (intro || fromPhoto ? signalSummary() : "") +
+      (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +
           esc(label || "Barcode") +
@@ -1245,21 +1247,22 @@ async function record(i) {
       const kind=category.length===1?{"חלבי":"Dairy","פרווה":"Pareve","בשרי":"Meat"}[category[0]]:"";
       const mark=r[5]==="משולש K"?"Triangle K":r[5];
       const powder=/אבקת חלב (?:נוכרי|נכרי|עכו"ם)/.test(cls+" "+r[13]);
-      listing='<div class="status yes" role="status"><div>Kosher listing'+(kind?' · '+kind:'')+
-        '<small>'+esc([mark,r[7]].filter(Boolean).join(" · Through "))+'</small></div></div>'+
+      listing='<div class="status yes registryVerdict" role="status"><div>Kosher listing'+(kind?' · '+kind:'')+
+        '<small>'+esc([mark,r[7]].filter(Boolean).join(" · Through "))+'</small><small>Check the original package</small></div></div>'+
         '<h3 dir="auto">'+esc(name)+'</h3><div dir="auto">'+esc([r[2],r[4],r[3]].filter(Boolean).join(" · "))+'</div>'+
         '<p class="note"><strong>Package not verified.</strong> Check the original package for the required mark, manufacturer, origin and all conditions below.'+
         (powder?' For those who accept non-Chalav Yisrael milk powder.':'')+'</p>';
     }
     const sharedName=market==="IL"?[name,r[2]].filter(Boolean).join(" · "):name;
     context.selected=sharedName;
-    if(!context.n&&!context.fromPhoto)globalThis.scanLog?.selectListing(sharedName);
-    else if(!context.n)globalThis.scanLog?.save(sharedName,"Unverified","");
+    const recordState=listing?"Kosher listing · Check package":"Unverified · check conditions";
+    if(!context.n&&!context.fromPhoto)globalThis.scanLog?.selectListing(sharedName,!!listing);
+    else if(!context.n)globalThis.scanLog?.save(sharedName,recordState,"");
     const direct=it && context.exact && unconditionalItalianRecord(r,italy.note);
     if (context.n)
       save(
         sharedName,
-        direct ? "Matched by barcode · listed by ARI" : "Unverified · check conditions",
+        direct ? "Matched by barcode · listed by ARI" : recordState,
         context.n,
         name,
       );
@@ -1307,7 +1310,7 @@ function finish(status) {
     state =
       status === 1 ? "Kosher" : status === -1 ? "Not kosher" : "Unverified";
   shelfVerdict(status,name,n);
-  save(name, state + (status ? " · user confirmed" : ""), n, q || name);
+  save(name, state + (status ? " · user confirmed" : ""), n, q || name, selected || label || "");
   show(
     "Product check",
     '<div class="status ' +

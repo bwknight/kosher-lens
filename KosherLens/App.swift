@@ -182,7 +182,7 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
     }
     private func configureScanSharing() {
         guard trusted(web.url) else { return }
-        web.callAsyncJavaScript("globalThis.scanLog?.configure(url)", arguments: ["url": endpoint?.absoluteString ?? ""], in: nil, contentWorld: .page) { _ in }
+        web.callAsyncJavaScript("globalThis.scanLog?.configure(url)", arguments: ["url": endpoint?.absoluteString ?? "https://kosher-lens-production.up.railway.app/"], in: nil, contentWorld: .page) { _ in }
     }
     private func reloadWhenIdle() {
         guard pendingCatalog != nil, presentedViewController == nil, trusted(web.url) else { return }

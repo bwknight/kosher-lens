@@ -118,8 +118,11 @@ el('forward').onclick=()=>{offset+=15;browse().catch(error)};
 el('back').onclick=()=>{offset=Math.max(0,offset-15);browse().catch(error)};
 
 let scanOffset=0,scanRequest=0,reviewing,searchTimer;
+function reportedResult(r){
+  return r.result==='kosher-listing'?'✓ Kosher listing · Check package':r.result;
+}
 function observed(r){
-  return [date(r.at),r.country,r.method,r.name||'Unknown product',r.barcode,r.result,r.reported?'Flagged by user':''].filter(Boolean).join(' · ');
+  return [date(r.at),r.country,r.method,r.name||'Unknown product',r.barcode,reportedResult(r),r.reported?'Flagged by user':''].filter(Boolean).join(' · ');
 }
 function openReview(r){
   reviewing=r;
@@ -140,7 +143,7 @@ async function scans(reset=true){
   if(token!==scanRequest)return;
   if(scanOffset&&scanOffset>=data.total){scanOffset=Math.max(0,scanOffset-20);return scans(false)}
   const s=data.stats;
-  el('scanStats').replaceChildren(...Object.entries({'Scans':s.total,'Unique barcodes':s.products,'Devices':s.devices,'Awaiting review':s.pending,'With names':s.named,'Client listed':s.listed,'User reports':s.reports,'Admin kosher':s.approved}).map(([label,value])=>{
+  el('scanStats').replaceChildren(...Object.entries({'Scans':s.total,'Unique barcodes':s.products,'Awaiting review':s.pending,'With names':s.named,'Client listed':s.listed,'User reports':s.reports,'Admin kosher':s.approved}).map(([label,value])=>{
     const item=make('div','');item.append(make('small',label),make('strong',value.toLocaleString()));return item;
   }));
   const trends=el('scanTrends');trends.replaceChildren();
@@ -152,11 +155,11 @@ async function scans(reset=true){
   const hint=el('scanHelp');
   hint.hidden=data.total>0;
   hint.textContent=s.total?'No scans match these filters. Choose All scans and clear the search field.':
-    'No scans received for this period and country. On the scanning device, open Scan sharing, choose Enable sharing, then scan a product. Check that the server is '+location.origin+'. Earlier private scans and typed searches stay private. Select a listing to share the product.';
+    'No scans received for this period and country. Scan with the latest scanner at '+location.origin+' or check Dashboard sync on your device. Earlier local history is excluded.';
   el('scanRows').replaceChildren(...data.rows.map(r=>{
     const b=make('button','');
     b.append(make('small',date(r.at)+' · '+r.country+' · '+r.method),make('bdi',[r.corrected||r.name||'Unknown product',r.correctedCode||r.barcode].filter(Boolean).join(' · ')),
-      make('span',(r.reported?'Flagged · ':'')+(r.decision==='pending'?r.result:'Admin · '+r.decision)+' ›'));
+      make('span',(r.reported?'Flagged · ':'')+(r.decision==='pending'?reportedResult(r):'Admin · '+r.decision)+' ›'));
     b.onclick=()=>openReview(r);return b;
   }));
   el('scanRange').textContent=data.total?(scanOffset+1)+'–'+(scanOffset+data.rows.length)+' of '+data.total:'No matching scans';
