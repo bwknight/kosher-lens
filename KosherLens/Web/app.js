@@ -796,12 +796,68 @@ function openIceCreamListing(){
     button("Unsure or different package","finish(0)")+
     button("Back to search","back()"),authority);
 }
+// Osem's product pages give supervision by variety. Package codes identify size only.
+// https://www.osem-nestle.co.il/sites/site.prod.osem-nestle.co.il/files/2023-04/תקנון%20מבצע%20חטיפים%20קנה%20קבל.pdf#page=5
+const osemSnacks=[
+  {name:"Classic",he:"קלאסית",aliases:/^(classic|original|קלאסי|קלאסית)$/,
+   source:"במבה/חטיף-במבה-קלאסית",packs:{"7290001302279":60,"7290000066318":80,"7290104508943":200}},
+  {name:"Nougat Cream",he:"במילוי קרם נוגט",aliases:/^(nougat|nugat|נוגט)$/,
+   source:"חטיף-במבה-במילוי-קרם-נוגט",packs:{"7290107876889":45,"7290100687109":60,"7290111565656":150}},
+  {name:"Sweet Strawberry",he:"מתוקה בטעם תות",aliases:/^(sweet|red|strawberry|מתוקה|אדומה|תות)$/,
+   source:"במבה/חטיף-במבה-מתוקה-בטעם-תות",packs:{"7290000066295":30,"7290112966445":100}}
+];
+function snackPack(code){
+  const gtin=String(code||"").replace(/^0(?=\d{13}$)/,"");
+  const snack=osemSnacks.find(s=>Object.hasOwn(s.packs,gtin));
+  if(!snack)return null;
+  return {snack,name:"Osem Bamba "+snack.name+" · "+snack.packs[gtin]+" g",gtin,
+    shelfStatus:"Osem product · Check Badatz Edah HaChareidis seal"};
+}
+function snackSuggestions(query){
+  if(market!=="IL")return "";
+  const words=norm(query).split(" ");
+  if(!words.some(w=>["במבה","במבא","bamba","bambah"].includes(w)))return "";
+  const specific=osemSnacks.filter(s=>words.some(w=>s.aliases.test(w)));
+  const size=words.map(w=>w.match(/^(\d+)(?:g|גרם)?$/)?.[1]).find(Boolean);
+  const options=(specific.length?specific:osemSnacks).filter(s=>!size||Object.values(s.packs).includes(+size));
+  if(!options.length)return '<p>Osem Bamba · Check this size and variety on the original package. No matching size in this catalog.</p>';
+  return '<small>Osem · Choose the exact variety on your bag. Other varieties are unverified.</small>'+
+    options.map(s=>button('Osem Bamba '+s.name+'<small dir="rtl">אסם · במבה '+s.he+'</small>',
+      'openSnack('+osemSnacks.indexOf(s)+')','item')).join("");
+}
+function openSnack(index,pack=null){
+  if(market!=="IL"||!context)return;
+  const s=osemSnacks[index],n=context.n||"";
+  if(!s||pack&&pack.snack!==s)return;
+  const name=pack?.name||"Osem Bamba "+s.name;
+  const classic80=pack?.gtin==="7290000066318";
+  const source=classic80?"https://shop.osem-nestle.co.il/products/במבה-80-קלאסית":
+    "https://www.osem-nestle.co.il/brands/"+s.source;
+  const authority="Osem-Nestlé Israel";
+  Object.assign(context,{exact:!!pack,selected:name,until:"",localSource:link(source,authority),localAuthority:authority,
+    summary:"Badatz Edah HaChareidis Jerusalem · Check the designation on the bag.",
+    entry:{country:"IL",source,date:"2026-12-21",barcodes:Object.keys(s.packs)}});
+  if(!n&&!context.fromPhoto)globalThis.scanLog?.selectListing(name,true);
+  else save(name,"Kosher listing · Check package",n,name);
+  show("Check your Bamba",
+    '<div class="status yes registryVerdict"><div>Kosher listing'+(classic80?' · Pareve':'')+
+    '<small>Badatz Edah HaChareidis Jerusalem</small><small>Check the seal on your bag</small></div></div>'+
+    '<h3>'+esc(name)+'</h3><small dir="rtl">אסם · במבה '+s.he+'</small>'+
+    (pack?'<p>Matched by barcode · '+esc(n)+'</p>':'<p>Selected by name · Package not verified</p>')+
+    '<p>Check the variety and the בד״ץ העדה החרדית ירושלים mark. Follow the package for dairy or pareve status and Passover restrictions.</p>'+
+    context.localSource+'<small>Manufacturer listing checked 2026-12-21</small>'+
+    (globalThis.scanLog?.deliveryStatus(n)||"")+
+    button("I checked the variety and seal","finish(1)","primary")+
+    button("Unsure or different bag","finish(0)")+button("Back to search","back()"),authority);
+}
 function israelGuides(n){
   if(market!=="IL")return "";
   return '<details><summary>Israeli-made product? Check local directories</summary><p>The import register covers imported food. Search by name or paste '+(n?'<bdi>'+esc(n)+'</bdi>':"the package barcode")+' in '+link("https://www.ikr.org.il/index2.php?id=2&lang=HEB","IKR")+' or '+link("https://www.kosharot.co.il/index2.php?id=49&lang=HEB","Kosharot recommendations")+'. Compare the exact package and supervision. These links do not verify this scan.</p></details>';
 }
 function domesticPackage(n){
   if(market!=="IL")return null;
+  const pack=snackPack(n);
+  if(pack)return pack;
   if(["7290000211503","07290000211503","7290001990087","07290001990087"].includes(n))return {
     name:"Sugat White Sugar · 1 kg",hebrew:"סוגת · סוכר לבן · 1 ק״ג",
     importer:"סוגת",identitySource:"https://www.sugat.com/products/white-sugar/",
@@ -866,6 +922,10 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   else if(method!=="shelf")globalThis.scanLog?.begin(fromPhoto?"photo":method,n);
   rememberBarcode(n,previous);
   const domestic=domesticPackage(n);
+  if(domestic?.snack){
+    context={n,q:domestic.name,fromPhoto,marks,evidence};
+    return openSnack(osemSnacks.indexOf(domestic.snack),domestic);
+  }
   if(domestic?.importer)return checkSugatSugar(n,domestic);
   if(domestic)return checkDomesticPackage(n,domestic);
   const local=typeof regional==="function"&&regional(n);
@@ -940,6 +1000,7 @@ async function checkName(
   evidence = fromPhoto ? q : "",
   identificationSource = "",
 ) {
+  if(market==="IL"&&snackSuggestions(q))tryVisual=false;
   context = { q, n, text, label, reason, fromPhoto, familyOnly, marks, evidence, identificationSource };
   let { kind } = area(),
     intro = n || text;
@@ -1007,6 +1068,14 @@ async function checkName(
     };
     return guided(out);
   }
+  if(market==="IL"){
+    const preview=()=>{
+      context.q=input.value.trim();
+      out.innerHTML=snackSuggestions(context.q)||"Loading records…";
+    };
+    input.oninput=preview;
+    preview();
+  }
   try {
     let list = await loadList();
     if (run !== t) return;
@@ -1053,6 +1122,8 @@ async function checkName(
           "</p>";
         return;
       }
+      const snacks=snackSuggestions(context.q);
+      if(snacks){out.innerHTML=snacks;return}
       if(isLocalIceCream(context.q)){
         out.innerHTML=button(esc(localIceCream.name)+'<small dir="rtl">'+esc(localIceCream.hebrew)+'</small>'+
           '<small>Israel · Be’er Tuvia factory · Badatz Beit Yosef seal required</small>',"openIceCreamListing()","item");
@@ -1370,7 +1441,7 @@ function finish(status) {
       (context.localSource || official()) +
       button("Search by name", "back()") +
       again,
-    context.localSource ? localIceCream.authority : null,
+    context.localAuthority || (context.localSource ? localIceCream.authority : null),
   );
 }
 lucide.createIcons();

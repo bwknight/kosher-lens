@@ -43,6 +43,20 @@ for(const group of Object.values(identities))for(const [key,[name,n,v]] of Objec
 }
 picker.value="AR";change();await lookup("7790045001591",true);assert($("#matches").innerHTML.includes("producto/4081"));picker.value="IL";change();await lookup("7290018893746",true);assert(box.innerHTML.includes("CHOCKETA"));assert(box.innerHTML.includes("30/07/2027"));
 assert(valid("7290003643387"));await lookup("7290003643387");assert(box.innerHTML.includes("Sugat White Sugar · 1 kg jar"));assert(!box.innerHTML.includes("&quot;"));assert($("#sugarRecords").innerHTML.includes("סוגת"));assert($("#sugarRecords").innerHTML.includes("SUDZUCKER"));assert(!context.exact);assert.equal(codeInfo("07290003643387",data).status,"Product identified · Check manufacturer and origin");market="US";assert(!domesticPackage("7290003643387"));market="IL";
+for(const query of ["במבה","Bamba","Osem Bamba","במבה אסם"]){
+  $("#term").value=query;await checkName(query,"","No clear text","","",true,false,true);
+  assert.equal(($("#matches").innerHTML.match(/openSnack/g)||[]).length,3);
+}
+assert(snackSuggestions("במבה נוגט").includes("Nougat"));
+assert(!snackSuggestions("במבה נוגט").includes("Classic"));
+assert(!snackSuggestions("Bambara"));
+for(const s of osemSnacks)for(const code of Object.keys(s.packs)){
+  assert(valid(code),code);
+  await lookup(code);
+  assert(context.exact&&box.innerHTML.includes(s.name)&&box.innerHTML.includes("osem-nestle.co.il"),code);
+  assert.equal(codeInfo("0"+code,data).name,context.selected);
+}
+market="US";assert(!snackSuggestions("Bamba"));assert(!domesticPackage("7290000066318"));market="IL";
 assert.strictEqual(importSearchRows(idx),idx);
 for(const query of ["ben and jerrys ice cream","Ben & Jerry’s","Ben & Jerry's Cookie Dough","בן אנד ג׳ריס","גלידת בן וג'ריס","בן & גריס"]){
   $("#term").value=query;await checkName(query);
