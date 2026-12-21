@@ -526,7 +526,7 @@ const markets = {
     "Israel",
     "Chief Rabbinate of Israel",
     "https://data.gov.il/he/datasets/rabanot/mazon",
-    "Import register · Name suggestions",
+    "Import register and selected local listings",
   ],
   IT: [
     "Italy",
@@ -763,6 +763,38 @@ function candidate(x, i) {
     "record(" + i + ")",
     "item",
   );
+}
+// Domestic factory listings supplement the import register. Never infer a flavor or GTIN.
+const localIceCream={
+  name:"Ben & Jerry’s ice cream",hebrew:"גלידת בן אנד ג׳ריס",
+  authority:"Badatz Beit Yosef",source:"https://www.badatz.biz/biz/בן-אנד-גריס/",
+  reviewed:"2026-12-21",
+};
+function isLocalIceCream(query){
+  const key=norm(query.replace(/['’‘׳`]/gu,""));
+  return market==="IL"&&/(?:^| )(?:ben ?(?:(?:and|n) ?)?jerrys?|בן ?(?:(?:אנד|ו) ?)?גריס?)(?: |$)/u.test(key);
+}
+function openIceCreamListing(){
+  if(!context||!isLocalIceCream(context.q))return;
+  const {name,hebrew,authority,source,reviewed}=localIceCream;
+  const {n,fromPhoto}=context;
+  context.exact=false;
+  context.selected=name;
+  context.until="";
+  context.entry={country:market,source,date:reviewed,barcodes:[]};
+  context.summary="Be’er Tuvia · Check dairy or pareve on the sealed package.";
+  context.localSource=link(source,authority);
+  if(!n&&!fromPhoto)globalThis.scanLog?.selectListing(name,true);
+  else save(name,"Kosher listing · Check package",n,name);
+  show("Check your ice cream",
+    '<div class="status yes registryVerdict"><div>Kosher factory listing<small>Sealed packages with the Badatz Beit Yosef seal only</small></div></div>'+
+    '<h3>'+esc(name)+'</h3><small dir="rtl">'+esc(hebrew)+'</small>'+
+    '<p>For ice cream made in Be’er Tuvia, Israel. Check the tub for the בד״ץ בית יוסף seal and the dairy or pareve designation. This listing does not verify a specific flavor, imported tub or scoop shop.</p>'+
+    context.localSource+'<small>Factory listing checked '+reviewed+'</small>'+
+    (globalThis.scanLog?.deliveryStatus(n||"")||"")+
+    button("I checked the factory, seal and designation","finish(1)","primary")+
+    button("Unsure or different package","finish(0)")+
+    button("Back to search","back()"),authority);
 }
 function israelGuides(n){
   if(market!=="IL")return "";
@@ -1017,8 +1049,13 @@ async function checkName(
           (market === "IT"
             ? "ARI / UCEI · "+esc(italy.anno)
             : market === "CO" ? "VKC · Partial list · "+esc(listVersions.CO.date)
-            : "Imported foods only · "+esc(listVersions.IL.date)) +
+            : "Selected local listings and import register · "+esc(listVersions.IL.date)) +
           "</p>";
+        return;
+      }
+      if(isLocalIceCream(context.q)){
+        out.innerHTML=button(esc(localIceCream.name)+'<small dir="rtl">'+esc(localIceCream.hebrew)+'</small>'+
+          '<small>Israel · Be’er Tuvia factory · Badatz Beit Yosef seal required</small>',"openIceCreamListing()","item");
         return;
       }
       if(market==="CO" && /\b(?:alpina|papilla)\b/.test(term) &&
@@ -1330,9 +1367,10 @@ function finish(status) {
           : "The exact package has not been verified. A missing entry does not mean non-kosher.",
       ) +
       "</p>" +
-      official() +
+      (context.localSource || official()) +
       button("Search by name", "back()") +
       again,
+    context.localSource ? localIceCream.authority : null,
   );
 }
 lucide.createIcons();

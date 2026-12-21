@@ -44,6 +44,14 @@ for(const group of Object.values(identities))for(const [key,[name,n,v]] of Objec
 picker.value="AR";change();await lookup("7790045001591",true);assert($("#matches").innerHTML.includes("producto/4081"));picker.value="IL";change();await lookup("7290018893746",true);assert(box.innerHTML.includes("CHOCKETA"));assert(box.innerHTML.includes("30/07/2027"));
 assert(valid("7290003643387"));await lookup("7290003643387");assert(box.innerHTML.includes("Sugat White Sugar · 1 kg jar"));assert(!box.innerHTML.includes("&quot;"));assert($("#sugarRecords").innerHTML.includes("סוגת"));assert($("#sugarRecords").innerHTML.includes("SUDZUCKER"));assert(!context.exact);assert.equal(codeInfo("07290003643387",data).status,"Product identified · Check manufacturer and origin");market="US";assert(!domesticPackage("7290003643387"));market="IL";
 assert.strictEqual(importSearchRows(idx),idx);
+for(const query of ["ben and jerrys ice cream","Ben & Jerry’s","Ben & Jerry's Cookie Dough","בן אנד ג׳ריס","גלידת בן וג'ריס","בן & גריס"]){
+  $("#term").value=query;await checkName(query);
+  assert($("#matches").innerHTML.includes("openIceCreamListing()"),query);
+}
+openIceCreamListing();
+assert(!context.exact);assert(box.innerHTML.includes("badatz.biz"));assert(box.innerHTML.includes("seal only"));
+assert(!isLocalIceCream("Ben cream")&&!isLocalIceCream("Jerry's pizza"));
+market="US";assert(!isLocalIceCream("Ben and Jerrys"));market="IL";
 $("#term").value="Nutella biscuits";await checkName("Nutella biscuits");
 assert(!$("#matches").innerHTML.toLowerCase().includes("nutella peanut"));
 for(let base=0;base<idx.length;base+=1000){
