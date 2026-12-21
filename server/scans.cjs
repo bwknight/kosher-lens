@@ -45,7 +45,7 @@ function ingest(rows){
     for(const r of rows){
       check(r&&typeof r.id==='string'&&uuid.test(r.id)&&typeof r.device==='string'&&uuid.test(r.device));
       check(Object.hasOwn(countries,r.country)&&typeof r.country==='string'&&gtin(r.barcode));
-      check(['barcode','photo','shelf','manual'].includes(r.method)&&['unverified','listed','user-confirmed','user-rejected'].includes(r.result));
+      check(['barcode','photo','shelf','manual','selection'].includes(r.method)&&['unverified','listed','user-confirmed','user-rejected'].includes(r.result));
       check(Number.isSafeInteger(r.at)&&r.at>Date.now()-retention&&r.at<=Date.now()+300000);
       check(Number.isSafeInteger(r.seq)&&r.seq>0&&typeof r.reported==='boolean');
       upsert.run(r.id,r.device,r.at,r.country,r.method,r.barcode,string(r.name,180),r.result,+r.reported,r.seq);

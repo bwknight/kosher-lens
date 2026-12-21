@@ -785,7 +785,7 @@ function domesticPackage(n){
 async function checkSugatSugar(n,product){
   context={n,q:product.name,exact:false};
   save(product.name,product.shelfStatus,n,product.name);
-  show("Product identified",'<h3>'+esc(product.name)+'</h3><p dir="rtl" lang="he">'+esc(product.hebrew)+'</p><small>'+esc(n)+' · '+link(product.identitySource,"Sugat product page")+'</small>'+
+  show("Product identified",(globalThis.scanLog?.resultStatus(product.name,n)||"")+'<h3>'+esc(product.name)+'</h3><p dir="rtl" lang="he">'+esc(product.hebrew)+'</p><small>'+esc(n)+' · '+link(product.identitySource,"Sugat product page")+'</small>'+
     '<p>Sugat is the importer on these records. Compare the manufacturer and country of origin on your package, then check the conditions in that record.</p><div id="sugarRecords" aria-live="polite">Checking the import register…</div>');
   const ticket=run;
   try{
@@ -810,7 +810,7 @@ function checkDomesticPackage(n,product){
   const details='<h3>'+esc(product.name)+'</h3><small>'+esc(n)+' · '+link(product.identitySource,'Product identification')+'</small>'+
     '<p>Badatz Beit Yosef lists Oppenheimer Chocolate as <strong>mehadrin pareve</strong>. Its supervision covers sealed packages bearing its own seal (בד״ץ בית יוסף).</p>'+
     '<p>'+link(product.source,'Read the manufacturer listing and seal requirement')+'</p>';
-  show("Check the sealed package",'<div class="status">'+label+'</div>'+details+
+  show("Check the sealed package",'<div class="status">'+label+'</div>'+(globalThis.scanLog?.resultStatus(product.name,n)||'')+details+
     '<p>Is this the sealed 250 g package with the Badatz Beit Yosef seal?</p>'+
     '<button id="packageYes" class="primary">Yes, I see the seal</button><button id="packageUnsure" class="white">No or unsure</button>',product.authority);
   const resolve=confirmed=>{
@@ -1226,7 +1226,6 @@ async function record(i) {
             "Date restrictions",
             "Label and conditions",
           ].map((f, j) => [f, r[j]]);
-    context.selected = name;
     const meta=listVersions[market];
     context.entry={country:market,row:i,source:meta.source,date:meta.date,version:meta.version,barcodes:it?r.codici||[]:[]};
     if(it)context.exact=!!context.n && byGTIN[context.n.padStart(14,"0")]?.length===1 && barcodeIds([r],context.n).length===1;
@@ -1239,21 +1238,38 @@ async function record(i) {
       : cls + " · " + r[5] + " · " + r[6] + " · Through " + r[7];
     context.until = it || co ? "" : r[7];
     if(context.until && !active(context.until,new Date(Date.now()+30*86400000).toLocaleDateString("sv-SE",{timeZone:"Asia/Jerusalem"})))fields.unshift(["Expiry warning","Expires within 30 days. Check the date before use."]);
+    let listing="";
+    if(market==="IL"){
+      const tags=cls.split("|").map(x=>x.trim());
+      const category=["חלבי","פרווה","בשרי"].filter(x=>tags.includes(x));
+      const kind=category.length===1?{"חלבי":"Dairy","פרווה":"Pareve","בשרי":"Meat"}[category[0]]:"";
+      const mark=r[5]==="משולש K"?"Triangle K":r[5];
+      const powder=/אבקת חלב (?:נוכרי|נכרי|עכו"ם)/.test(cls+" "+r[13]);
+      listing='<div class="status yes" role="status"><div>Kosher listing'+(kind?' · '+kind:'')+
+        '<small>'+esc([mark,r[7]].filter(Boolean).join(" · Through "))+'</small></div></div>'+
+        '<h3 dir="auto">'+esc(name)+'</h3><div dir="auto">'+esc([r[2],r[4],r[3]].filter(Boolean).join(" · "))+'</div>'+
+        '<p class="note"><strong>Package not verified.</strong> Check the original package for the required mark, manufacturer, origin and all conditions below.'+
+        (powder?' For those who accept non-Chalav Yisrael milk powder.':'')+'</p>';
+    }
+    const sharedName=market==="IL"?[name,r[2]].filter(Boolean).join(" · "):name;
+    context.selected=sharedName;
+    if(!context.n&&!context.fromPhoto)globalThis.scanLog?.selectListing(sharedName);
+    else if(!context.n)globalThis.scanLog?.save(sharedName,"Unverified","");
     const direct=it && context.exact && unconditionalItalianRecord(r,italy.note);
     if (context.n)
       save(
-        name,
+        sharedName,
         direct ? "Matched by barcode · listed by ARI" : "Unverified · check conditions",
         context.n,
         name,
       );
     show(
       "Compare your package",
-      signalSummary() +
+      listing + (globalThis.scanLog?.resultStatus(sharedName,context.n||"")||"") +
+        signalSummary(!!listing) +
         (direct ? '<small>Listed by ARI · Review the current package</small>' : '') +
-        '<h3 dir="auto">' +
-        esc(name) +
-        "</h3><small>" +
+        (listing?"":'<h3 dir="auto">'+esc(name)+'</h3>') +
+        "<small>" +
         esc(context.n || "") +
         "</small>" +
         fields
@@ -1299,7 +1315,7 @@ function finish(status) {
       '">' +
       state +
       (status ? " · confirmed by you" : "") +
-      '</div>' + signalSummary(true) + '<h3 dir="auto">' +
+      '</div>' + (globalThis.scanLog?.deliveryStatus(n||"")||"") + signalSummary(true) + '<h3 dir="auto">' +
       esc(name) +
       "</h3><small>" +
       esc(n || "") +

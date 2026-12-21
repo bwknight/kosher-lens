@@ -152,7 +152,7 @@ async function scans(reset=true){
   const hint=el('scanHelp');
   hint.hidden=data.total>0;
   hint.textContent=s.total?'No scans match these filters. Choose All scans and clear the search field.':
-    'No scans received for this period and country. On the scanning device, open Scan sharing, choose Enable sharing, then scan a product. Check that the server is '+location.origin+'. Earlier private scans and name searches stay on the device.';
+    'No scans received for this period and country. On the scanning device, open Scan sharing, choose Enable sharing, then scan a product. Check that the server is '+location.origin+'. Earlier private scans and typed searches stay private. Select a listing to share the product.';
   el('scanRows').replaceChildren(...data.rows.map(r=>{
     const b=make('button','');
     b.append(make('small',date(r.at)+' · '+r.country+' · '+r.method),make('bdi',[r.corrected||r.name||'Unknown product',r.correctedCode||r.barcode].filter(Boolean).join(' · ')),
