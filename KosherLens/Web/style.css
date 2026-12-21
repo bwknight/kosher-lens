@@ -56,3 +56,48 @@ dialog .backShelf:not(.close){margin:0 0 10px;color:#175cea;width:auto;min-heigh
 #tileLayer button.negative{background:#d72e3624}
 
 #liveBoxes .selectedPackage{border:3px solid white;outline:2px solid #18559d;background:#174c7630;color:white;text-shadow:0 1px 3px black;z-index:1}
+#productSearch{width:min(100%,406px);margin:0 0 18px;text-align:left}
+#productSearch label{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}
+#productSearch>div{display:flex;gap:8px;align-items:stretch}
+#productSearch input{min-width:0;font-size:16px;background:white;padding:11px 12px}
+#productSearch input:disabled{opacity:.65}
+#productSearch button{font-size:1rem;height:48px;padding:0 18px;flex-shrink:0}
+#nameHint:empty{display:none}
+#nameHint{color:#843700}
+@media(max-width:740px){#productSearch{margin-inline:auto}}
+
+/* Keep the primary controls together on phone screens. */
+section{background:linear-gradient(120deg,#f3f8ff,#e1eeff);border:1px solid #dbe8f8}
+section>div{max-width:406px}
+section p{font-size:1rem;margin:12px 0}
+h1{font-size:clamp(2.3rem,4.8vw,3.75rem)}
+#source{font-size:.9rem}
+#productSearch{margin-bottom:0}
+#productSearch button,.actions button{border-radius:12px}
+.actions button{flex:1;padding:0 6px;min-height:50px;height:auto;font-size:.96rem}
+.divider{display:flex;align-items:center;gap:12px;color:#485c76;font-size:.86rem;margin:14px 0}
+.divider::before,.divider::after{content:"";height:1px;flex:1;background:#c8d9ee}
+.manual{margin:16px auto 0}
+main>.shelfStart{display:inline-flex;width:calc(50% - 12px);margin-top:16px}
+main>#shareControl{float:right}
+footer{clear:both}
+dialog{line-height:1.5}
+dialog h2{margin-bottom:8px;line-height:1.25}
+dialog h3{overflow-wrap:anywhere;font-size:1.25rem;line-height:1.35}
+dialog small,.provider{font-size:.94rem;color:#465973}
+dialog strong,dialog p b{display:inline;font:inherit;font-weight:800;letter-spacing:normal;color:inherit;background:none;margin:0}
+dialog .status{line-height:1.4}
+.status.yes{display:flex;align-items:center;gap:14px;padding:18px 14px;background:#e8faf1;color:#065c3d;border:1px solid #9bdfbd;font-size:1.12rem}
+.status.yes::before,.shelfRow.listed small::before{content:"✓";display:grid;place-items:center;flex:none;border-radius:50%;background:#fff;color:#008549;border:3px solid currentColor;width:44px;height:44px;font:900 32px/1 Arial,sans-serif}
+.shelfRow.listed small::before{display:inline-grid;font-size:15px;width:20px;height:20px;border-width:2px;margin-right:6px}
+@media(max-width:740px){
+ section{padding:24px 14px}
+ section img{display:none}
+ section p{margin:8px auto 14px}
+ main>.shelfStart{width:100%;margin-top:10px}
+ main>#shareControl{float:none}
+ dialog{padding:22px 17px}
+ .close{right:14px;top:15px}
+ .actions button{font-size:.91rem}
+}
+@media(max-width:365px){.actions button{flex:auto}}

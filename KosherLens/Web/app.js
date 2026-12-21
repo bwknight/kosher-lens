@@ -618,7 +618,7 @@ function change() {
   } catch {}
   document
     .querySelectorAll(
-      ".actions button,.shelfStart,.manual,.grid button:first-child,nav button:first-of-type",
+      "#productSearch input,#productSearch button,.actions button,.shelfStart,.manual,.grid button:first-child,nav button:first-of-type",
     )
     .forEach((b) => (b.disabled = !market && b.id!=="shareControl"));
   $("#source").innerHTML = market ? official() + " · " + area().mode : "";
@@ -877,6 +877,18 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   const known=identityFor(n)||saved||off?.[0];
   if(known)return checkName(known,n,raw,known,"Check the exact package against the selected country’s list.",fromPhoto,false,false,marks,evidence,!identityFor(n)&&!saved&&off?"OFF":"");
   if (t === run) checkName(hint,n,raw,"","Barcode not found in this offline catalog. Check the exact package name or consult the listed authority.",fromPhoto,false,false,marks,evidence);
+}
+function searchByName(){
+  if(!market){picker.focus();return}
+  const field=$("#productName"),name=field.value.trim().replace(/\s+/g," ");
+  if(norm(name).length<2){
+    $("#nameHint").textContent="Enter at least two letters or numbers.";
+    field.focus();
+    return;
+  }
+  $("#nameHint").textContent="";
+  search(name);
+  $("#term")?.blur();
 }
 function search(q = "") {
   globalThis.scanLog?.resume(null);
