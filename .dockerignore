@@ -1,0 +1,8 @@
+*
+!server/
+!server/*.cjs
+!dashboard/
+!dashboard/**
+!KosherLens/
+!KosherLens/Web/
+!KosherLens/Web/**

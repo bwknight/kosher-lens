@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KosherLens · Catalog administration</title><link rel="stylesheet" href="/admin/style.css"><script defer src="/admin/dashboard.js"></script></head>
+<body><header><div><strong>KosherLens</strong><span>Catalog administration</span></div><a href="/">Open scanner ↗</a></header><main>
+<h1>Catalog overview</h1>
+<div class="stats">
+<div><small>Published records</small><strong id="count">…</strong></div>
+<div><small>Countries</small><strong id="markets">…</strong></div>
+<div><small>Italian barcodes</small><strong id="gtins">…</strong></div>
+<div><small>Expiring in 30 days · IL</small><strong id="due">…</strong></div></div>
+<section><div class="bar"><h2>Published products</h2><span id="release"></span></div>
+<p>Search imported lists and Argentine barcode records. Open a row to check package conditions. Guided directories are below.</p>
+<div class="filters"><label>Country<select id="market"><option value="">All indexed countries</option><option value="AR">Argentina</option><option value="CO">Colombia</option><option value="IL">Israel</option><option value="IT">Italy</option></select></label><label class="grow">Search catalog<input id="query" type="search" maxlength="150" placeholder="Brand, barcode, importer or certificate"></label></div>
+<div id="products"></div><div class="bar pager"><span id="range" role="status"></span><div><button id="back">Previous</button> <button id="forward">Next</button></div></div></section><p id="msg" role="status" aria-live="polite"></p>
+<section><div class="bar"><div><h2>Review changes</h2><p id="candidate">Loading catalog…</p></div><button id="stage">Load staged catalog</button></div>
+<div id="review" hidden><div class="filters"><label>Country<select id="country"><option value="">All countries</option></select></label><label>Find a product<input type="search" id="search" placeholder="Product name or reference"></label></div>
+<div id="rows"></div><div class="bar"><div><button id="prev">Previous</button> <button id="next">Next</button> <span id="page"></span></div></div><hr><div class="bar"><span id="scope"></span><div><button id="reject">Reject release</button> <button class="primary" id="publish">Publish release</button></div></div></div></section>
+<section><div class="bar"><div><h2>Country sources</h2><p id="active"></p></div><button id="check">Check sources</button></div><div class="scroll"><table><thead><tr><th>Country</th><th>Official source</th><th>Catalog date</th><th>Last source check</th></tr></thead><tbody id="sources"></tbody></table></div></section>
+<section><h2>Israel · Import certificate dates</h2><p id="expiry"></p><details><summary>Next 20 expirations</summary><div id="soon"></div></details></section><section><h2>Package contributions</h2><p>Choose an opt-in export. Verify names and barcodes before publishing. Approved views improve photo suggestions only.</p><input id="examples" type="file" accept=".json"><button id="reviewViews">Stage for review</button></section><section><h2>Release history</h2><button id="rollback" disabled>Review previous release</button><div id="history"></div></section></main></body></html>

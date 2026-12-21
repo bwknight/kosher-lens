@@ -1,0 +1,50 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process'),net=require('node:net');
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'kosher-admin-')),stage=path.join(tmp,'stage'),root=require('./release.cjs').root;
+let server,base;
+const auth='Basic '+Buffer.from('admin:temporary-integration-test').toString('base64');
+async function start(password='temporary-integration-test'){
+  const port=await new Promise(resolve=>{const s=net.createServer().listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p))})});
+  base='http://127.0.0.1:'+port;
+  server=cp.spawn(process.execPath,[path.join(__dirname,'server.cjs')],{env:{...process.env,PORT:String(port),HOST:'127.0.0.1',KL_STATE:path.join(tmp,'state'),KL_STAGING:stage,KL_ADMIN_PASSWORD:password}});
+  for(let i=0;i<100;i++){try{if((await fetch(base+'/health')).ok)return}catch{}await new Promise(r=>setTimeout(r,50))}
+  throw Error('Server did not start');
+}
+async function stop(){if(server){const done=new Promise(r=>server.once('exit',r));server.kill();await done;server=null}}
+const post=(action,hash)=>fetch(base+'/admin/api/'+action,{method:'POST',headers:{authorization:auth,'x-kosherlens-action':'review','if-match':hash||''}});
+const get=n=>fetch(base+n,{headers:{authorization:auth}});
+(async()=>{
+  fs.cpSync(root,stage,{recursive:true});await start('');
+  assert.equal((await get('/admin')).status,404);await stop();await start();
+  assert.equal((await fetch(base+'/admin')).status,401);assert.equal((await get('/admin')).status,200);
+  assert.equal((await fetch(base+'/admin/api/products')).status,401);
+  const sugar=await (await get('/admin/api/products?country=IL&q=Sugat%20white%20sugar')).json();
+  assert(sugar.total>0&&sugar.rows.every(r=>r.country==='IL'&&r.details.Importer.includes('סוגת')));
+  const barcode=await (await get('/admin/api/products?q=8008343235778')).json();
+  assert(barcode.rows.some(r=>r.name.includes('Rummo')&&r.details['Symbol required']==='Yes'));
+  assert.equal((await (await get('/admin/api/products?country=US')).json()).total,0);
+  const status=await (await get('/admin/api/status')).json();assert.equal(status.countries.length,13);
+  assert.equal((await fetch(base+'/admin/api/stage',{method:'POST',headers:{authorization:auth}})).status,403);
+  assert.equal((await post('stage')).status,409);
+  const co=JSON.parse(fs.readFileSync(path.join(stage,'colombia.json')));co[0].note='TEST · approved package marking required';
+  const bytes=JSON.stringify(co);fs.writeFileSync(path.join(stage,'colombia.json'),bytes);
+  assert.equal((await post('stage')).status,400); // stale version hash
+  const versions=path.join(stage,'versions.js');
+  fs.writeFileSync(versions,fs.readFileSync(versions,'utf8').replace(JSON.parse(require('./release.cjs').build().payload).versions.CO.version,crypto.createHash('sha256').update(bytes).digest('hex').slice(0,12)));
+  const staged=await (await post('stage')).json();assert(staged.pending);
+  const diff=await (await get('/admin/api/changes?country=CO&hash='+staged.pending)).json();
+  assert(diff.rows.some(r=>r.after?.note===co[0].note&&r.before.note!==r.after.note));
+  assert.equal((await (await get('/health')).json()).catalog,status.active);
+  assert.equal((await post('publish','stale')).status,409);
+  assert.equal((await post('reject',staged.pending)).status,200);
+  assert.equal((await (await get('/health')).json()).catalog,status.active);
+  await post('stage');await stop();await start();
+  assert.equal((await (await get('/admin/api/status')).json()).pending,staged.pending);
+  assert.equal((await post('publish',staged.pending)).status,200);assert.equal((await post('publish',staged.pending)).status,409);
+  await stop();await start();
+  const mobile=await get('/catalog/v1.json'),release=await mobile.json();
+  assert.equal(JSON.parse(Buffer.from(release.files['colombia.json'],'base64'))[0].note,co[0].note);
+  assert.equal((await (await get('/colombia.json')).json())[0].note,co[0].note);
+  assert.equal((await fetch(base+'/catalog/v1.json',{headers:{'if-none-match':mobile.headers.get('etag')}})).status,304);
+  assert.equal((await (await get('/admin/api/status')).json()).history.length,2);
+  console.log('Passed: disabled and private dashboard, 13 countries, staged validation, condition diff, rejection, stale approval, persistence, web and phone publication, ETag.');
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await stop();fs.rmSync(tmp,{recursive:true,force:true})});

@@ -1,0 +1,76 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),{createCanvas}=require('@napi-rs/canvas');
+global.window={};
+const elements={},db={},el=()=>({classList:{add(){},remove(){}},value:'',focus(){},blur(){},showModal(){},querySelector(){},append(){},prepend(){},style:{},add(){},setAttribute(){}});
+let env={ajdut:require("./ajdut-records.json").records,assert,console,document:{querySelector:s=>elements[s]??=el(),querySelectorAll:()=>[],createElement:t=>t==='canvas'?createCanvas(1,1):el()},lucide:{createIcons(){}},Option:class{},window:{addEventListener(){}},ZXingBrowser:require(process.cwd()+'/dist/z.js'),localStorage:{getItem:k=>db[k],setItem:(k,v)=>db[k]=v},setTimeout,clearTimeout,Response,DecompressionStream,AbortSignal,fetch:async p=>new Response(fs.readFileSync('dist/'+p))};
+const run=s=>vm.runInNewContext(s,env);
+for(let x of ['catalog','match','marks','detect','versions','signals','country-data','ajdut','local','visual','shelf-detect','shelf','app'])run(fs.readFileSync('dist/'+x+'.js','utf8'));
+run(`(async()=>{
+const it=await (await fetch("italy.json")).json(),data=it.prodotti;
+let codes=Object.keys(byGTIN),bad=0,missing=0;
+for(let [i,p] of data.entries())for(let c of p.codici||[]){
+if(!valid(c))bad++;else if(!byGTIN[c.padStart(14,'0')]?.some(r=>r[0]===i))missing++;
+}
+console.log('codes',codes.length,'ambiguous',codes.filter(c=>byGTIN[c].length>1).length,'invalid raw',bad,'missing',missing);
+for(let c of codes){assert(valid(c));for(let [i] of byGTIN[c])assert(barcodeIds([data[i]],c).length)}
+const demo=sampleShelfCanvas();
+const warped=straighten(demo,[[22,12],[975,6],[996,732],[8,727]]);
+assert(warped);assert.equal(shelfLayout(warped,2,2).map(b=>shelfCode(shelfCrop(warped,b))).filter(Boolean).length,4);
+const fp=smallPrint(demo),bt={x:0,y:0,w:.5,h:.5,fingerprint:fp,id:7};
+assert.equal(matchTrack({...bt,x:.04},fp,[bt]).id,7);assert(!matchTrack({...bt,x:.4},fp,[bt]));assert(!matchTrack(bt,new Uint8Array(256),[bt]));
+console.log("Tracking and perspective passed");
+market="AR";for(const [id,[name,note,ns]] of Object.entries(ajdut))for(const n of ns){assert(valid(n));assert.equal(regional(n).name,name);assert.equal(codeInfo(n,data).type,"review");assert(regional(n).source.endsWith("/"+id));market="US";assert(!regional(n));market="AR"}
+market="IL";assert.equal(regional("7290018893746").row,4524);assert((await loadList())[4524][1].includes("7290018893746"));
+for(let m of Object.keys(markets)){
+picker.value=m;change();assert(!hist.length);assert($('#source').innerHTML.includes(area().url));
+let count=0;
+for(let c of codes){
+let d=codeInfo(c,data,it.note);if(d.type==='listed'){
+count++;assert(m==='IT');assert(byGTIN[c].length===1);let p=data[byGTIN[c][0][0]];assert(!p.simbolo&&!p.note&&!p.note_en&&p.stato&&!it.note.some(a=>a.sezione===p.sezione));
+}
+let bad=c.slice(0,-1)+(+c.slice(-1)+1)%10;assert(!valid(bad)&&codeInfo(bad,data).type==='review')
+}
+startShelf();freezeShelf(demo);
+while(!shelfSession.boxes.every(b=>b.done))await new Promise(r=>setTimeout(r,10));
+let boxes=shelfSession.boxes;assert.equal(boxes.map(b=>b.code).join(','),'8005613000005,8019428000105,1234567890128,5411188122890');assert.equal(boxes.filter(b=>b.type==='listed').length,m==='IT'?1:0);
+await openShelfItem(1);assert(box.innerHTML.includes(area().authority));assert(box.innerHTML.includes('Back to shelf'));
+if(area().kind){assert($('#matches').innerHTML.includes(area().url));$('#external').onclick();assert($('#verify').innerHTML.includes('finish(-1)'))}
+for(let n of [1,-1,0]){finish(n);assert.equal(boxes[1].type,n===1?'listed':n===0?'review':'negative')}
+shelfReturn();assert(shelfSession.boxes===boxes);dlg.onclose();
+await lookup('1234567890128',true);assert(!box.innerHTML.includes('class="status yes'));assert(box.innerHTML.includes(area().authority));
+$('#term').value=({IT:'Tassoni Cedrata',CO:'Alpina Avena Natural',IL:'Nutella B Ready'})[m]||'Café & Milk 100 g';await checkName($('#term').value);
+if(area().kind)assert($('#matches').innerHTML.includes(area().url));else assert($('#matches').innerHTML.includes('record('),$('#matches').innerHTML);
+for(const group of Object.values(identities))for(const [key,[name,n,v]] of Object.entries(group)){assert(valid(n)&&n.padStart(14,'0')===key);assert(!v||v.length===256);assert(catalogIdentity(n));if(!byGTIN[key])assert.equal(codeInfo(n,data).type,'review')}console.log(m,count,'ok');
+}
+picker.value="AR";change();await lookup("7790045001591",true);assert($("#matches").innerHTML.includes("producto/4081"));picker.value="IL";change();await lookup("7290018893746",true);assert(box.innerHTML.includes("CHOCKETA"));assert(box.innerHTML.includes("30/07/2027"));
+assert(valid("7290003643387"));await lookup("7290003643387");assert(box.innerHTML.includes("Sugat White Sugar · 1 kg jar"));assert(!box.innerHTML.includes("&quot;"));assert($("#sugarRecords").innerHTML.includes("סוגת"));assert($("#sugarRecords").innerHTML.includes("SUDZUCKER"));assert(!context.exact);assert.equal(codeInfo("07290003643387",data).status,"Product identified · Check manufacturer and origin");market="US";assert(!domesticPackage("7290003643387"));market="IL";
+assert.strictEqual(importSearchRows(idx),idx);
+$("#term").value="Nutella biscuits";await checkName("Nutella biscuits");
+assert(!$("#matches").innerHTML.toLowerCase().includes("nutella peanut"));
+for(let base=0;base<idx.length;base+=1000){
+  const chunk=await unpack("r"+base/1000);
+  assert.equal(chunk.length,Math.min(1000,idx.length-base));
+  chunk.forEach((row,i)=>assert(registryAligned(idx[base+i],row)));
+}
+const sample=(await unpack("r4"))[524];
+assert(registryAligned(idx[4524],sample));assert(registryAligned(idx[4524].slice(0,4),sample));
+assert(!registryAligned(idx[4524],[...sample.slice(0,3),"wrong",...sample.slice(4)]));
+for(const query of ["Sugat White Sugar","סוגת סוכר לבן","Sugat White Sugar 1 kg jar"]){
+  $("#term").value=query;await checkName(query);
+  const html=$("#matches").innerHTML;assert(html.includes("SUDZUCKER"),html.slice(0,250));
+  for(const [,id] of html.matchAll(/record[(]([0-9]+)[)]/g))assert(sugatImporter(idx[id]));
+}
+market="CA";assert(!visualNames([{i:0,score:.86}],[{marca:"Foreign"}]).length);market="IL";
+await lookup("7290002564928");assert(box.innerHTML.includes("Badatz Beit Yosef"));assert(!box.innerHTML.includes("suggestions"));assert(!box.innerHTML.includes('class="status yes'));
+$("#packageUnsure").onclick();assert(box.innerHTML.includes("Unverified"));await lookup("07290002564928");$("#packageYes").onclick();assert(box.innerHTML.includes("Kosher · Pareve · Seal confirmed by you"));assert.equal(codeInfo("7290002564928",data).type,"review");
+market="US";assert(!domesticPackage("7290002564928"));market="IL";assert(!domesticPackage("7290002564929"));
+picker.value='CO';change();$('#term').value='Alpina Papilla Trigo Miel';await checkName('Alpina Papilla Trigo Miel');console.log($('#matches').innerHTML.slice(0,130));
+market="IT";italy=it;
+const shared=codes.find(c=>byGTIN[c].length>1);await lookup(shared);await record(byGTIN[shared][0][0]);assert(!context.exact);assert(!box.innerHTML.includes("Listed by ARI · Review"));
+assert(!unconditionalItalianRecord({stato:"P",sezione:"Example"},[{sezione:"Example"}]));
+const sampleRecord={...data[0],marca:"Rummo",nome:"Rigatoni No. 50",formato:"500 g",codici:[]};
+italy={...it,prodotti:[sampleRecord]};$("#term").value="Rummo Rigatoni No. 50 500 g";await checkName($("#term").value);assert($("#matches").innerHTML.includes("record(0)"));italy=it;
+assert(!valid(7290003643387));assert(!active("31/02/2099"));assert(!active("unknown"));assert(active("29/02/2028","2028-02-29"));
+market="GB";assert.match(codeInfo("8019428000105",data).status,/Identity only/);
+market="IL";$("#term").value="סוגת סוכר לבן";await checkName("סוגת סוכר לבן");assert($("#matches").innerHTML.includes("Importer: סוגת"));assert($("#matches").innerHTML.includes("Origin:"));
+const il=await unpack('index');let rows=[];for(let i=0;i<30;i++)rows.push(...await unpack('r'+i));console.log('IL',il.length,rows.length,'active',il.filter(r=>active(r[3],'2026-12-15')).length,'indexed');console.log('CO',colombia.length,'IT',data.length);
+})()`).catch(e=>{console.error(e);process.exitCode=1})

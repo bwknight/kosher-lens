@@ -1,0 +1,13 @@
+services:
+  kosherlens:
+    build: .
+    restart: unless-stopped
+    environment:
+      KL_ADMIN_PASSWORD: ${KL_ADMIN_PASSWORD:-}
+    volumes:
+      - catalog-state:/app/catalog-state
+      - ./staging/Web:/app/staging/Web:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+volumes:
+  catalog-state:

@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+catalog-state/
+staging/
+node_modules/
+*.log
+.DS_Store
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.mobileprovision
+*.p12
+*.pem
+*.ipa
+*.xcarchive

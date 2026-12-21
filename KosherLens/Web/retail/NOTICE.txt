@@ -1,0 +1,27 @@
+KosherLens shelf localization component
+
+The model predicts package boundaries only. No product identity or certification
+can be inferred from these boxes.
+
+Source checkpoint: Kushagra-Kataria/yolo-shelf-detector, products.pt
+https://huggingface.co/Kushagra-Kataria/yolo-shelf-detector/tree/227605ef9dfde71acb8615a37db0352f21e5c2a8
+Original SHA256 b2c550e465088ec066863a0a2cf44243e3bd50d8b152d05b7a1e547549298511
+The publisher identifies the checkpoint license as MIT. See model-MIT.txt.
+The checkpoint was trained with Ultralytics 8.0.196 using a prior checkpoint
+called models/best.pt. The upstream checkpoint is not further identified.
+Ultralytics reference sources: https://github.com/ultralytics/ultralytics/tree/v8.0.196
+See AGPL.txt for the GNU AGPL v3 terms associated with Ultralytics.
+
+The local ONNX conversion uses folded normalization, FP16 constants,
+three raw prediction heads, and an independently implemented distribution
+decoder. This site includes readable source for the custom detector
+(../retail.js and detect.js) and conversion (convert.py). No Ultralytics
+Python package or runtime is included.
+To reproduce, download the above products.pt to the same directory
+as convert.py. Install Python 3.12, NumPy 2.5.5 and ONNX 1.23.2.
+Run python convert.py to create shelf.onnx.part00 and shelf.onnx.part01.
+The detector joins the parts in order at load time.
+
+ONNX Runtime Web 1.22.0 (Microsoft Corporation) is bundled under MIT.
+See MIT.txt and ThirdPartyNotices.txt for attribution and terms.
+https://github.com/microsoft/onnxruntime/tree/v1.22.0

@@ -1,0 +1,67 @@
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const catalog=require('./catalog-admin.cjs');
+const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.wasm':'application/wasm','.woff2':'font/woff2'};
+const adminAssets=new Map([['/admin','index.html'],['/admin/','index.html'],['/admin/dashboard.js','dashboard.js'],['/admin/style.css','style.css']]);
+function key(s){return crypto.createHash('sha256').update(s).digest()}
+http.createServer(async(req,res)=>{
+  const finish=(status,type,data)=>{res.writeHead(status,{'Content-Type':type,'X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data)};
+  const json=(s,x)=>finish(s,'application/json',JSON.stringify(x));
+  try{
+    res.setHeader('Cache-Control','no-cache');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
+    res.setHeader('X-Frame-Options','DENY');
+    const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
+    if(name==='/admin'||name.startsWith('/admin/')){
+      res.setHeader('Cache-Control','no-store');
+      res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
+      const password=process.env.KL_ADMIN_PASSWORD;
+      if(!password)return finish(404,'text/plain','Dashboard disabled');
+      const expected='Basic '+Buffer.from('admin:'+password).toString('base64');
+      if(!crypto.timingSafeEqual(key(req.headers.authorization||''),key(expected))){
+        res.setHeader('WWW-Authenticate','Basic realm="KosherLens administration", charset="UTF-8"');return finish(401,'text/plain','Sign in to KosherLens');
+      }
+      if(req.method==='GET'||req.method==='HEAD'){
+        if(adminAssets.has(name)){const f=adminAssets.get(name);return finish(200,types[path.extname(f)],fs.readFileSync(path.join(__dirname,'..','dashboard',f)))}
+        if(name==='/admin/api/products')return json(200,require('./products.cjs').search(catalog.active,url.searchParams));
+        if(name==='/admin/api/status')return json(200,catalog.status());
+        if(name==='/admin/api/changes'){
+          if(url.searchParams.get('hash')!==catalog.status().pending)return json(409,{error:'Candidate changed. Reload the review.'});
+          const country=url.searchParams.get('country'),q=(url.searchParams.get('q')||'').toLowerCase();
+          const rows=catalog.changes.filter(r=>(!country||country===r.country)&&(!q||r.label.toLowerCase().includes(q)));
+          const start=Math.max(0,parseInt(url.searchParams.get('start'),10)||0);
+          return json(200,{total:rows.length,rows:rows.slice(start,start+25)});
+        }
+      }
+      if(req.method==='POST'&&req.headers['x-kosherlens-action']==='review'){
+        if(name==='/admin/api/views'){
+          const chunks=[];let bytes=0;
+          for await(const part of req){bytes+=part.length;if(bytes>500000)return json(413,{error:'Export too large'});chunks.push(part)}
+          let rows;try{rows=JSON.parse(Buffer.concat(chunks).toString())}catch{return json(400,{error:'Invalid export'})}
+          catalog.stageViews(rows,req.headers['if-match']);return json(200,catalog.status());
+        }
+        if(name==='/admin/api/rollback'){catalog.rollback(req.headers['if-match']);return json(200,catalog.status())}
+        if(name==='/admin/api/check'){await catalog.checkSources();return json(200,catalog.status())}
+        if(name==='/admin/api/stage'){catalog.stage();return json(200,catalog.status())}
+        if(['/admin/api/publish','/admin/api/reject'].includes(name)){catalog.decide(name.split('/').pop(),req.headers['if-match']);return json(200,catalog.status())}
+      }
+      return json(403,{error:'Unsupported dashboard request.'});
+    }
+    if(!['GET','HEAD'].includes(req.method))return finish(405,'text/plain','Read only');
+    const live=catalog.active;
+    if(name==='/health')return json(200,{status:'ok',catalog:live.hash});
+    if(name==='/catalog/v1.json'){
+      res.setHeader('ETag','"'+live.hash+'"');
+      if(req.headers['if-none-match']==='"'+live.hash+'"')return finish(304,'application/json');
+      return finish(200,'application/json',live.payload);
+    }
+    const asset=name.slice(1),type=types[path.extname(asset)]||'application/octet-stream';
+    if(live.assets.has(asset))return finish(200,type,live.assets.get(asset));
+    if(/^r\d+\.bin$/.test(asset))return finish(404,'text/plain','Unknown segment');
+    const file=path.resolve(catalog.root,'.'+(name==='/'?'/index.html':name));
+    if(!file.startsWith(catalog.root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return finish(404,'text/plain','Unknown resource');
+    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});
+    if(req.method==='HEAD')return res.end();
+    fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res);
+  }catch(e){if(!res.headersSent)json(e.status||400,{error:e.status?e.message:'Could not complete the operation. Check the server log.'});if(!e.status)console.error(e.message)}
+}).listen(Number(process.env.PORT||8080),process.env.HOST||'127.0.0.1');

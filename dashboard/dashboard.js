@@ -1,0 +1,117 @@
+const el=id=>document.getElementById(id);
+const make=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+let state,start=0,version=0,timer;
+async function api(route,options){const r=await fetch('/admin/api/'+route,options);const x=await r.json();if(!r.ok)throw Error(x.error||'Request failed');return x}
+function date(value){return new Date(value).toLocaleString()}
+function describe(row,side){
+  const value=row[side];
+  if(value===null)return 'No entry';
+  let fields=value;
+  if(row.group==='Import record'){
+    const names=['Product','Hebrew name','Manufacturer','Importer','Origin','Supervisor','Reference','End date','Classification','Codes','Lot details','Additional date','Date restrictions','Label and conditions'];
+    fields=Object.fromEntries(value.map((v,i)=>[names[i]||String(i),v]));
+  }
+  if(row.group==='Barcode'&&row.country==='AR')fields={Reference:value[0],Product:value[1],Conditions:value[2]};
+  if(typeof fields!=='object'||Array.isArray(fields))return JSON.stringify(fields,null,2);
+  return Object.entries(fields).map(([key,v])=>key+'  '+(typeof v==='string'?v:JSON.stringify(v))).join('\n');
+}
+async function renderRows(){
+  if(!state?.pending)return;
+  const token=++version,params=new URLSearchParams({start,hash:state.pending,country:el('country').value,q:el('search').value});
+  const data=await api('changes?'+params);if(token!==version)return;
+  el('rows').replaceChildren();for(const row of data.rows){
+    const item=document.createElement('details'),pair=document.createElement('div');pair.className='pair';
+    item.append(make('summary',row.kind+' · '+row.country+' · '+row.label+' ('+row.group+')'));
+    for(const [label,key] of [['Published','before'],['Proposed','after']]){
+      const side=document.createElement('div');
+      side.append(make('strong',label),make('pre',describe(row,key)));pair.append(side);
+    }
+    item.append(pair);el('rows').append(item);
+  }
+  el('page').textContent=data.total?(start+1)+'–'+Math.min(start+25,data.total)+' of '+data.total:'No matching changes';
+  el('prev').disabled=!start;el('next').disabled=start+25>=data.total;
+}
+async function render(s){
+  el('expiry').textContent=s.expiry.expired+' expired entries · '+s.expiry.soon+' expire within 30 days';
+  el('soon').replaceChildren(...s.expiry.records.map(r=>make('p',r.date+' · '+r.name+' · #'+r.certificate)));
+  el('rollback').disabled=!!s.pending||!s.history.find(h=>h.action==='publish'&&h.hash===s.active)?.previous;
+  state=s;version++;start=0;
+  el("markets").textContent=s.countries.length;el("due").textContent=s.expiry.soon.toLocaleString();reloadProducts();
+  el('active').textContent='Published catalog '+s.active.slice(0,12);
+  el('review').hidden=!s.pending;el('stage').disabled=!!s.pending;
+  el('scope').textContent='Decision applies to all '+s.total+' changes.';
+  el('candidate').textContent=s.pending?s.total+' changes in candidate '+s.pending.slice(0,12):'No release awaiting review.';
+  el('sources').replaceChildren();el('country').replaceChildren(new Option('All countries',''));
+  for(const c of s.countries.sort((a,b)=>a.name.localeCompare(b.name))){
+    el('country').add(new Option(c.name,c.id));const tr=document.createElement('tr'),td=document.createElement('td'),link=make('a',c.authority);
+    link.href=c.url;link.target='_blank';link.rel='noopener noreferrer';td.append(link);
+    const checked=make('td',c.check?.message||'Never checked here');if(c.check)checked.append(make('small',date(c.check.time)));
+    tr.append(make('td',c.name),td,make('td',c.snapshot||'Guided lookup'),checked);el('sources').append(tr);
+  }
+  el('history').replaceChildren(...s.history.map(h=>make('p',(h.action==='publish'?'Published':'Rejected')+' · '+h.hash.slice(0,12)+' · '+h.changes+' changes · '+date(h.time))));
+  if(!s.history.length)el('history').textContent='No release decisions yet.';
+  if(s.pending)await renderRows();
+}
+function error(e){el('msg').textContent=e.message}
+for(const id of ['stage','check','publish','reject'])el(id).onclick=async()=>{
+  const hash=state?.pending;
+  if(['publish','reject'].includes(id)&&!confirm((id==='publish'?'Publish to phones':'Reject the entire candidate')+' · '+hash.slice(0,12)+'?'))return;
+  el(id).disabled=true;el('msg').textContent=id==='check'?'Checking official sources…':'Working…';
+  try{await render(await api(id,{method:'POST',headers:{'X-KosherLens-Action':'review','If-Match':hash||''}}));el('msg').textContent=({stage:'Candidate ready for review.',publish:'Catalog published.',reject:'Candidate rejected.',check:'Source checks saved.'})[id]}
+  catch(e){error(e)}finally{el(id).disabled=id==='stage'&&!!state?.pending}
+};
+el('country').onchange=()=>{start=0;renderRows().catch(error)};
+el('search').oninput=()=>{start=0;clearTimeout(timer);timer=setTimeout(()=>renderRows().catch(error),150)};
+for(const [id,step] of [['prev',-25],['next',25]])el(id).onclick=()=>{start+=step;renderRows().catch(error)};
+api('status').then(render).catch(error);
+
+
+el('reviewViews').onclick=async()=>{
+  try{
+    const file=el('examples').files[0];if(!file||file.size>500000)throw Error('Choose a JSON export under 500 KB.');
+    const rows=JSON.parse(await file.text());
+    if(!Array.isArray(rows))throw Error('Choose an example export.');
+    const views=rows.filter(r=>r?.barcode&&r.vector?.length);
+    if(!views.length)throw Error('No examples with both a barcode and a photo.');
+    await render(await api('views',{method:'POST',headers:{'x-kosherlens-action':'review','if-match':state.active},body:JSON.stringify(views)}));
+    el('msg').textContent='Review the candidate above. Skipped '+(rows.length-views.length)+' incomplete entries.';
+    window.scrollTo(0,0);
+  }catch(e){error(e)}
+};
+
+el('rollback').onclick=async()=>{
+  try{await render(await api('rollback',{method:'POST',headers:{'x-kosherlens-action':'review','if-match':state.active}}));el('msg').textContent='Previous release staged. Review dates and conditions before publishing.'}
+  catch(e){error(e)}
+};
+
+let offset=0,requestId=0,delay;
+async function browse(){
+  const id=++requestId;
+  const params=new URLSearchParams({country:el('market').value,q:el('query').value,start:offset});
+  el('range').textContent='Loading…';
+  const results=await api('products?'+params);
+  if(id!==requestId)return;
+  if(results.hash!==state.active){await render(await api('status'));return}
+  el('count').textContent=results.records.toLocaleString();
+  el('gtins').textContent=results.barcodes.toLocaleString();
+  el('release').textContent=results.hash.slice(0,12);
+  el('products').replaceChildren();
+  for(const row of results.rows){
+    const item=make('details',''),title=make('summary',''),list=make('dl','');
+    title.append(make('b',row.country),make('bdi',row.name));
+    for(const [k,v] of Object.entries(row.details)){
+      if(v==null||v==='')continue;
+      const dd=make('dd',String(v));dd.dir='auto';
+      list.append(make('dt',k),dd);
+    }
+    item.append(title,list);el('products').append(item);
+  }
+  el('range').textContent=results.total?(offset+1)+'–'+(offset+results.rows.length)+' of '+results.total.toLocaleString():'No records found';
+  el('back').disabled=!offset;
+  el('forward').disabled=offset+results.rows.length>=results.total;
+}
+function reloadProducts(){offset=0;browse().catch(error)}
+el('query').oninput=()=>{++requestId;clearTimeout(delay);delay=setTimeout(reloadProducts,180)};
+el('market').onchange=reloadProducts;
+el('forward').onclick=()=>{offset+=15;browse().catch(error)};
+el('back').onclick=()=>{offset=Math.max(0,offset-15);browse().catch(error)};

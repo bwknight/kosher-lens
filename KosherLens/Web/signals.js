@@ -1,0 +1,112 @@
+// Identity, package evidence and certification are separate.
+function variants(s){
+  const normalized=norm(s);
+  const flavors=[
+    ['Dark',/\b(dark|fondente|negro|amargo|noir|dunkel)\b/],
+    ['Milk',/\b(milk|latte|leche|lait|milch)\b/],
+    ['White',/\b(white|bianco|blanco|blanc)\b/],
+    ['Vanilla',/\b(vanilla|vaniglia|vainilla|vanille)\b/],
+    ['Strawberry',/\b(strawberry|fragola|fresa|fraise)\b/],
+    ['Chocolate',/\b(chocolate|cioccolato|chocolat)\b/],
+    ['Sugar free',/\b(sugar free|senza zuccheri|sin azucar)\b/],
+    ['Gluten free',/\b(gluten free|senza glutine|sin gluten)\b/]
+  ].filter(([,r])=>r.test(normalized)).map(([key])=>key);
+  const sizes=[...new Set(parts(s).filter(x=>/^\d+(g|ml|oz)$/.test(x)))];
+  return {flavors,sizes};
+}
+function variantScore(hint,name){
+  const a=variants(hint),b=variants(name);
+  let bonus=0;
+  if(a.sizes.length===1 && b.sizes.length){
+    if(!b.sizes.includes(a.sizes[0]))return -Infinity;
+    bonus+=.08;
+  }
+  for(const group of [['Milk','Dark','White'],['Vanilla','Strawberry']]){
+    const x=a.flavors.filter(v=>group.includes(v)),y=b.flavors.filter(v=>group.includes(v));
+    if(x.length===1&&y.length&&!y.includes(x[0]))return -Infinity;
+  }
+  return bonus+.04*a.flavors.filter(v=>b.flavors.includes(v)).length;
+}
+function signalSummary(final=false){
+  const marks=context.marks||[], data=variants(context.evidence||'');
+  const details=[...data.flavors,...data.sizes].join(' · ');
+  const product=identityFor(context.n);
+  const status=product?'Matched by barcode · Product only':context.exact?'Matched by barcode':context.n?'Barcode read · Verify listing':'Unverified · Check the package';
+  return (final && !context.exact && !product ? '' : '<div class="status">'+status+'</div>')+
+    (product?'<small>'+esc(product)+' · Bologna catalog · '+listVersions.IT.date+'. Verify separately in '+esc(area().name)+'.</small>':'')+
+    (details?'<small>Label clues · '+esc(details)+'</small>':'')+
+    '<div id="markReport" aria-live="polite">'+markReport(marks)+'</div>'+
+    '<button class="white" onclick="document.getElementById(\'sealPhoto\').click()">Check a symbol close-up</button>';
+}
+function markReport(marks){
+  return marks.length?'<p class="note"><strong>Possible symbol · '+marks.map(b=>esc(b.name+(b.designation?'-'+b.designation:''))).join(' / ')+'</strong><br>Experimental. Check the printed mark and any letters beside it. A missing suffix is unknown.</p>':
+    context.fromPhoto?'<small>No clear symbol detected. Try a close-up.</small>':'';
+}
+function safeDetect(src){
+  try{return detectMarks(src)}catch{return []}
+}
+async function inspectSymbol(input){
+  const file=input.files[0],active=context,report=$('#markReport');
+  input.value='';
+  if(!file||!active||!report)return;
+  report.textContent="Checking the symbol…";
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    if(context!==active||!report.isConnected)return;
+    const marks=safeDetect(img);
+    active.marks=marks;
+    report.innerHTML=markReport(marks)||'<small>No clear symbol detected. Check the package manually.</small>';
+  }catch{report.textContent='Unable to read this image.'}
+  finally{URL.revokeObjectURL(url)}
+}
+function versionNote(){
+  const meta=listVersions[market];
+  return '<small>'+esc(meta ? 'List snapshot · '+meta.date+' · '+meta.version : 'Guided check · Review the current source')+'</small>';
+}
+function confirmedExamples(){
+  try{
+    const rows=JSON.parse(localStorage.getItem('examples-'+market)||'[]');
+    return Array.isArray(rows)?rows.filter(r=>r&&typeof r.name==="string"&&Array.isArray(r.vector)&&r.vector.every(Number.isFinite)).slice(0,180):[];
+  }catch{return []}
+}
+function rememberExample(){
+  const name=$('#term').value.trim(),notice=$('#memoryNotice');
+  if(!name||!context.vector){notice.textContent='Check or enter the exact product name first.';return}
+  try{
+    const entries=confirmedExamples().filter(x=>x.vector.join()!==context.vector.join());
+    entries.unshift({name:name.slice(0,180),barcode:context.n||'',country:market,source:area().url,
+      date:new Date().toISOString(),vector:context.vector});
+    localStorage.setItem('examples-'+market,JSON.stringify(entries.slice(0,180)));
+    notice.textContent='Saved on this device for future suggestions. Clear country history to remove it.';
+  }catch{notice.textContent='Could not save on this device.'}
+}
+function exportExamples(){
+  const bridge=window.webkit?.messageHandlers?.shareExamples;
+  if(bridge){bridge.postMessage(JSON.stringify(confirmedExamples()));return}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(confirmedExamples())],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='KosherLens-'+market+'-examples.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function unconditionalItalianRecord(row,notes){
+  return !!row && Array.isArray(notes) && !!row.sezione && ['P','L','P Pesce'].includes(row.stato) &&
+    !row.simbolo && !row.note && !row.note_en && !notes.some(note=>note.sezione===row.sezione);
+}
+function barcodeIds(products,n){
+  if(!valid(n))return [];
+  const gtin=n.padStart(14,"0");
+  return products.flatMap((p,i)=>p.codici?.some(code=>valid(code)&&code.padStart(14,"0")===gtin)?[i]:[]);
+}
+function rememberBarcode(n,previous){
+  if(!previous?.vector||!previous.q)return;
+  const entries=confirmedExamples();
+  const entry=entries.find(e=>e.name===previous.q && e.vector.join()===previous.vector.join());
+  if(!entry||entry.barcode)return;
+  entry.barcode=n;
+  try{localStorage.setItem("examples-"+market,JSON.stringify(entries))}catch{}
+}
+function identityFor(n){
+  if(!n||market==="IT")return "";
+  const entries=byGTIN[n.padStart(14,"0")];
+  return entries?.length===1 ? entries[0][1] : "";
+}
