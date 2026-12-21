@@ -12,11 +12,19 @@ globalThis.scanLog=(()=>{
     const device=settings()?.device;
     return read(queueKey,[]).filter(x=>device&&x.device===device&&Date.now()-x.at<89*86400000);
   }
+  let failed=false;
+  function renderSharing(){
+    const on=settings(),count=queue().length;
+    const control=document.getElementById('shareControl');
+    if(control)control.textContent='Scan sharing · '+(!on?'Off':count?count+(failed?' waiting to retry':' pending'):'On');
+    const status=document.getElementById('queueSize');
+    if(status)status.textContent=count+(failed&&count?' pending · Sync failed. Retrying automatically.':' pending');
+  }
   function schedule(ms=600){clearTimeout(timer);timer=setTimeout(sync,ms)}
   async function sync(){
     if(!settings()||busy)return;
     const rows=queue().slice(0,25);
-    if(!rows.length)return;
+    if(!rows.length){renderSharing();return}
     busy=true;controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),12000);
     let retry=60000;
@@ -30,19 +38,20 @@ globalThis.scanLog=(()=>{
     }catch{}finally{
       clearTimeout(timeout);busy=false;
       if(queue().length)schedule(retry);
-      const status=document.getElementById('queueSize');if(status)status.textContent=queue().length;
+      failed=retry===60000&&settings()?.device===rows[0].device;
+      renderSharing();
     }
   }
   function disable(){
     controller?.abort();clearTimeout(timer);current=null;
-    localStorage.removeItem(key);localStorage.removeItem(queueKey);
+    localStorage.removeItem(key);localStorage.removeItem(queueKey);failed=false;renderSharing();
   }
   function configure(url){
     if(!native)return;
     const next=url?new URL(url):null;
     origin=next?.protocol==='https:'?next.origin:'';
     if(!settings())disable();
-    schedule();
+    renderSharing();schedule();
   }
   function panel(){
     const on=settings();
@@ -50,8 +59,9 @@ globalThis.scanLog=(()=>{
       '<p>Sharing is optional. Send future scans to <b>'+esc(origin)+'</b> for product reviews and statistics.</p>'+
       '<p>Includes the country, time, input method, barcode, product name or photo-derived suggestion when available, result, flags and a random device ID. Photos and full OCR text stay on your device.</p>'+
       '<p>Server retention is 90 days. Up to 200 pending events are stored locally for offline sync. Turning this off clears pending events and your sharing ID. Already sent scans remain until expiry.</p>'+
-      (on?'<p>Sharing on · <span id="queueSize">'+queue().length+'</span> pending</p>'+button('Sync now','scanLog.sync()')+button('Turn off sharing','scanLog.toggle(false)'):
+      (on?'<p>Sharing on · <span id="queueSize">'+queue().length+' pending</span></p>'+button('Sync now','scanLog.sync()')+button('Turn off sharing','scanLog.toggle(false)'):
         button('Enable sharing','scanLog.toggle(true)','primary')));
+    renderSharing();
   }
   function toggle(on){
     try{
@@ -71,7 +81,7 @@ globalThis.scanLog=(()=>{
     event.result=result;event.seq++;
     try{
       const pending=queue().filter(x=>x.id!==event.id);pending.push(event);
-      localStorage.setItem(queueKey,JSON.stringify(pending.slice(-200)));schedule();
+      localStorage.setItem(queueKey,JSON.stringify(pending.slice(-200)));renderSharing();schedule();
       return {...event};
     }catch{return null}
   }
@@ -95,6 +105,7 @@ globalThis.scanLog=(()=>{
     historyList();
   }
   window.addEventListener('online',sync);
+  renderSharing();
   if(!native)schedule();
   return {panel,toggle,configure,sync,flag,save,shelf,
     begin(method,code=''){current=start(method,code)},

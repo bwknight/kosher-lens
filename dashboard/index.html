@@ -8,13 +8,14 @@
 <div><small>Expiring in 30 days · IL</small><strong id="due">…</strong></div></div>
 <section id="scanPanel">
 <div class="bar"><h2>Scan analytics</h2><button id="reloadScans">Refresh scans</button></div>
-<p>Opted-in devices only. Product names and listing results are reported by clients. Name coverage measures how often a name was available, not accuracy.</p>
-<div class="filters"><label>Period<select id="scanDays"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+<p>Only shared scans appear here. This page refreshes every 15 seconds. Select a product below to review its reported name and result.</p>
+<div class="filters"><label>Period<select id="scanDays"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option></select></label>
 <label>Country<select id="scanCountry"><option value="">All countries</option></select></label></div>
 <div class="stats" id="scanStats"></div>
 <details><summary>Country breakdown and most scanned products</summary><div id="scanTrends"></div></details>
-<h2>Review scans</h2>
-<div class="filters"><label>Show<select id="scanMode"><option value="pending">Unverified or flagged</option><option value="all">All scans</option><option value="reported">User reports</option><option value="missing">Missing product name</option><option value="reviewed">Reviewed</option></select></label>
+<h2>Scanned products</h2>
+<p id="scanHelp" hidden></p>
+<div class="filters"><label>Show<select id="scanMode"><option value="all">All scans</option><option value="pending">Unverified or flagged</option><option value="reported">User reports</option><option value="missing">Missing product name</option><option value="reviewed">Reviewed</option></select></label>
 <label class="grow">Find a scan<input type="search" id="scanQuery" placeholder="Product name or barcode"></label></div>
 <div id="scanRows"></div><div class="bar pager"><span id="scanRange"></span><div><button id="scanPrev">Previous</button> <button id="scanNext">Next</button></div></div>
 <p id="scanStatus" role="status"></p>

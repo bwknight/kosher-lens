@@ -149,6 +149,10 @@ async function scans(reset=true){
     trends.append(make('h3',title));for(const r of rows)trends.append(make('p',[r.total+' ×',r.country,r.name,r.barcode].filter(Boolean).join(' · ')));
     if(!rows.length)trends.append(make('p','No scans in this period.'));
   }
+  const hint=el('scanHelp');
+  hint.hidden=data.total>0;
+  hint.textContent=s.total?'No scans match these filters. Choose All scans and clear the search field.':
+    'No scans received for this period and country. On the scanning device, open Scan sharing, choose Enable sharing, then scan a product. Check that the server is '+location.origin+'. Earlier private scans and name searches stay on the device.';
   el('scanRows').replaceChildren(...data.rows.map(r=>{
     const b=make('button','');
     b.append(make('small',date(r.at)+' · '+r.country+' · '+r.method),make('bdi',[r.corrected||r.name||'Unknown product',r.correctedCode||r.barcode].filter(Boolean).join(' · ')),
@@ -158,7 +162,21 @@ async function scans(reset=true){
   el('scanRange').textContent=data.total?(scanOffset+1)+'–'+(scanOffset+data.rows.length)+' of '+data.total:'No matching scans';
   el('scanPrev').disabled=!scanOffset;el('scanNext').disabled=scanOffset+20>=data.total;
 }
-const loadScans=(reset=true)=>scans(reset).catch(e=>el('scanStatus').textContent=e.message);
+let loadingScans=0;
+async function loadScans(reset=true){
+  const request=++loadingScans;
+  try{
+    await scans(reset);
+    if(request===loadingScans&&el('scanStatus').textContent.startsWith('Refresh failed'))el('scanStatus').textContent='';
+  }catch(e){
+    if(request===loadingScans)el('scanStatus').textContent='Refresh failed. '+e.message;
+  }
+}
+function refreshRecent(){
+  if(!document.hidden&&!scanOffset&&!el('scanDialog').open&&!el('scanRows').contains(document.activeElement))loadScans(false);
+}
+setInterval(refreshRecent,15000);
+document.addEventListener('visibilitychange',refreshRecent);
 el('cancelReview').onclick=()=>el('scanDialog').close();
 el('scanForm').onsubmit=async event=>{
   event.preventDefault();const {id,version,seq}=reviewing;
