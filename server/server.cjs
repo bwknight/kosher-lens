@@ -1,3 +1,19 @@
+// Early Node 23 releases ship SQLite behind a startup flag. Keep the normal
+// Node 24+ server single-process and relay shutdown on the compatibility path.
+const [major,minor]=process.versions.node.split('.').map(Number);
+if(major===23 && minor<4 && !process.execArgv.includes('--experimental-sqlite')){
+  const child=require('node:child_process').spawn(process.execPath,
+    ['--experimental-sqlite',__filename,...process.argv.slice(2)],{stdio:'inherit'});
+  for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>child.kill(signal));
+  child.on('error',error=>{console.error(error.message);process.exitCode=1});
+  child.on('exit',(code,signal)=>{process.exitCode=code??(signal==='SIGINT'?130:143)});
+  return;
+}
+if(!require('node:module').isBuiltin('node:sqlite')){
+  console.error('KosherLens requires built-in SQLite. Use Node.js 24 with SQLite enabled, then run npm start.');
+  process.exitCode=1;
+  return;
+}
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const catalog=require('./catalog-admin.cjs');
 const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.wasm':'application/wasm','.woff2':'font/woff2'};

@@ -4,7 +4,7 @@ This repository includes the iPhone project and web scanner in `KosherLens/`, th
 
 ## Run locally
 
-Use Node.js 24 on macOS or Linux. From the repository root, run
+Use Node.js 24 on macOS or Linux. With nvm, run `nvm install` then `nvm use` in the repository. Early Node 23 builds get the SQLite startup flag automatically and may print an experimental warning. If Node reports missing SQLite, switch to Node 24 and restart. Keep your existing .env and catalog-state directory. From the repository root, run
 
 ```sh
 npm run setup
