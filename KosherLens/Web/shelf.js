@@ -14,7 +14,7 @@ function startShelf(){
     button('Test camera speed','cameraDiagnostics()')+
     button('My package photos &amp; barcodes','photoLibrary()')+
     '<small>The first package scan downloads a 33 MB detector. Camera frames are processed on this device. '+link('retail/NOTICE.txt','Detector credits and source')+'</small>'+
-    button('Try four sample barcodes','freezeShelf(sampleShelfCanvas())')+
+    button('Try four sample barcodes','freezeShelf(sampleShelfCanvas(),true)')+
     '<p class="note">Live suggestions are tentative. Freeze for a closer check. Only an exact barcode can identify an item as matched. Check each package before relying on a listing.</p>');
 }
 async function loadShelf(input){
@@ -133,7 +133,8 @@ async function liveShelf(){
     if(t!==run){cam.getTracks().forEach(track=>track.stop());return}
     stream=cam;v.srcObject=cam;await v.play();
     if(t!==run)return;
-    $('#freeze').disabled=false;$('#freeze').onclick=()=>freezeShelf(v);
+    const shared=new Map();
+    $('#freeze').disabled=false;$('#freeze').onclick=()=>freezeShelf(v,false,shared);
     info.textContent="Hold still. Freeze for package recognition.";
     if(!italy)fetch("italy.json").then(r=>r.json()).then(data=>{if(t===run)italy=data}).catch(()=>{});
     const remembered=suggestions();
@@ -218,7 +219,10 @@ async function liveShelf(){
           let codes=0,names=0;
           for(const b of tracks){
             const detail=b.code?codeInfo(b.code,italy?.prodotti):null;
-            if(detail){codes++;seenCodes.add(b.code.padStart(14,"0"))}else if(b.name)names++;
+            if(detail){
+              codes++;seenCodes.add(b.code.padStart(14,"0"));
+              if(!shared.has(b.code))globalThis.scanLog?.shelf({shared},detail);
+            }else if(b.name)names++;
             const caption=detail?esc(detail.name)+'<br>'+esc(detail.status):b.name?(b.checked?'Possible · repeated view · ':'Possible · ')+esc(b.name):esc(b.quality||'');
             tags.push('<button type="button" aria-label="Select package '+b.id+'" data-track="'+b.id+'" class="'+(detail?.type||'review')+'" style="'+tileStyle(b)+'">'+caption+'</button>');
           }
@@ -232,11 +236,11 @@ async function liveShelf(){
     frame();
   }catch{if(t===run)show("Camera unavailable","<p>Allow camera access or choose a shelf photo.</p>"+button('Choose photo',"pick('shelfFile')"))}
 }
-function freezeShelf(img){
+function freezeShelf(img,demo=false,shared=new Map()){
   const src=shelfCanvas(img,3000);
   original=photoSource=null;packageMarks=[];
   endShelf();
-  shelfSession={src,rows:0,cols:0,boxes:shelfLayout(src),active:-1};
+  shelfSession={src,demo,shared,rows:0,cols:0,boxes:shelfLayout(src),active:-1};
   renderShelf();
 }
 function resetShelfLayout(auto=false){
@@ -293,7 +297,7 @@ function renderShelf(){
     '<label>Across <select id="shelfCols">'+shelfOptions(12,s.cols||Math.round(s.boxes.length/rows))+'</select></label>'+
     button("Apply grid","resetShelfLayout()")+button("Auto","resetShelfLayout(true)")+'</div>'+
     '<p>Changing the layout resets these results. You can also draw around a single package.</p></details>'+
-    '<div class="shelfActions"><button id="align" class="white" onclick="alignShelf()">Straighten corners</button>'+button('Rotate 90°','freezeShelf(turn(shelfSession.src))')+'</div>'+
+    '<div class="shelfActions"><button id="align" class="white" onclick="alignShelf()">Straighten corners</button>'+button('Rotate 90°','freezeShelf(turn(shelfSession.src),shelfSession.demo,shelfSession.shared)')+'</div>'+
     '<button id="drawBox" class="white" onclick="drawShelfBox()">Draw a product box</button>'+
     '<div id="shelfList"></div><small>Visual suggestions use the limited package catalog. Listing rules and any required seal still apply.</small>');
   dlg.classList.add('wideShelf');
@@ -343,10 +347,10 @@ function drawShelfBox(){
   $('#shelfStage').scrollIntoView({block:'nearest'});
 }
 function openShelfItem(i){
-  const s=shelfSession,b=s.boxes[i];s.active=i;
+  const s=shelfSession,b=s.boxes[i];s.active=i;globalThis.scanLog?.resume(b.scanEvent);
   const c=shelfCrop(s.src,b,2200);
   original=photoSource=c;packageMarks=[];context=null;
-  if(b.code)return lookup(b.code,true,'','',{marks:safeDetect(c)});
+  if(b.code)return lookup(b.code,true,'','',{marks:safeDetect(c)},'shelf');
   if(b.needsRescan)return show("Barcode incomplete or unclear",
     "<p>Step back until both ends of one barcode are visible. If another package covers it, move the package or type all digits.</p>"+
     button("Scan again","scan(true)","primary")+button("Type barcode","manual()")+button("Read package label","readShelfLabel("+i+")"));
@@ -413,6 +417,7 @@ async function processShelf(s,t){
     b.read=true;
     if(n){Object.assign(b,codeInfo(n,italy?.prodotti),{done:true});if(b.warning){b.type='review';b.status=b.warning+' · Check barcode'}}
     else b.status='Comparing package…';
+    if(n)globalThis.scanLog?.shelf(s,b);
     paintShelfItem(b,i);update();
     await new Promise(r=>setTimeout(r,8));
     if(!validView())return;
@@ -470,6 +475,7 @@ async function processShelf(s,t){
     b.done=true;
     if(names.length)Object.assign(b,{candidates:names.slice(0,3),type:'review',status:(b.warning?b.warning+' · ':'')+'Looks similar · Verify',name:names[0]});
     else b.status=b.warning?b.warning:failed?'Visual search unavailable · Tap to check':'Unknown · Tap to check';
+    globalThis.scanLog?.shelf(s,b);
     paintShelfItem(b,i);update();
   }
   stopShelfWorker();
@@ -529,7 +535,7 @@ function alignShelf(){
     layer.append(mark);
     if(points.length<4){note.textContent='Tap the '+tips[points.length]+' corner.';return}
     const img=straighten(s.src,points);
-    if(img)freezeShelf(img);
+    if(img)freezeShelf(img,s.demo,s.shared);
     else {renderShelf();$('#align').textContent='Invalid corners · Try again'}
   };
   $('#shelfStage').scrollIntoView({block:'center'});

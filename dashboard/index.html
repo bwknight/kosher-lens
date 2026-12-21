@@ -6,6 +6,31 @@
 <div><small>Countries</small><strong id="markets">…</strong></div>
 <div><small>Italian barcodes</small><strong id="gtins">…</strong></div>
 <div><small>Expiring in 30 days · IL</small><strong id="due">…</strong></div></div>
+<section id="scanPanel">
+<div class="bar"><h2>Scan analytics</h2><button id="reloadScans">Refresh scans</button></div>
+<p>Opted-in devices only. Product names and listing results are reported by clients. Name coverage measures how often a name was available, not accuracy.</p>
+<div class="filters"><label>Period<select id="scanDays"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+<label>Country<select id="scanCountry"><option value="">All countries</option></select></label></div>
+<div class="stats" id="scanStats"></div>
+<details><summary>Country breakdown and most scanned products</summary><div id="scanTrends"></div></details>
+<h2>Review scans</h2>
+<div class="filters"><label>Show<select id="scanMode"><option value="pending">Unverified or flagged</option><option value="all">All scans</option><option value="reported">User reports</option><option value="missing">Missing product name</option><option value="reviewed">Reviewed</option></select></label>
+<label class="grow">Find a scan<input type="search" id="scanQuery" placeholder="Product name or barcode"></label></div>
+<div id="scanRows"></div><div class="bar pager"><span id="scanRange"></span><div><button id="scanPrev">Previous</button> <button id="scanNext">Next</button></div></div>
+<p id="scanStatus" role="status"></p>
+</section>
+<dialog id="scanDialog" aria-labelledby="editTitle"><form id="scanForm">
+<div class="bar"><h2 id="editTitle">Review scan</h2><button type="button" id="cancelReview">Close</button></div>
+<p id="observed"></p>
+<label>Product name and size<input id="editName" maxlength="180" dir="auto"></label>
+<label>Barcode<input id="editCode" inputmode="numeric" maxlength="14"></label>
+<label>Manual decision<select id="decision"><option value="pending">Keep in queue</option><option value="kosher">Kosher</option><option value="not-kosher">Not kosher</option><option value="unresolved">Reviewed · insufficient evidence</option></select></label>
+<label>Authority link<input id="evidence" type="url" maxlength="500" placeholder="https://…"></label>
+<label>Evidence, lot, expiry and required marks<input id="reviewNote" maxlength="500"></label>
+<p>For either kosher verdict, include the official HTTPS source and conditions. Decisions apply to this scan only. Publishing a catalog update requires separate review.</p>
+<details><summary>Previous decisions</summary><div id="audit"></div></details>
+<p id="reviewError" role="alert"></p><button class="primary" id="saveReview">Save review</button>
+</form></dialog>
 <section><div class="bar"><h2>Published products</h2><span id="release"></span></div>
 <p>Search imported lists and Argentine barcode records. Open a row to check package conditions. Guided directories are below.</p>
 <div class="filters"><label>Country<select id="market"><option value="">All indexed countries</option><option value="AR">Argentina</option><option value="CO">Colombia</option><option value="IL">Israel</option><option value="IT">Italy</option></select></label><label class="grow">Search catalog<input id="query" type="search" maxlength="150" placeholder="Brand, barcode, importer or certificate"></label></div>

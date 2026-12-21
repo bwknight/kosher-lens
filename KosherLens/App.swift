@@ -143,6 +143,7 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
                 self.notice("Enter an HTTPS catalog URL."); return
             }
             UserDefaults.standard.set(url.absoluteString,forKey:"catalogURL")
+            self.configureScanSharing()
             self.refresh(url,manual:true)
         })
         present(dialog,animated:true)
@@ -176,7 +177,12 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         }.resume()
     }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        configureScanSharing()
         reloadWhenIdle()
+    }
+    private func configureScanSharing() {
+        guard trusted(web.url) else { return }
+        web.callAsyncJavaScript("globalThis.scanLog?.configure(url)", arguments: ["url": endpoint?.absoluteString ?? ""], in: nil, contentWorld: .page) { _ in }
     }
     private func reloadWhenIdle() {
         guard pendingCatalog != nil, presentedViewController == nil, trusted(web.url) else { return }

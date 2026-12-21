@@ -6,7 +6,7 @@
   "scripts":{
     "setup":"node scripts/setup.cjs",
     "start":"node --env-file-if-exists=.env server/server.cjs",
-    "test":"cd server && node test.cjs && node test-upgrades.cjs && node test-live.cjs && node test-shelf.cjs && node test-markets.cjs && node test-sources.cjs && node test-ajdut.cjs && node test-views.cjs && node test-admin.cjs && node test-stress.cjs",
+    "test":"cd server && node test.cjs && node test-upgrades.cjs && node test-sharing.cjs && node test-live.cjs && node test-shelf.cjs && node test-markets.cjs && node test-sources.cjs && node test-ajdut.cjs && node test-views.cjs && node test-admin.cjs && node test-stress.cjs",
     "test:server":"cd server && node test-admin.cjs && node test-views.cjs"
   },
   "devDependencies":{"@napi-rs/canvas":"0.1.100"}

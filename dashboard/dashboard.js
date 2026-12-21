@@ -43,6 +43,7 @@ async function render(s){
   el('candidate').textContent=s.pending?s.total+' changes in candidate '+s.pending.slice(0,12):'No release awaiting review.';
   el('sources').replaceChildren();el('country').replaceChildren(new Option('All countries',''));
   for(const c of s.countries.sort((a,b)=>a.name.localeCompare(b.name))){
+    if(!Array.from(el('scanCountry').options).some(o=>o.value===c.id))el('scanCountry').add(new Option(c.name,c.id));
     el('country').add(new Option(c.name,c.id));const tr=document.createElement('tr'),td=document.createElement('td'),link=make('a',c.authority);
     link.href=c.url;link.target='_blank';link.rel='noopener noreferrer';td.append(link);
     const checked=make('td',c.check?.message||'Never checked here');if(c.check)checked.append(make('small',date(c.check.time)));
@@ -115,3 +116,65 @@ el('query').oninput=()=>{++requestId;clearTimeout(delay);delay=setTimeout(reload
 el('market').onchange=reloadProducts;
 el('forward').onclick=()=>{offset+=15;browse().catch(error)};
 el('back').onclick=()=>{offset=Math.max(0,offset-15);browse().catch(error)};
+
+let scanOffset=0,scanRequest=0,reviewing,searchTimer;
+function observed(r){
+  return [date(r.at),r.country,r.method,r.name||'Unknown product',r.barcode,r.result,r.reported?'Flagged by user':''].filter(Boolean).join(' · ');
+}
+function openReview(r){
+  reviewing=r;
+  el('observed').textContent='Original · '+observed(r);
+  el('editName').value=r.version?r.corrected:r.name;
+  el('editCode').value=r.version?r.correctedCode:r.barcode;
+  el('evidence').value=r.evidence;el('decision').value=r.decision;el('reviewNote').value=r.note;
+  el('reviewError').textContent='';
+  el('audit').replaceChildren(...(r.history||[]).map(a=>make('p',[date(a.at),a.decision,a.name,a.barcode,a.evidence,a.note].filter(Boolean).join(' · '))));
+  if(!r.version)el('audit').textContent='No previous decisions';
+  el('scanDialog').showModal();
+}
+async function scans(reset=true){
+  if(reset)scanOffset=0;
+  const token=++scanRequest;
+  const params=new URLSearchParams({days:el('scanDays').value,country:el('scanCountry').value,mode:el('scanMode').value,q:el('scanQuery').value,start:scanOffset});
+  const data=await api('scans?'+params);
+  if(token!==scanRequest)return;
+  if(scanOffset&&scanOffset>=data.total){scanOffset=Math.max(0,scanOffset-20);return scans(false)}
+  const s=data.stats;
+  el('scanStats').replaceChildren(...Object.entries({'Scans':s.total,'Unique barcodes':s.products,'Devices':s.devices,'Awaiting review':s.pending,'With names':s.named,'Client listed':s.listed,'User reports':s.reports,'Admin kosher':s.approved}).map(([label,value])=>{
+    const item=make('div','');item.append(make('small',label),make('strong',value.toLocaleString()));return item;
+  }));
+  const trends=el('scanTrends');trends.replaceChildren();
+  for(const r of data.breakdown)trends.append(make('p',r.country+' · '+r.total+' scans · '+Math.round(100*r.named/r.total)+'% named · '+r.unverified+' unverified'));
+  for(const [title,rows] of [['Most scanned',data.top],['Missing names by barcode',data.missing]]){
+    trends.append(make('h3',title));for(const r of rows)trends.append(make('p',[r.total+' ×',r.country,r.name,r.barcode].filter(Boolean).join(' · ')));
+    if(!rows.length)trends.append(make('p','No scans in this period.'));
+  }
+  el('scanRows').replaceChildren(...data.rows.map(r=>{
+    const b=make('button','');
+    b.append(make('small',date(r.at)+' · '+r.country+' · '+r.method),make('bdi',[r.corrected||r.name||'Unknown product',r.correctedCode||r.barcode].filter(Boolean).join(' · ')),
+      make('span',(r.reported?'Flagged · ':'')+(r.decision==='pending'?r.result:'Admin · '+r.decision)+' ›'));
+    b.onclick=()=>openReview(r);return b;
+  }));
+  el('scanRange').textContent=data.total?(scanOffset+1)+'–'+(scanOffset+data.rows.length)+' of '+data.total:'No matching scans';
+  el('scanPrev').disabled=!scanOffset;el('scanNext').disabled=scanOffset+20>=data.total;
+}
+const loadScans=(reset=true)=>scans(reset).catch(e=>el('scanStatus').textContent=e.message);
+el('cancelReview').onclick=()=>el('scanDialog').close();
+el('scanForm').onsubmit=async event=>{
+  event.preventDefault();const {id,version,seq}=reviewing;
+  el('saveReview').disabled=true;
+  try{
+    await api('scans/review',{method:'POST',headers:{'Content-Type':'application/json','X-KosherLens-Action':'review'},
+      body:JSON.stringify({id,version,seq,name:el('editName').value,barcode:el('editCode').value,decision:el('decision').value,evidence:el('evidence').value,note:el('reviewNote').value})});
+    if(reviewing.id===id)el('scanDialog').close();
+    el('scanStatus').textContent='Scan updated. The published catalog is unchanged.';
+    await loadScans(false);
+  }catch(e){el('reviewError').textContent=e.message}
+  finally{el('saveReview').disabled=false}
+};
+for(const id of ['scanMode','scanCountry','scanDays'])el(id).onchange=()=>loadScans();
+el('reloadScans').onclick=()=>loadScans();
+el('scanQuery').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadScans(),220)};
+el('scanNext').onclick=()=>{scanOffset+=20;loadScans(false)};
+el('scanPrev').onclick=()=>{scanOffset=Math.max(0,scanOffset-20);loadScans(false)};
+loadScans();

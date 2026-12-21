@@ -110,7 +110,7 @@ function manual(sample = false) {
   $("#form").onsubmit = (e) => {
     e.preventDefault();
     let n = $("#code").value.replace(/[\s-]/g, "");
-    if (valid(n)) lookup(n);
+    if (valid(n)) lookup(n,false,"","",null,sample?"skip":"manual");
     else
       $("#err").textContent =
         "Invalid barcode. Check every digit, including the last one.";
@@ -315,6 +315,7 @@ function crop() {
   };
 }
 async function readPhoto(f, rect) {
+  if(!rect)globalThis.scanLog?.begin("photo");
   show(
     "Reading photo…",
     '<canvas></canvas><p id="progress" role="status">Looking for a barcode…</p>',
@@ -609,6 +610,7 @@ function change() {
   original=photoSource=null; packageMarks=[];
   market = picker.value;
   context = null;
+  globalThis.scanLog?.resume(null);
   found = "";
   hist = [];
   try {
@@ -618,7 +620,7 @@ function change() {
     .querySelectorAll(
       ".actions button,.shelfStart,.manual,.grid button:first-child,nav button:first-of-type",
     )
-    .forEach((b) => (b.disabled = !market));
+    .forEach((b) => (b.disabled = !market && b.id!=="shareControl"));
   $("#source").innerHTML = market ? official() + " · " + area().mode : "";
   $("#browse").textContent = market
     ? area().authority
@@ -628,8 +630,9 @@ picker.onchange = change;
 picker.value = "";
 change();
 function save(name, state, code = "", query = "") {
+  const scanEvent=globalThis.scanLog?.save(name,state,code);
   hist = [
-    { name, state, code, query, entry:context?.entry, date:new Date().toISOString() },
+    { name, state, code, query, scanEvent, entry:context?.entry, date:new Date().toISOString() },
     ...hist.filter((h) => h.name !== name || h.code !== code),
   ].slice(0, 25);
   try {
@@ -649,7 +652,7 @@ function historyList() {
                 "</small>",
               "revisit(" + i + ")",
               "item",
-            ),
+            )+(globalThis.scanLog?.reportButton(h,i)||""),
           )
           .join("") + button("Clear history and saved examples", "clearAll()")
       : "<p>Your last 25 checks in this country will appear here.</p>" +
@@ -666,7 +669,7 @@ function clearAll() {
 }
 function revisit(i) {
   let h = hist[i];
-  if (h.code) lookup(h.code);
+  if (h.code) lookup(h.code,false,"","",null,"skip");
   else search(h.query || h.name);
 }
 function help() {
@@ -822,10 +825,12 @@ function checkDomesticPackage(n,product){
   };
   $("#packageYes").onclick=()=>resolve(true);$("#packageUnsure").onclick=()=>resolve(false);
 }
-async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null) {
+async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, method="barcode") {
   const marks=previous?.marks || (fromPhoto && typeof packageMarks!=="undefined" ? packageMarks : []);
   const evidence=previous?.evidence || hint;
   if (!valid(n)) return manual();
+  if(method==="skip")globalThis.scanLog?.resume(null);
+  else if(method!=="shelf")globalThis.scanLog?.begin(fromPhoto?"photo":method,n);
   rememberBarcode(n,previous);
   const domestic=domesticPackage(n);
   if(domestic?.importer)return checkSugatSugar(n,domestic);
@@ -858,6 +863,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null) 
       if (ids.length) {
         context = { n, q: hint, text: raw, exact: ids.length === 1, marks, evidence, fromPhoto };
         if (ids.length === 1) return record(ids[0]);
+        globalThis.scanLog?.save("","Unverified",n);
         return show(
           "Several records share this barcode",
           "<p>Choose the exact package.</p>" +
@@ -873,6 +879,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null) 
   if (t === run) checkName(hint,n,raw,"","Barcode not found in this offline catalog. Check the exact package name or consult the listed authority.",fromPhoto,false,false,marks,evidence);
 }
 function search(q = "") {
+  globalThis.scanLog?.resume(null);
   checkName(q);
 }
 async function checkName(

@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const values=new Map(),requests=[];
+const env={
+ crypto:require('node:crypto'),location:{origin:'http://127.0.0.1:43871'},market:'IL',
+ window:{webkit:{messageHandlers:{catalogUpdate:{}}},addEventListener(){}},
+ localStorage:{getItem:k=>values.get(k),removeItem:k=>values.delete(k),setItem:(k,v)=>values.set(k,v)},
+ document:{getElementById(){return null}},URL,AbortController,show(){},button(){},esc:s=>s,
+ clearTimeout(){},setTimeout(){},fetch:async(url,{body})=>{
+   const rows=JSON.parse(body);requests.push({url,rows});
+   return {ok:true,json:async()=>({received:rows.length})};
+ }
+};
+vm.runInNewContext(fs.readFileSync('dist/analytics.js','utf8'),env);
+const log=env.scanLog;
+(async()=>{
+ log.configure('https://scanner.example/catalog/v1.json');
+ log.begin('barcode','7290003643387');log.save('Sugar','Unverified','7290003643387');
+ await log.sync();assert.equal(requests.length,0);
+ log.toggle(true);
+ const session={shared:new Map()},box={name:'Sugar',code:'7290003643387',type:'review'};
+ log.shelf({demo:true},{...box});
+ log.shelf(session,{...box});log.shelf(session,box);
+ await log.sync();assert.equal(requests[0].url,'https://scanner.example/api/scans');
+ assert.equal(requests[0].rows.length,1);assert.equal(requests[0].rows[0].method,'shelf');
+ log.resume(box.scanEvent);log.save('Sugar','Kosher · user confirmed',box.code);
+ await log.sync();assert.equal(requests[1].rows[0].id,requests[0].rows[0].id);
+ assert.equal(requests[1].rows[0].seq,2);
+ log.begin('photo');log.save('Photo','Unverified','');
+ log.configure('https://another.example/catalog/v1.json');
+ await log.sync();assert.equal(requests.length,2);assert.equal(values.size,0);
+ console.log('Opt-in, native server isolation, demo exclusion and shelf deduplication passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -2,6 +2,18 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const catalog=require('./catalog-admin.cjs');
 const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.wasm':'application/wasm','.woff2':'font/woff2'};
 const adminAssets=new Map([['/admin','index.html'],['/admin/','index.html'],['/admin/dashboard.js','dashboard.js'],['/admin/style.css','style.css']]);
+const scans=require('./scans.cjs');
+async function body(req){
+  const chunks=[];let size=0;
+  for await(const chunk of req){
+    size+=chunk.length;
+    if(size>32000)throw Object.assign(Error('Request too large'),{status:413});
+    chunks.push(chunk);
+  }
+  try{return JSON.parse(Buffer.concat(chunks).toString())}
+  catch{throw Object.assign(Error('Invalid JSON'),{status:400})}
+}
+let minute=0,requests=0;
 function key(s){return crypto.createHash('sha256').update(s).digest()}
 http.createServer(async(req,res)=>{
   const finish=(status,type,data)=>{res.writeHead(status,{'Content-Type':type,'X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data)};
@@ -12,6 +24,20 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
+    if(name==='/api/scans'){
+      res.setHeader('Cache-Control','no-store');
+      if(req.headers.origin==='http://127.0.0.1:43871'){
+        res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
+        res.setHeader('Access-Control-Allow-Methods','POST');
+        res.setHeader('Access-Control-Allow-Headers','content-type');
+        if(req.method==='OPTIONS')return finish(204,'text/plain','');
+      }
+      if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return json(405,{error:'JSON POST required'});
+      const now=Math.floor(Date.now()/60000);
+      if(now!==minute){minute=now;requests=0}
+      if(++requests>600)return json(429,{error:'Retry later'});
+      return json(200,scans.ingest(await body(req)));
+    }
     if(name==='/admin'||name.startsWith('/admin/')){
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
@@ -23,6 +49,7 @@ http.createServer(async(req,res)=>{
       }
       if(req.method==='GET'||req.method==='HEAD'){
         if(adminAssets.has(name)){const f=adminAssets.get(name);return finish(200,types[path.extname(f)],fs.readFileSync(path.join(__dirname,'..','dashboard',f)))}
+        if(name==='/admin/api/scans')return json(200,scans.list(url.searchParams));
         if(name==='/admin/api/products')return json(200,require('./products.cjs').search(catalog.active,url.searchParams));
         if(name==='/admin/api/status')return json(200,catalog.status());
         if(name==='/admin/api/changes'){
@@ -34,6 +61,7 @@ http.createServer(async(req,res)=>{
         }
       }
       if(req.method==='POST'&&req.headers['x-kosherlens-action']==='review'){
+        if(name==='/admin/api/scans/review')return json(200,scans.review(await body(req)));
         if(name==='/admin/api/views'){
           const chunks=[];let bytes=0;
           for await(const part of req){bytes+=part.length;if(bytes>500000)return json(413,{error:'Export too large'});chunks.push(part)}
