@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   critical:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
           name: synthetic-quick
           path: qa/results/quick-0.json
   browsers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -53,7 +53,7 @@ jobs:
           node qa/browser.cjs ${{ matrix.profile }}
   stress:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       max-parallel: 5
@@ -76,7 +76,7 @@ jobs:
   summary:
     if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: stress
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -88,7 +88,7 @@ jobs:
   production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [critical, browsers]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
