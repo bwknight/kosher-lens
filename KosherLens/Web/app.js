@@ -134,6 +134,7 @@ function photo() {
   show(
     "Take a photo",
     "<p>Photograph the front of the package. Include the brand, flavor and size, or take a close-up of the barcode.</p>" +
+      (globalThis.plans?'<label><input id="advancedPhoto" type="checkbox" style="width:auto"> Compare packaging and detect symbols (one advanced scan on success)</label>':"") +
       button("Open camera", "pick('snap')", "primary") +
       button("Choose photo", "pick('file')") +
       "<details><summary>Try sample images</summary>" +
@@ -151,7 +152,7 @@ function pick(id) {
 for (let el of [$("#file"), $("#snap")])
   el.onchange = () => {
     if (el.files[0]) {
-      readPhoto(el.files[0]);
+      readPhoto(el.files[0],null,!!$("#advancedPhoto")?.checked);
       el.value = "";
     }
   };
@@ -326,7 +327,7 @@ function crop() {
     crop();
   };
 }
-async function readPhoto(f, rect) {
+async function readPhoto(f, rect, advanced=false) {
   if(!rect)globalThis.scanLog?.begin("photo");
   show(
     "Reading photo…",
@@ -361,7 +362,14 @@ async function readPhoto(f, rect) {
     c.height = bounds[3] * scale;
     c.getContext("2d").drawImage(original, ...bounds, 0, 0, c.width, c.height);
     photoSource = c;
-    packageMarks=safeDetect(c);
+    const meter=globalThis.plans;
+    if(meter && !rect){
+      meter.photo=advanced ? await meter.fingerprint(f).catch(()=>null) : null;
+      if(t!==run)return;
+    }
+    const allowed=!meter||!!meter.photo&&meter.available(meter.photo);
+    packageMarks=allowed?safeDetect(c):[];
+    if(meter&&packageMarks.length&&!meter.use(meter.photo))packageMarks=[];
     let gray = enhance(c),
       n = decode(c) || decode(turn(c)) || decode(gray) || softEAN(c) || softEAN(turn(c));
     const source=rect?c:original;
@@ -388,9 +396,9 @@ async function readPhoto(f, rect) {
       }
       return lookup(n,true,"",label);
     }
-    if(market==="CO" && typeof coCatalog!=="undefined"){
+    if(allowed && market==="CO" && typeof coCatalog!=="undefined"){
       const visual=catalogPhoto(c);
-      if(visual){
+      if(visual&&(!meter||meter.use(meter.photo))){
         const cup=visual.q==="Alpina Baby Papilla";
         const reason=cup
           ? "Looks like the red cup. Check the flavor printed below Papilla."
@@ -681,7 +689,7 @@ function save(name, state, code = "", query = "", reportName = name) {
   hist = [
     { name, state, code, query, scanEvent, entry:context?.entry, date:new Date().toISOString() },
     ...hist.filter((h) => h.name !== name || h.code !== code),
-  ].slice(0, 25);
+  ].slice(0, globalThis.plans ? Infinity : 25);
   try {
     localStorage.setItem("kl-" + market, JSON.stringify(hist));
   } catch {}
@@ -690,7 +698,7 @@ function historyList() {
   show(
     "History",
     hist.length || confirmedExamples().length
-      ? (confirmedExamples().length?button("Export saved examples","exportExamples()"):"") + hist
+      ? (confirmedExamples().length?button("Export saved examples","exportExamples()"):"") + (globalThis.plans&&!globalThis.plans.paid()?hist.slice(0,20):hist)
           .map((h, i) =>
             button(
               esc(h.name) +
@@ -702,7 +710,7 @@ function historyList() {
             )+(globalThis.scanLog?.reportButton(h,i)||""),
           )
           .join("") + button("Clear history and saved examples", "clearAll()")
-      : "<p>Your last 25 checks in this country will appear here.</p>" +
+      : "<p>Your recent checks in this country will appear here.</p>" +
           button("Scan barcode", "scan()", "primary"),
   );
 }
@@ -1169,7 +1177,10 @@ async function checkName(
   supplement();
   input.oninput=supplement;
   if (fromPhoto) input.blur();
-  if(fromPhoto && !n && typeof photoSource!=="undefined" && photoSource)comparePhoto();
+  if(fromPhoto && !n && typeof photoSource!=="undefined" && photoSource){
+    if(globalThis.plans&&!globalThis.plans.photo)$("#visual").innerHTML="<small>Basic text recognition. Enable packaging comparison when taking a new photo for advanced suggestions.</small>";
+    else comparePhoto();
+  }
   if (kind) {
     input.oninput = () => {
       context.q = input.value.trim();

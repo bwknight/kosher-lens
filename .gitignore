@@ -14,3 +14,9 @@ xcuserdata/
 *.pem
 *.ipa
 *.xcarchive
+
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore

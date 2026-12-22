@@ -1,6 +1,6 @@
 // One random ID per scan. Retries and later confirmations update the same row.
 globalThis.scanLog=(()=>{
-  const native=!!window.webkit?.messageHandlers?.catalogUpdate;
+  const native=!!globalThis.KLPlay||!!window.webkit?.messageHandlers?.catalogUpdate;
   let origin=native?'':location.origin,current=null,busy=false,timer,failed=false;
   const memory=new Map(),lifetime=89*86400000;
   const key=()=> 'kl-outbox-31:'+origin;

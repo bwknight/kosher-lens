@@ -44,7 +44,7 @@ function signalSummary(final=false){
     (details?'<small>Label clues · '+esc(details)+'</small>':'')+
     labelEvidence(context.text)+
     '<div id="markReport" aria-live="polite">'+markReport(marks)+'</div>'+
-    '<button class="white" onclick="document.getElementById(\'sealPhoto\').click()">Check a symbol close-up</button>';
+    '<button class="white" onclick="document.getElementById(\'sealPhoto\').click()">Check a symbol close-up'+(globalThis.plans?' · advanced':'')+'</button>';
 }
 function markReport(marks){
   return marks.length?'<p class="note"><strong>Possible symbol · '+marks.map(b=>esc(b.name+(b.designation?'-'+b.designation:''))).join(' / ')+'</strong><br>Experimental. Check the printed mark and any letters beside it. A missing suffix is unknown.</p>':
@@ -62,7 +62,10 @@ async function inspectSymbol(input){
   try{
     const img=new Image();img.src=url;await img.decode();
     if(context!==active||!report.isConnected)return;
+    const meter=globalThis.plans,id=meter&&await meter.fingerprint(file);
+    if(context!==active||!report.isConnected)return;
     const marks=safeDetect(img);
+    if(meter&&marks.length&&!meter.use(id)){report.innerHTML=meter.limitMessage();return}
     active.marks=marks;
     report.innerHTML=markReport(marks)||'<small>No clear symbol detected. Check the package manually.</small>';
   }catch{report.textContent='Unable to read this image.'}
