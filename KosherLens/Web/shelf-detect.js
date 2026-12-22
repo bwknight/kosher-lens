@@ -263,8 +263,9 @@ function straighten(src,pts){
 // Preserve native pixels for narrow bars. A shelf with multiple zones needs
 // explicit selection, not a guess about which product the user meant.
 function photoBarcode(src){
-  let zones=barZones(src);
-  if(!zones.length)zones=barZones(src,.045);
+  const zones=barZones(src);
+  // Wide gaps can also be text. Use these regions only to reject ambiguity.
+  if(!zones.length)return {multiple:barZones(src,.045).length>1};
   if(zones.length!==1)return {multiple:zones.length>1};
   const zone=zones[0],strip=shelfCrop(src,zone);
   const bars=zone.vertical?turn(strip):strip;

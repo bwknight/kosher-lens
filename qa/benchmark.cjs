@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path');
 const {scanner,scan,canvas,fixture,variants,transform}=require('./engine.cjs');
-const results=path.join(__dirname,'results');
+const results=path.join(__dirname,'results',process.env.QA_RUN || '.');
 const quick=['original','rotate 5','rotate 90','rotate 180','rotate 270','resolution 320','jpeg 3','dark 2','glare 2','clip 5','sticker 5','motion 1'];
 const reference=['7290016104158','7290004127800','7290003643387','7290002564928','7290000066318','8019428000105'];
 function codes(){
@@ -68,6 +68,10 @@ async function main(){
   const sum=k=>report.rows.reduce((s,r)=>s+r[k],0);
   const total=sum('total');
   report.summary={total,correct:sum('correct'),wrong:sum('wrong'),rescans:sum('rescans'),ms:Math.round(report.time/total)};
+  if(mode==='private'&&full){
+    const minimum={'7290004127800':44,'7290016104158':23};
+    for(const row of report.rows)if(row.correct<(minimum[row.expected]||0))report.blockers.push('Private regression '+row.expected);
+  }
   if(mode==='quick'&&size===1){
     const baseline=require('./baseline.json');
     for(const [key,min] of Object.entries(baseline)){

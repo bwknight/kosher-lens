@@ -40,6 +40,15 @@ function detectMarks(src){
       scores[name]=Math.max(scores[name]||0,dot/(512*len));
     }
     const [[name,score],other]=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+    // An empty ring or a closed O can score highly on the outer contour.
+    // Require an open U with ink at the base in the inner area.
+    if(name==='OU'){
+      let bottom=0,top=0;
+      for(let x=6;x<=9;x++)for(let y=3;y<=6;y++){
+        top+=vec[y*16+x];bottom+=vec[(y+6)*16+x];
+      }
+      if(bottom<1.2||top>bottom*.8)return null;
+    }
     return score>=(letter?.74:name.startsWith("Badatz")?.68:.76)&&score-(other?.[1]||0)>.055?{name,score}:null;
   }
   const stack=new Int32Array(w*h),candidates=[],letters=[];

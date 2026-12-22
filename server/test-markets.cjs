@@ -105,6 +105,13 @@ await lookup(jar);
 assert(box.innerHTML.includes('Admin review')&&box.innerHTML.includes('class="status verdict yes')&&box.innerHTML.includes('date syrup'));
 scanLog.productStatus=async()=>({decision:'not-kosher',name:'<unsafe>'});
 await lookup(jar);assert(box.innerHTML.includes('Not kosher')&&!box.innerHTML.includes('<unsafe>'));
+scanLog.productStatus=async()=>({decision:'kosher',previousScan:true});
+await lookup(jar);assert(box.innerHTML.includes('Review required')&&!box.innerHTML.includes('verdict yes'));
+scanLog.productStatus=async()=>({decision:'kosher'});
+market="IT";await lookup("8005613000005");assert(box.innerHTML.includes("Review required"));
+scanLog.productStatus=async()=>({decision:'not-kosher'});
+await lookup("8019428000105");assert(box.innerHTML.includes("Review required"));
+market="IL";
 delete globalThis.scanLog;
 const il=await unpack('index');let rows=[];for(let i=0;i<30;i++)rows.push(...await unpack('r'+i));console.log('IL',il.length,rows.length,'active',il.filter(r=>active(r[3],'2026-12-15')).length,'indexed');console.log('CO',colombia.length,'IT',data.length);
 })()`).catch(e=>{console.error(e);process.exitCode=1})

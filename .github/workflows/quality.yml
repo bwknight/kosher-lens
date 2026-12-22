@@ -24,6 +24,19 @@ jobs:
         with:
           name: synthetic-quick
           path: qa/results/quick-0.json
+  release-image:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --progress=plain -t kosherlens-qa .
+      - name: Verify the packaged dashboard
+        run: |
+          docker run --rm -d --name test-app -p 127.0.0.1:8913:8080 -e KL_ADMIN_PASSWORD=isolated-test-only kosherlens-qa
+          trap 'docker stop test-app' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8913/health
+          curl -fsS -u admin:isolated-test-only http://127.0.0.1:8913/admin/api/quality | node -e "const x=JSON.parse(require('fs').readFileSync(0,'utf8'));require('assert').equal(x.release.summary.total,72)"
   browsers:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -87,7 +100,7 @@ jobs:
       - run: node qa/aggregate.cjs
   production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [critical, browsers]
+    needs: [critical, browsers, release-image]
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:

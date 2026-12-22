@@ -25,7 +25,16 @@ Scans and selected products are sent to the admin dashboard.|סריקות ומו
 Details|פרטים|Detalles
 My kosher preferences|העדפות הכשרות שלי|Mis preferencias kosher
 Dashboard sync|סנכרון עם לוח הניהול|Sincronización con el panel
-Photos stay on your device.|התמונות נשארות במכשיר.|Las fotos se quedan en tu dispositivo.
+Photos stay on your device unless you choose to send a report.|התמונות נשארות במכשיר אלא אם בחרתם לשלוח דיווח.|Las fotos se quedan en tu dispositivo salvo que elijas enviar un informe.
+Report incorrect recognition|דיווח על זיהוי שגוי|Informar de un error de reconocimiento
+Choose a product photo|בחירת תמונת מוצר|Elegir foto del producto
+Choose a product-only photo you have permission to share. Exclude people and personal details.|בחרו תמונה של המוצר בלבד שיש לכם רשות לשתף. אל תכללו אנשים או פרטים אישיים.|Elige una foto del producto que tengas permiso para compartir. Excluye personas y datos personales.
+I agree to send this photo and country to the administrator for private scanner tests. Pending photos expire in 14 days, approved examples in 90 days. No training or public sharing.|אני מסכים או מסכימה לשלוח את התמונה והמדינה למנהל לבדיקות פרטיות של הסורק. תמונות ממתינות יימחקו אחרי 14 יום ודוגמאות מאושרות אחרי 90 יום. אין אימון או שיתוף פומבי.|Acepto enviar esta foto y el país al administrador para pruebas privadas. Las fotos pendientes caducan en 14 días y las aprobadas en 90 días. Sin entrenamiento ni difusión pública.
+Send test photo|שליחת תמונה לבדיקה|Enviar foto de prueba
+Photo received for review.|התמונה התקבלה לבדיקה.|Foto recibida para revisión.
+Choose another photo.|בחרו תמונה אחרת.|Elige otra foto.
+Review required|נדרשת בדיקה|Requiere revisión
+Sources disagree or package conditions apply|יש סתירה בין המקורות או תנאים על האריזה|Las fuentes discrepan o hay condiciones del envase
 Sources & privacy|מקורות ופרטיות|Fuentes y privacidad
 Update offline catalog|עדכון הקטלוג במכשיר|Actualizar catálogo sin conexión
 Close|סגירה|Cerrar

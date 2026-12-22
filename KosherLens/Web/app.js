@@ -997,12 +997,26 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   }
   const domestic=domesticPackage(n);
   if(reviewed){
-    const positive=reviewed.decision==="kosher",status=positive?"Kosher":"Not kosher";
+    const positive=reviewed.decision==="kosher";
+    let needsReview=!!reviewed.previousScan;
+    // Never let an approval silently bypass a more specific package restriction.
+    if(market==='IT' && byGTIN[n.padStart(14,'0')]?.length){
+      const ticket=run;
+      try{
+        const rows=await loadList();
+        if(ticket!==run)return;
+        const ids=barcodeIds(rows,n);
+        const clear=ids.length===1&&unconditionalItalianRecord(rows[ids[0]],italy.note);
+        if(positive!==clear||ids.length!==1)needsReview=true;
+      }catch{if(ticket!==run)return;needsReview=true}
+    }
+    if(positive && ((domestic&&!domestic.identityOnly)||regional(n)))needsReview=true;
+    const status=positive?"Kosher":"Not kosher";
     const name=reviewed.name||domestic?.name||identityFor(n)||globalThis.catalogIdentity?.(n)?.[0]||"";
     const scope=reviewed.previousScan?"Admin review of a previous scan · Check this package":"Admin review · Barcode and country";
     context={n,q:name,text:raw,marks,evidence,fromPhoto};
     save(name||n,"Admin · "+status,n,name,name);
-    return show("Product check",verdict(status,scope,positive?1:-1)+
+    return show("Product check",(needsReview?verdict("Review required",scope+" · "+status+" · Sources disagree or package conditions apply",0):verdict(status,scope,positive?1:-1))+
       (name?'<h3 dir="auto">'+esc(name)+'</h3>':'')+'<bdi>'+esc(n)+'</bdi>'+
       (globalThis.scanLog?.deliveryStatus(n)||"")+labelEvidence(raw)+markReport(marks)+
       '<p>Verify the seal, lot and expiry on this package. Check the official list for restrictions.</p>'+
