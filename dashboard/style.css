@@ -19,3 +19,9 @@ input,select{min-width:0;max-width:100%}button:hover:enabled{box-shadow:0 0 0 2p
 #reviewError{color:#932d16}
 #scanTrends,#audit{overflow-wrap:anywhere}
 @media(max-width:650px){#scanRows button{grid-template-columns:1fr;gap:2px}}
+#quality{margin:18px 0;background:white;border:1px solid #ceded3;border-radius:14px;padding:16px}
+#quality summary{font-weight:700;cursor:pointer}
+#quality details{padding-block:10px;border-top:1px solid #deded8}
+#quality button,#quality input{margin:4px 6px 4px 0;overflow-wrap:anywhere;max-width:100%}
+.qaPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.qaPair canvas,.qaPair img{width:100%;max-height:330px;object-fit:contain}

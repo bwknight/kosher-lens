@@ -19,6 +19,8 @@ const catalog=require('./catalog-admin.cjs');
 const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.wasm':'application/wasm','.woff2':'font/woff2'};
 const adminAssets=new Map([['/admin','index.html'],['/admin/','index.html'],['/admin/dashboard.js','dashboard.js'],['/admin/style.css','style.css']]);
 const scans=require('./scans.cjs');
+const quality=require('./quality.cjs');
+adminAssets.set('/admin/quality.js','quality.js');
 const israel=require('./israel.cjs').start();
 async function body(req){
   const chunks=[];let size=0;
@@ -51,13 +53,17 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
-    if(name==='/api/scans'||name==='/api/product-status'){
+    if(name==='/api/scans'||name==='/api/product-status'||name==='/api/qa-photo'){
       res.setHeader('Cache-Control','no-store');
       if(['http://127.0.0.1:43871','https://appassets.androidplatform.net'].includes(req.headers.origin)){
         res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
         res.setHeader('Access-Control-Allow-Methods','POST');
-        res.setHeader('Access-Control-Allow-Headers','content-type');
+        res.setHeader('Access-Control-Allow-Headers','content-type,x-qa-consent');
         if(req.method==='OPTIONS')return finish(204,'text/plain','');
+      }
+      if(name==='/api/qa-photo'){
+        if(!process.env.KL_ADMIN_PASSWORD)return json(404,{error:'Photo reporting disabled'});
+        return json(200,await quality.submit(req,url.searchParams.get('country')));
       }
       if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return json(405,{error:'JSON POST required'});
       const now=Math.floor(Date.now()/60000);
@@ -77,6 +83,11 @@ http.createServer(async(req,res)=>{
       }
       if(req.method==='GET'||req.method==='HEAD'){
         if(adminAssets.has(name)){const f=adminAssets.get(name);return finish(200,types[path.extname(f)],fs.readFileSync(path.join(__dirname,'..','dashboard',f)))}
+        if(name==='/admin/api/quality')return json(200,quality.list());
+        if(name==='/admin/api/quality/photo'){
+          const id=url.searchParams.get('id'),v=url.searchParams.get('variant');
+          return v?finish(200,'image/png',await quality.preview(id,v)):finish(200,'application/octet-stream',quality.image(id));
+        }
         if(name==='/admin/api/scans')return json(200,scans.list(url.searchParams));
         if(name==='/admin/api/israel')return json(200,israel.summary());
         if(name==='/admin/api/products')return json(200,require('./products.cjs').search(catalog.active,url.searchParams,israel.data));
@@ -90,6 +101,8 @@ http.createServer(async(req,res)=>{
         }
       }
       if(req.method==='POST'&&req.headers['x-kosherlens-action']==='review'){
+        if(name==='/admin/api/quality/review')return json(200,quality.review(await body(req)));
+        if(name==='/admin/api/quality/run')return json(200,quality.start((await body(req)).full===true));
         if(name==='/admin/api/scans/review')return json(200,scans.review(await body(req)));
         if(name==='/admin/api/views'){
           const chunks=[];let bytes=0;

@@ -142,7 +142,13 @@ globalThis.scanLog=(()=>{
     }catch{return null}
     finally{clearTimeout(timer)}
   }
-  return {productStatus,selectListing,deliveryStatus,resultStatus:(_,code)=>deliveryStatus(code),panel,configure,sync,flag,save,shelf,begin,resume,
+  async function submitPhoto(pixels,country,server){
+    if(!origin||server!==origin||country!==market)throw Error('Check your country and server.');
+    const res=await fetch(server+'/api/qa-photo?country='+encodeURIComponent(country),{
+      method:'POST',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/octet-stream','X-QA-Consent':'holdout-v1'},body:pixels});
+    if(!res.ok||!(await res.json()).received)throw Error('Could not send this example. Try later.');
+  }
+  return {submitPhoto,endpoint:()=>origin,productStatus,selectListing,deliveryStatus,resultStatus:(_,code)=>deliveryStatus(code),panel,configure,sync,flag,save,shelf,begin,resume,
     reportButton(h,i){return h.scanEvent?.server===origin?
       (h.scanEvent.reported?'<small>Flagged for review</small>':button('Report incorrect result','scanLog.flag('+i+')')):''}
   };

@@ -113,6 +113,7 @@ function stageViews(rows,expected){
 }
 function stageData(data){
   const r=openRelease(JSON.stringify(data));
+  require('./catalog-quality.cjs').audit(r);
   if(r.hash===active.hash)failure('The staged catalog matches the published catalog.',409);
   const d=diff(active,r);if(!d.length)failure('No reviewable catalog changes.',409);
   persist(r);commit({...state,pending:r.hash});pending=r;changes=d;
@@ -126,6 +127,7 @@ function decide(action,expected){
   if(!pending||pending.hash!==expected)failure('This candidate changed. Refresh before reviewing.',409);
   const entry={action,previous:active.hash,hash:pending.hash,time:new Date().toISOString(),changes:changes.length};
   const selected=action==='publish'?pending:active;
+  if(action==='publish')require('./catalog-quality.cjs').audit(selected);
   commit({active:selected.hash,pending:null,history:[entry,...state.history].slice(0,100)});
   active=selected;pending=null;changes=[];
 }

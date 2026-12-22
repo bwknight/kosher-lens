@@ -111,7 +111,7 @@ function retryShelfZone(src,box,zones){
 }
 // Find dense parallel bars independently of shelf boundaries, in either orientation.
 // Each run must persist across adjacent scanlines to reject text and price labels.
-function barZones(src){
+function barZones(src,maxGap=.018){
   const c=document.createElement('canvas'),k=Math.min(1,1700/Math.max(src.width,src.height));
   const W=c.width=Math.max(1,Math.round(src.width*k)),H=c.height=Math.max(1,Math.round(src.height*k));
   const g=c.getContext('2d');g.drawImage(src,0,0,W,H);
@@ -128,7 +128,7 @@ function barZones(src){
       const mid=(lo+hi)/2;
       for(let x=1;x<w;x++)if((p[base+x*stride]<mid)!==(p[base+(x-1)*stride]<mid))edges.push(x);
       for(let i=0;i+35<edges.length;){
-        let start=i;while(i+1<edges.length&&edges[i+1]-edges[i]<=Math.max(7,Math.min(34,w*.018)))i++;
+        let start=i;while(i+1<edges.length&&edges[i+1]-edges[i]<=Math.max(7,Math.min(60,w*maxGap)))i++;
         const l=edges[start],r=edges[i],n=i-start+1;i++;
         if(n<36||r-l<68)continue;
         const center=(l+r)/2,span=r-l;
@@ -263,7 +263,8 @@ function straighten(src,pts){
 // Preserve native pixels for narrow bars. A shelf with multiple zones needs
 // explicit selection, not a guess about which product the user meant.
 function photoBarcode(src){
-  const zones=barZones(src);
+  let zones=barZones(src);
+  if(!zones.length)zones=barZones(src,.045);
   if(zones.length!==1)return {multiple:zones.length>1};
   const zone=zones[0],strip=shelfCrop(src,zone);
   const bars=zone.vertical?turn(strip):strip;

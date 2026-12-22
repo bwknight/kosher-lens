@@ -1,6 +1,11 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KosherLens · Catalog administration</title><link rel="stylesheet" href="/admin/style.css"><script defer src="/admin/dashboard.js"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KosherLens · Catalog administration</title><link rel="stylesheet" href="/admin/style.css"><script defer src="/admin/dashboard.js"></script><script defer src="/admin/quality.js"></script></head>
 <body><header><div><strong>KosherLens</strong><span>Catalog administration</span></div><a href="/">Open scanner ↗</a></header><main>
 <h1>Catalog overview</h1>
+<details id="quality"><summary>Quality &amp; Testing</summary>
+<p>Compare runs on the same examples. Photo reports are private and separate from the product catalog. Use the scan review below to change a kosher decision.</p>
+<div class="bar"><button id="qaRefresh">Refresh</button><button id="qaQuick">Quick retest</button><button id="qaFull">100 variations per photo</button></div>
+<p id="qaState" role="status"></p><div id="qaScores"></div><div id="qaCases"></div>
+</details>
 <div class="stats">
 <div><small>Published records</small><strong id="count">…</strong></div>
 <div><small>Countries</small><strong id="markets">…</strong></div>

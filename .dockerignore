@@ -6,3 +6,10 @@
 !KosherLens/
 !KosherLens/Web/
 !KosherLens/Web/**
+!package.json
+!package-lock.json
+!qa/
+!qa/*.cjs
+!qa/baseline.json
+qa/private/
+qa/results/

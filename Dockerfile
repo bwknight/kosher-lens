@@ -1,8 +1,12 @@
 FROM node:24-alpine
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev
+COPY qa/*.cjs qa/baseline.json qa/
 COPY KosherLens/Web KosherLens/Web
 COPY server/*.cjs server/
 COPY dashboard dashboard
+RUN ln -s ../KosherLens/Web server/dist && npm run qa:release
 ENV HOST=0.0.0.0
 RUN mkdir -p catalog-state staging/Web && chown node:node catalog-state
 USER node

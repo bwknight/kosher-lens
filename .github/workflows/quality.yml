@@ -1,0 +1,98 @@
+name: Quality and reliability
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  critical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run qa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-quick
+          path: qa/results/quick-0.json
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {profile: ios, engine: webkit}
+          - {profile: android, engine: chromium}
+          - {profile: desktop, engine: firefox}
+          - {profile: small, engine: chromium}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Isolated scanner and dashboard
+        run: |
+          export PORT=8913 HOST=127.0.0.1 KL_STATE=$(mktemp -d) KL_ADMIN_PASSWORD=$(openssl rand -hex 24)
+          node server/server.cjs &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8913/health
+          node qa/browser.cjs ${{ matrix.profile }}
+  stress:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 5
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: QA_SHARDS=20 QA_SHARD=${{ matrix.shard }} npm run qa:full
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-full-${{ matrix.shard }}
+          path: qa/results/full-*.json
+          retention-days: 14
+  summary:
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    needs: stress
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: synthetic-full-*
+          merge-multiple: true
+          path: qa/results
+      - run: node qa/aggregate.cjs
+  production:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [critical, browsers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node qa/smoke.cjs

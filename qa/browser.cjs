@@ -1,0 +1,60 @@
+// Runs against an isolated server and two separate storage contexts.
+const {chromium,webkit,firefox,devices}=require('playwright');
+const assert=require('node:assert/strict');
+const {fixture}=require('./engine.cjs');
+const base='http://127.0.0.1:8913';
+const run=async(type,profile)=>{
+  const browser=await type.launch({headless:true});
+  try{
+    const a=await browser.newContext(profile),b=await browser.newContext({...profile,httpCredentials:{username:'admin',password:process.env.KL_ADMIN_PASSWORD}});
+    const page=await a.newPage(),admin=await b.newPage();
+    const errors=[];for(const p of [page,admin])p.on('pageerror',e=>errors.push(e.message));
+    await page.goto(base);
+    for(const lang of ['es','he','en']){
+      await page.selectOption('#language',lang);
+      await page.reload();
+      assert.equal(await page.locator('html').getAttribute('lang'),lang);
+      assert.equal(await page.locator('html').getAttribute('dir'),lang==='he'?'rtl':'ltr');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    }
+    await page.selectOption('#country','IL');
+    await page.fill('#productName','במבה');
+    await page.selectOption('#language','he');
+    assert.equal(await page.inputValue('#country'),'IL');assert.equal(await page.inputValue('#productName'),'במבה');
+    await page.selectOption('#language','en');
+    await page.locator('.manual').click();await page.fill('#code','123');await page.locator('#form button').click();
+    await page.getByText(/Invalid barcode/).waitFor();await page.locator('.close').click();
+    const code='7290004127800';
+    await page.locator('.photoTile').click();
+    await page.setInputFiles('#file',{name:'sample.png',mimeType:'image/png',buffer:fixture(code).toBuffer('image/png')});
+    await page.getByText(/White cheese 5%/).first().waitFor({timeout:60000});
+    assert.equal(await page.locator('.verdict.yes').count(),0);
+    await page.getByText('Report incorrect recognition').click();
+    assert(await page.getByText('Send test photo').isDisabled());
+    await page.locator('.close').click();
+    await admin.goto(base+'/admin');
+    await admin.locator('#quality summary').first().click();
+    await admin.locator('#qaState').getByText(/private examples/).waitFor();
+    const row=admin.locator('#scanRows button').filter({hasText:code}).first();
+    await row.waitFor({timeout:35000});await row.click();
+    await admin.selectOption('#decision','kosher');await admin.locator('#saveReview').click();
+    await admin.locator('#scanDialog').waitFor({state:'hidden'});
+    async function check(){
+      await page.locator('.manual').click();await page.fill('#code',code);await page.locator('#form button').click();
+      await page.locator('.verdict').first().waitFor();
+    }
+    await check();assert.match(await page.locator('.verdict').innerText(),/Admin review/);
+    await page.locator('.close').click();
+    await page.route('**/api/product-status',r=>r.abort('internetdisconnected'));
+    await check();assert.equal(await page.locator('.verdict.yes').count(),0);
+    await page.locator('.close').click();
+    await page.addInitScript(()=>{Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{throw new Error('permission denied')}}})});
+    await page.reload();await page.selectOption('#country','IL');
+    await page.getByRole('button',{name:'Scan barcode',exact:true}).click();
+    await page.getByText('Camera unavailable').waitFor();
+    assert.deepEqual(errors,[]);
+    console.log(type.name(),profile.viewport,'language, offline checks, camera denial, scan and admin sync passed');
+  }finally{await browser.close()}
+};
+const profiles={ios:[webkit,devices['iPhone 13']],android:[chromium,devices['Pixel 5']],desktop:[firefox,{viewport:{width:1280,height:800}}],small:[chromium,{viewport:{width:320,height:568}}]};
+run(...profiles[process.argv[2]]).catch(e=>{console.error(e);process.exitCode=1});

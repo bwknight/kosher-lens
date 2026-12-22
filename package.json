@@ -4,6 +4,10 @@
   "version":"27.0.1",
   "engines":{"node":">=24"},
   "scripts":{
+    "qa":"node qa/safety.cjs && node qa/http.cjs && node --expose-gc qa/benchmark.cjs",
+    "qa:full":"node --expose-gc qa/benchmark.cjs --full",
+    "qa:private":"node --expose-gc qa/benchmark.cjs --private --full",
+    "qa:release":"npm test && npm run qa",
     "setup":"node scripts/setup.cjs",
     "start":"node --env-file-if-exists=.env server/server.cjs",
     "test":"cd server && node test-israel.cjs && node test-source-search.cjs && node test.cjs && node test-upgrades.cjs && node test-sharing.cjs && node test-live.cjs && node test-shelf.cjs && node test-markets.cjs && node test-sources.cjs && node test-ajdut.cjs && node test-views.cjs && node test-admin.cjs && node test-stress.cjs",

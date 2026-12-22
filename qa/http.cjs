@@ -1,0 +1,45 @@
+const assert=require('node:assert/strict'),cp=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {fixture}=require('./engine.cjs');
+const folder=fs.mkdtempSync(path.join(os.tmpdir(),'qa-http-'));
+const password=crypto.randomUUID(),authorization='Basic '+Buffer.from('admin:'+password).toString('base64');
+let server;
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+  const port=await new Promise(resolve=>{const s=require('node:net').createServer().listen(0,'127.0.0.1',()=>{const n=s.address().port;s.close(()=>resolve(n))})});
+  const base='http://127.0.0.1:'+port;
+  server=cp.spawn(process.execPath,['server/server.cjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:String(port),KL_ADMIN_PASSWORD:password,KL_STATE:folder},stdio:'inherit'});
+  for(let i=0;i<300;i++){try{if((await fetch(base+'/health')).ok)break}catch{}await delay(100)}
+  const endpoint=base+'/admin/api/quality';
+  const list=async()=> (await fetch(endpoint,{headers:{authorization}})).json();
+  const act=(route,body)=>fetch(endpoint+'/'+route,{method:'POST',headers:{authorization,'x-kosherlens-action':'review','content-type':'application/json'},body:JSON.stringify(body)});
+  const upload=(body,consent)=>fetch(base+'/api/qa-photo?country=IL',{method:'POST',headers:{'content-type':'application/octet-stream','x-qa-consent':consent},body});
+  const code='7290016104158';
+  const c=fixture(code),pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+  const data=Buffer.alloc(4+3*c.width*c.height);
+  data.writeUInt16BE(c.width);data.writeUInt16BE(c.height,2);
+  for(let i=0,j=4;i<pixels.length;i+=4){data[j++]=pixels[i];data[j++]=pixels[i+1];data[j++]=pixels[i+2]}
+  assert.equal((await fetch(endpoint)).status,401);
+  assert.equal((await upload(data,'no')).status,400);
+  assert.equal((await upload(data.subarray(0,10),'holdout-v1')).status,400);
+  assert.equal((await upload(data,'holdout-v1')).status,200);
+  const first=await list(),item=first.rows[0];assert.equal(item.stage,'pending');
+  assert.equal((await act('run',{})).status,400);
+  const photo=endpoint+'/photo?id='+item.id;
+  assert.equal((await fetch(photo)).status,401);
+  assert.deepEqual(Buffer.from(await (await fetch(photo,{headers:{authorization}})).arrayBuffer()),data);
+  const edit={id:item.id,version:0,code,action:'approve'};
+  assert.equal((await act('review',{...edit,code:'123'})).status,400);
+  assert.equal((await act('review',edit)).status,200);
+  assert.equal((await act('review',edit)).status,409);
+  const decision=await fetch(base+'/api/product-status',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({country:'IL',barcode:code})});
+  assert.deepEqual(await decision.json(),{},'Photo approval must not grant kosher status');
+  assert.equal((await act('run',{})).status,200);
+  for(let i=0;i<160&&(await list()).busy;i++)await delay(500);
+  const result=await list();assert.equal(result.error,'');assert.equal(result.reports[0].rows[0].correct,10);
+  const preview=await fetch(photo+'&variant=rotate%2090',{headers:{authorization}});
+  assert.equal(preview.headers.get('content-type'),'image/png');
+  assert.equal((await act('review',{...edit,version:1,action:'remove'})).status,200);
+  assert.equal((await list()).reports.length,0);
+  assert.equal((await fetch(photo,{headers:{authorization}})).status,404);
+  console.log('Photo consent, access, approval, private replay, preview, deletion and verdict isolation passed');
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{server?.kill();fs.rmSync(folder,{force:true,recursive:true})});

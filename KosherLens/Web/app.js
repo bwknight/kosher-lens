@@ -62,6 +62,7 @@ function show(title, body, authority = null) {
         "</div>"
       : "") +
     (["Compare your package","Product check","Product identified","Check the sealed package","Scan a shelf","Live shelf view","Package check"].includes(title)?standardReview():"") + body;
+  if(typeof attachQAReport==='function' && box.querySelector('.verdict,.registryVerdict,#term'))attachQAReport(box);
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
   if (!box.querySelector(".verdict")) box.querySelector("input")?.focus();
@@ -365,8 +366,8 @@ async function readPhoto(f, rect) {
     let gray = enhance(c),
       n = decode(c) || decode(turn(c)) || decode(gray) || softEAN(c) || softEAN(turn(c));
     const source=rect?c:original;
-    const located=typeof photoBarcode==='function' && (!n||market==='IL') ? photoBarcode(source):{};
-    if(located.multiple)return show("Multiple barcodes",button("Crop &amp; retry","crop()","primary")+button("Scan barcode","scan()"));
+    const located=typeof photoBarcode==='function' ? photoBarcode(source):{};
+    if(located.multiple||(located.code&&n&&located.code.padStart(14,'0')!==n.padStart(14,'0')))return show("Multiple barcodes",button("Crop &amp; retry","crop()","primary")+button("Scan barcode","scan()"));
     n=n||located.code;
     if(n){
       let label="";
