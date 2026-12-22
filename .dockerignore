@@ -13,3 +13,4 @@
 !qa/baseline.json
 qa/private/
 qa/results/
+!server/ajdut-records.json
