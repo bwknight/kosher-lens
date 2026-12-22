@@ -40,7 +40,7 @@ function phoneRelease(live){
   }
   return mobile;
 }
-let minute=0,requests=0;
+let minute=0,requests=0,statusRequests=0;
 function key(s){return crypto.createHash('sha256').update(s).digest()}
 http.createServer(async(req,res)=>{
   const finish=(status,type,data)=>{res.writeHead(status,{'Content-Type':type,'X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data)};
@@ -51,9 +51,9 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
-    if(name==='/api/scans'){
+    if(name==='/api/scans'||name==='/api/product-status'){
       res.setHeader('Cache-Control','no-store');
-      if(req.headers.origin==='http://127.0.0.1:43871'){
+      if(['http://127.0.0.1:43871','https://appassets.androidplatform.net'].includes(req.headers.origin)){
         res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
         res.setHeader('Access-Control-Allow-Methods','POST');
         res.setHeader('Access-Control-Allow-Headers','content-type');
@@ -61,9 +61,10 @@ http.createServer(async(req,res)=>{
       }
       if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return json(405,{error:'JSON POST required'});
       const now=Math.floor(Date.now()/60000);
-      if(now!==minute){minute=now;requests=0}
-      if(++requests>600)return json(429,{error:'Retry later'});
-      return json(200,scans.ingest(await body(req)));
+      if(now!==minute){minute=now;requests=0;statusRequests=0}
+      if((name==='/api/scans'?++requests:++statusRequests)>600)return json(429,{error:'Retry later'});
+      const data=await body(req);
+      return json(200,name==='/api/scans'?scans.ingest(data):scans.productStatus(data));
     }
     if(name==='/admin'||name.startsWith('/admin/')){
       res.setHeader('Cache-Control','no-store');

@@ -94,5 +94,17 @@ italy={...it,prodotti:[sampleRecord]};$("#term").value="Rummo Rigatoni No. 50 50
 assert(!valid(7290003643387));assert(!active("31/02/2099"));assert(!active("unknown"));assert(active("29/02/2028","2028-02-29"));
 market="GB";assert.match(codeInfo("8019428000105",data).status,/Identity only/);
 market="IL";$("#term").value="סוגת סוכר לבן";await checkName("סוגת סוכר לבן");assert($("#matches").innerHTML.includes("Importer: סוגת"));assert($("#matches").innerHTML.includes("Origin:"));
+const jar="7290016104158";
+assert(codeInfo("7290004127800",[]).name.includes("White cheese 5%"));
+assert(valid(jar));assert(codeInfo(jar,[]).name.includes('date syrup'));
+assert(!labelEvidence('לא מאושר'));assert(labelEvidence('כשר לפסח פרווה').includes('כשר לפסח'));
+await lookup(jar,true,'','כשר לפסח');
+assert(box.innerHTML.includes('date syrup')&&box.innerHTML.includes('כשר לפסח')&&!box.innerHTML.includes('class="status verdict yes'));
+globalThis.scanLog={begin(){},save(){},deliveryStatus(){},productStatus:async()=>({decision:'kosher',previousScan:false})};
+await lookup(jar);
+assert(box.innerHTML.includes('Admin review')&&box.innerHTML.includes('class="status verdict yes')&&box.innerHTML.includes('date syrup'));
+scanLog.productStatus=async()=>({decision:'not-kosher',name:'<unsafe>'});
+await lookup(jar);assert(box.innerHTML.includes('Not kosher')&&!box.innerHTML.includes('<unsafe>'));
+delete globalThis.scanLog;
 const il=await unpack('index');let rows=[];for(let i=0;i<30;i++)rows.push(...await unpack('r'+i));console.log('IL',il.length,rows.length,'active',il.filter(r=>active(r[3],'2026-12-15')).length,'indexed');console.log('CO',colombia.length,'IT',data.length);
 })()`).catch(e=>{console.error(e);process.exitCode=1})

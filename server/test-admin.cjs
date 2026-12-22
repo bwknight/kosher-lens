@@ -71,6 +71,29 @@ const get=n=>fetch(base+n,{headers:{authorization:auth}});
   }
   assert.equal((await review({id:blank.id,seq:1,version:4,decision:'invalid'})).status,400);
   assert.equal((await (await get('/health')).json()).catalog,status.active);
+  {
+  const barcode='7290016104158';
+  const status=async(code=barcode,country='IL')=>{
+    const response=await fetch(base+'/api/product-status',{method:'POST',headers:{'content-type':'application/json',origin:'https://appassets.androidplatform.net'},body:JSON.stringify({country,barcode:code})});
+    assert.equal(response.headers.get('cache-control'),'no-store');
+    assert.equal(response.headers.get('access-control-allow-origin'),'https://appassets.androidplatform.net');
+    return response.json();
+  };
+  const jar={...event,id:crypto.randomUUID(),barcode,name:'private scan'};
+  await submit([jar]);
+  const edit={id:jar.id,version:0,seq:1,decision:'kosher',note:'private lot'};
+  assert.deepEqual(await status(),{});
+  assert.equal((await review(edit)).status,200);
+  const approved={decision:'kosher',name:'',previousScan:false};
+  assert.deepEqual(await status('0'+barcode),approved);
+  assert.deepEqual(await status(barcode,'IT'),{});
+  await stop();await start();
+  assert.deepEqual(await status(),approved);
+  assert.equal((await review({...edit,version:1,decision:'not-kosher'})).status,200);
+  assert.equal((await status()).decision,'not-kosher');
+  assert.equal((await review({...edit,version:2,decision:'unresolved'})).status,200);
+  assert.deepEqual(await status(),{});
+  }
   console.log('Scans passed: authentication, validation, duplicate sync, review, history, stale edits, catalog isolation');
 
   assert.equal((await fetch(base+'/admin/api/stage',{method:'POST',headers:{authorization:auth}})).status,403);

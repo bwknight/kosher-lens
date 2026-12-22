@@ -126,6 +126,8 @@ el('back').onclick=()=>{offset=Math.max(0,offset-15);browse().catch(error)};
 
 let scanOffset=0,scanRequest=0,reviewing,searchTimer;
 function reportedResult(r){
+  if(r.barcodeDecision)return 'Barcode review · '+r.barcodeDecision;
+  if(r.result==='admin-reviewed')return 'Previous review · Check again';
   return r.result==='kosher-listing'?'✓ Kosher listing · Check package':r.result;
 }
 function observed(r){
@@ -133,6 +135,7 @@ function observed(r){
 }
 function openReview(r){
   reviewing=r;
+  el('publicName').value=r.publicName||'';
   el("optionalFields").open=false;
   el('observed').textContent='Original · '+observed(r);
   el('editName').value=r.version?r.corrected:r.name;
@@ -192,7 +195,7 @@ el('cancelReview').onclick=()=>el('scanDialog').close();
 el('scanForm').addEventListener('invalid',()=>{el('optionalFields').open=true},true);
 el('scanForm').onsubmit=async event=>{
   event.preventDefault();const {id,version,seq}=reviewing;
-  const changes={id,version,seq,decision:el('decision').value};
+  const changes={id,version,seq,publicName:el('publicName').value,decision:el('decision').value};
   const fields={name:'editName',barcode:'editCode',evidence:'evidence',note:'reviewNote'};
   const initial={name:version?reviewing.corrected:reviewing.name,barcode:version?reviewing.correctedCode:reviewing.barcode,evidence:reviewing.evidence,note:reviewing.note};
   for(const [field,input] of Object.entries(fields)){
@@ -203,7 +206,7 @@ el('scanForm').onsubmit=async event=>{
     await api('scans/review',{method:'POST',headers:{'Content-Type':'application/json','X-KosherLens-Action':'review'},
       body:JSON.stringify(changes)});
     if(reviewing.id===id)el('scanDialog').close();
-    el('scanStatus').textContent='Scan updated. The published catalog is unchanged.';
+    el('scanStatus').textContent=el('editCode').value?'Scan and country barcode status updated.':'Scan updated. Add a barcode for future matches.';
     await loadScans(false);
   }catch(e){el('reviewError').textContent=e.message}
   finally{el('saveReview').disabled=false}

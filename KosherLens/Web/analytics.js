@@ -106,7 +106,7 @@ globalThis.scanLog=(()=>{
   }
   function save(name,state,code){
     if(!current||current.barcode!==code)return;
-    const result=state.startsWith('Matched by barcode · listed by ARI')?'listed':
+    const result=state.startsWith('Admin')?'admin-reviewed':state.startsWith('Matched by barcode · listed by ARI')?'listed':
       state.startsWith('Kosher listing')?'kosher-listing':
       state.startsWith('Kosher')?'user-confirmed':state.startsWith('Not kosher')?'user-rejected':'unverified';
     return send(current,name,result);
@@ -129,7 +129,20 @@ globalThis.scanLog=(()=>{
   window.addEventListener('pagehide',sync);
   if(origin){migrate();schedule()}
   render();
-  return {selectListing,deliveryStatus,resultStatus:(_,code)=>deliveryStatus(code),panel,configure,sync,flag,save,shelf,begin,resume,
+  async function productStatus(country,barcode){
+    const server=origin;
+    if(!server)return null;
+    const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),2400);
+    try{
+      const res=await fetch(server+'/api/product-status',{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({country,barcode}),signal:abort.signal});
+      if(!res.ok)return null;
+      const data=await res.json();
+      return server===origin && ['kosher','not-kosher'].includes(data?.decision)?data:null;
+    }catch{return null}
+    finally{clearTimeout(timer)}
+  }
+  return {productStatus,selectListing,deliveryStatus,resultStatus:(_,code)=>deliveryStatus(code),panel,configure,sync,flag,save,shelf,begin,resume,
     reportButton(h,i){return h.scanEvent?.server===origin?
       (h.scanEvent.reported?'<small>Flagged for review</small>':button('Report incorrect result','scanLog.flag('+i+')')):''}
   };
