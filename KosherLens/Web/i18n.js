@@ -27,7 +27,7 @@ Scans and selected products are sent to the admin dashboard.|סריקות ומו
 Details|פרטים|Detalles
 My kosher preferences|העדפות הכשרות שלי|Mis preferencias kosher
 Dashboard sync|סנכרון עם לוח הניהול|Sincronización con el panel
-Photos stay on your device unless you choose to send a report.|התמונות נשארות במכשיר אלא אם בחרתם לשלוח דיווח.|Las fotos se quedan en tu dispositivo salvo que elijas enviar un informe.
+Photos stay on your device unless you choose AI or reporting.|התמונות נשארות במכשיר אלא אם בחרתם בבדיקת AI או בדיווח.|Las fotos se quedan en tu dispositivo salvo si eliges IA o enviar un informe.
 Report incorrect recognition|דיווח על זיהוי שגוי|Informar de un error de reconocimiento
 Choose a product photo|בחירת תמונת מוצר|Elegir foto del producto
 Choose a product-only photo you have permission to share. Exclude people and personal details.|בחרו תמונה של המוצר בלבד שיש לכם רשות לשתף. אל תכללו אנשים או פרטים אישיים.|Elige una foto del producto que tengas permiso para compartir. Excluye personas y datos personales.

@@ -19,6 +19,7 @@ const catalog=require('./catalog-admin.cjs');
 const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.wasm':'application/wasm','.woff2':'font/woff2'};
 const adminAssets=new Map([['/admin','index.html'],['/admin/','index.html'],['/admin/dashboard.js','dashboard.js'],['/admin/style.css','style.css']]);
 const scans=require('./scans.cjs');
+const ai=require('./ai.cjs');
 const quality=require('./quality.cjs');
 adminAssets.set('/admin/quality.js','quality.js');
 const israel=require('./israel.cjs').start();
@@ -53,13 +54,18 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
-    if(name==='/api/scans'||name==='/api/product-status'||name==='/api/qa-photo'){
+    if(name==='/api/ai'||name==='/api/scans'||name==='/api/product-status'||name==='/api/qa-photo'){
       res.setHeader('Cache-Control','no-store');
       if(['http://127.0.0.1:43871','https://appassets.androidplatform.net'].includes(req.headers.origin)){
         res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
         res.setHeader('Access-Control-Allow-Methods','POST');
-        res.setHeader('Access-Control-Allow-Headers','content-type,x-qa-consent');
+        res.setHeader('Access-Control-Allow-Headers','content-type,x-qa-consent,x-ai-consent');
         if(req.method==='OPTIONS')return finish(204,'text/plain','');
+      }
+      if(name==='/api/ai'){
+        if(req.method==='GET')return json(200,{enabled:ai.enabled});
+        if(req.method!=='POST')return json(405,{});
+        return json(200,await ai.run(req,url.searchParams));
       }
       if(name==='/api/qa-photo'){
         if(!process.env.KL_ADMIN_PASSWORD)return json(404,{error:'Photo reporting disabled'});
@@ -83,7 +89,7 @@ http.createServer(async(req,res)=>{
       }
       if(req.method==='GET'||req.method==='HEAD'){
         if(adminAssets.has(name)){const f=adminAssets.get(name);return finish(200,types[path.extname(f)],fs.readFileSync(path.join(__dirname,'..','dashboard',f)))}
-        if(name==='/admin/api/quality')return json(200,quality.list());
+        if(name==='/admin/api/quality')return json(200,{...quality.list(),ai:ai.stats()});
         if(name==='/admin/api/quality/photo'){
           const id=url.searchParams.get('id'),v=url.searchParams.get('variant');
           return v?finish(200,'image/png',await quality.preview(id,v)):finish(200,'application/octet-stream',quality.image(id));

@@ -50,14 +50,40 @@ const run=async(type,profile)=>{
     await row.waitFor({timeout:35000});await row.click();
     await admin.selectOption('#decision','kosher');await admin.locator('#saveReview').click();
     await admin.locator('#scanDialog').waitFor({state:'hidden'});
-    async function check(){
-      await page.locator('.manual').click();await page.fill('#code',code);await page.locator('#form button').click();
+    async function check(number=code){
+      await page.locator('.manual').click();await page.fill('#code',number);await page.locator('#form button').click();
       await page.locator('.verdict').first().waitFor();
     }
     await check();assert.match(await page.locator('.verdict').innerText(),/Admin review/);
     await page.locator('.close').click();
     await page.route('**/api/product-status',r=>r.abort('internetdisconnected'));
     await check();assert.equal(await page.locator('.verdict.yes').count(),0);
+    await page.locator('.close').click();
+    // Mock only the AI endpoint. Exercise explicit consent and the red verdict gate.
+    await page.unroute('**/api/product-status');
+    let aiCalls=0;
+    await page.route('**/api/ai*',async route=>{
+      if(route.request().method()==='GET')return route.fulfill({json:{enabled:true}});
+      aiCalls++;
+      assert.equal(route.request().headers()['x-ai-consent'],'yes');
+      const label=route.request().url().includes('mode=ingredients');
+      return route.fulfill({json:label?{item:'pork fat',list:'Ingredients: pork fat, salt',finding:'unknown'}:{name:'Test cheese',finding:'unknown'}});
+    });
+    await check('7290016104158');
+    const ai=page.locator('.aiCheck');
+    await ai.locator('input[type=checkbox]').check();
+    assert.equal(aiCalls,0);
+    await ai.getByText('Check barcode with AI').click();
+    await ai.getByText('Test cheese').waitFor();
+    await ai.locator('input[type=file]').setInputFiles({name:'label.png',mimeType:'image/png',buffer:fixture(code).toBuffer('image/png')});
+    await ai.getByText('Send this label to AI').click();
+    await ai.getByText('Ingredients: pork fat, salt').waitFor();
+    assert.equal(await page.locator('.verdict.no').count(),0);
+    await ai.getByText(/I confirm this exact/).click();
+    await page.locator('.verdict.no').waitFor();
+    await page.locator('.close').click();
+    await check('7290016104158');await ai.getByText('Test cheese').waitFor();
+    assert.equal(aiCalls,3);
     await page.locator('.close').click();
     await page.addInitScript(()=>{Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{throw new Error('permission denied')}}})});
     await page.reload();await page.selectOption('#country','IL');
