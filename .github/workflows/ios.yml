@@ -1,0 +1,13 @@
+name: iOS simulator build
+on:
+  push:
+    paths: ['KosherLens/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -project KosherLens/KosherLens.xcodeproj -target KosherLens -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build

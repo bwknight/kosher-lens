@@ -1,16 +1,10 @@
-name: Native checkout builds
+name: Android APK and bundle
 on:
   push:
-    paths: ['KosherLens/**', 'android/**', '.github/workflows/mobile.yml']
+    paths: ['KosherLens/Web/**', 'android/**', '.github/workflows/mobile.yml']
 permissions:
   contents: read
 jobs:
-  ios:
-    runs-on: macos-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: xcodebuild -project KosherLens/KosherLens.xcodeproj -target KosherLens -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 18
