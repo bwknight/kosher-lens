@@ -39,7 +39,8 @@ const get=n=>fetch(base+n,{headers:{authorization:auth}});
   const first=await readScans();assert.equal(first.total,1);assert.equal(first.stats.devices,1);
   assert(!first.rows[0].device);assert.equal(first.stats.products,1);
   const update={...first.rows[0],name:'Sugat white sugar',decision:'kosher',evidence:'',note:''};
-  assert.equal((await review(update)).status,400);
+  assert.equal((await review({...update,evidence:'http://example.org'})).status,400);
+  assert.equal((await review({...update,barcode:'123'})).status,400);
   update.evidence='https://example.org/test';update.note='Test lot only';
   assert.equal((await review(update)).status,200);
   assert.equal((await review(update)).status,409);
@@ -50,6 +51,22 @@ const get=n=>fetch(base+n,{headers:{authorization:auth}});
   assert.equal((await review({...update,seq:2,version:1,decision:'pending'})).status,200);
   assert.equal((await readScans('country=IL')).rows[0].history.length,2);
   assert.equal((await readScans('country=IT')).total,0);
+  const change={id:event.id,version:2,seq:2,decision:'not-kosher'};
+  assert.equal((await review(change)).status,200);
+  const edited=(await readScans('mode=reviewed')).rows[0];
+  assert.equal(edited.decision,change.decision);
+  assert.equal(edited.corrected,update.name);
+  assert.equal(edited.correctedCode,event.barcode);
+  assert.equal(edited.evidence,update.evidence);
+  assert.equal(edited.note,update.note);
+  assert.equal(edited.history[0].name,update.name);
+  assert.equal((await review(change)).status,409);
+  const blank={...event,id:crypto.randomUUID(),method:'photo',name:'',barcode:''};
+  assert.equal((await submit([blank])).status,200);
+  for(const [version,decision] of ['kosher','not-kosher','unresolved','pending'].entries()){
+    assert.equal((await review({id:blank.id,seq:1,version,decision})).status,200);
+  }
+  assert.equal((await review({id:blank.id,seq:1,version:4,decision:'invalid'})).status,400);
   assert.equal((await (await get('/health')).json()).catalog,status.active);
   console.log('Scans passed: authentication, validation, duplicate sync, review, history, stale edits, catalog isolation');
 

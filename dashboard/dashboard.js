@@ -133,6 +133,7 @@ function observed(r){
 }
 function openReview(r){
   reviewing=r;
+  el("optionalFields").open=false;
   el('observed').textContent='Original · '+observed(r);
   el('editName').value=r.version?r.corrected:r.name;
   el('editCode').value=r.version?r.correctedCode:r.barcode;
@@ -188,12 +189,19 @@ function refreshRecent(){
 setInterval(refreshRecent,15000);
 document.addEventListener('visibilitychange',refreshRecent);
 el('cancelReview').onclick=()=>el('scanDialog').close();
+el('scanForm').addEventListener('invalid',()=>{el('optionalFields').open=true},true);
 el('scanForm').onsubmit=async event=>{
   event.preventDefault();const {id,version,seq}=reviewing;
+  const changes={id,version,seq,decision:el('decision').value};
+  const fields={name:'editName',barcode:'editCode',evidence:'evidence',note:'reviewNote'};
+  const initial={name:version?reviewing.corrected:reviewing.name,barcode:version?reviewing.correctedCode:reviewing.barcode,evidence:reviewing.evidence,note:reviewing.note};
+  for(const [field,input] of Object.entries(fields)){
+    if(el(input).value!==initial[field])changes[field]=el(input).value;
+  }
   el('saveReview').disabled=true;
   try{
     await api('scans/review',{method:'POST',headers:{'Content-Type':'application/json','X-KosherLens-Action':'review'},
-      body:JSON.stringify({id,version,seq,name:el('editName').value,barcode:el('editCode').value,decision:el('decision').value,evidence:el('evidence').value,note:el('reviewNote').value})});
+      body:JSON.stringify(changes)});
     if(reviewing.id===id)el('scanDialog').close();
     el('scanStatus').textContent='Scan updated. The published catalog is unchanged.';
     await loadScans(false);

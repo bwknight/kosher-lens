@@ -24,14 +24,16 @@
 <dialog id="scanDialog" aria-labelledby="editTitle"><form id="scanForm">
 <div class="bar"><h2 id="editTitle">Review scan</h2><button type="button" id="cancelReview">Close</button></div>
 <p id="observed"></p>
+<label>Manual decision<select id="decision"><option value="pending">Keep in queue</option><option value="kosher">Kosher</option><option value="not-kosher">Not kosher</option><option value="unresolved">Reviewed · insufficient evidence</option></select></label>
+<p>Choose a status and save. This changes only this scan and leaves the published catalog unchanged.</p>
+<details id="optionalFields"><summary>Product details and evidence (optional)</summary>
 <label>Product name and size<input id="editName" maxlength="180" dir="auto"></label>
 <label>Barcode<input id="editCode" inputmode="numeric" maxlength="14"></label>
-<label>Manual decision<select id="decision"><option value="pending">Keep in queue</option><option value="kosher">Kosher</option><option value="not-kosher">Not kosher</option><option value="unresolved">Reviewed · insufficient evidence</option></select></label>
 <label>Authority link<input id="evidence" type="url" maxlength="500" placeholder="https://…"></label>
 <label>Evidence, lot, expiry and required marks<input id="reviewNote" maxlength="500"></label>
-<p>For either kosher verdict, include the official HTTPS source and conditions. Decisions apply to this scan only. Publishing a catalog update requires separate review.</p>
+</details>
 <details><summary>Previous decisions</summary><div id="audit"></div></details>
-<p id="reviewError" role="alert"></p><button class="primary" id="saveReview">Save review</button>
+<p id="reviewError" role="alert"></p><button class="primary" id="saveReview">Save status</button>
 </form></dialog>
 <section><div class="bar"><h2>Published products</h2><span id="release"></span></div>
 <p>Search imported lists and Argentine barcode records. Open a row to check package conditions. Guided directories are below.</p>

@@ -58,17 +58,21 @@ function ingest(rows){
 }
 function review(r){
   check(r&&uuid.test(r.id)&&Number.isInteger(r.version)&&['pending','kosher','not-kosher','unresolved'].includes(r.decision),'Invalid review');
-  const name=string(r.name,180),note=string(r.note,500),evidence=string(r.evidence,500);
-  check(gtin(r.barcode),'Check the barcode and its check digit.');
-  if(['kosher','not-kosher'].includes(r.decision)){
-    check(name&&note&&/^https:\/\//i.test(evidence)&&URL.canParse(evidence),'Enter product, HTTPS authority link and package conditions.');
-  }
   return transaction(()=>{
+    const prior=db.prepare('SELECT * FROM scans WHERE id=? AND version=? AND seq=?').get(r.id,r.version,r.seq??-1);
+    check(prior,'Scan changed or expired. Refresh and review again.',409);
+    const name=r.name===undefined?(prior.version?prior.corrected:prior.name):string(r.name,180);
+    const barcode=r.barcode===undefined?(prior.version?prior.correctedCode:prior.barcode):r.barcode;
+    const note=r.note===undefined?prior.note:string(r.note,500);
+    const evidence=r.evidence===undefined?prior.evidence:string(r.evidence,500);
+    check(gtin(barcode),'Check the barcode and its check digit.');
+    if(r.evidence!==undefined && evidence)
+      check(/^https:\/\//i.test(evidence)&&URL.canParse(evidence),'Use an HTTPS authority link or leave it blank.');
     const at=Date.now();
     const changed=db.prepare(`UPDATE scans SET version=version+1,decision=?,corrected=?,correctedCode=?,evidence=?,note=?,updated=?
-      WHERE id=? AND version=? AND seq=?`).run(r.decision,name,r.barcode,evidence,note,at,r.id,r.version,r.seq??-1);
+      WHERE id=? AND version=? AND seq=?`).run(r.decision,name,barcode,evidence,note,at,r.id,r.version,r.seq??-1);
     check(changed.changes===1,'Scan changed or expired. Refresh and review again.',409);
-    db.prepare('INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?)').run(r.id,r.version+1,at,r.decision,name,r.barcode,evidence,note);
+    db.prepare('INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?)').run(r.id,r.version+1,at,r.decision,name,barcode,evidence,note);
     return {version:r.version+1};
   });
 }
