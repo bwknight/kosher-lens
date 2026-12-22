@@ -4,6 +4,7 @@ const app=fs.readFileSync(require('node:path').join(__dirname,'../KosherLens/Web
 const countries=vm.runInNewContext('('+app.split('const markets = ')[1].split(';\nconst picker')[0]+')');
 const ilMeta='https://data.gov.il/api/3/action/package_show?id=mazon';
 const checks={
+  IN:/OK Kosher Product Search/i,
   AT:/Kosher Guide auf Deutsch/i,CH:/Koscherliste aktuell/i,
   MT:/Sign\s+Kosher/i,IL:/מוצרי מזון וחומרי גלם מיובאים/,
   CA:/Kosher Product Search/i,US:/OU Kosher Certification/i,AL:/OU Kosher Certification/i,

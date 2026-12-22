@@ -508,6 +508,13 @@ const markets = {
     "OU-marked packages only · No verified local list",
     "copy",
   ],
+  IN: [
+    "India",
+    "OK Kosher India",
+    "https://indiakoshercertification.in/consumers/kosher-food-guide/",
+    "Guided product search · OK symbol",
+    "?search-area=Products&S=",
+  ],
   MT: [
     "Malta",
     "Chabad Jewish Center of Malta",
@@ -677,7 +684,7 @@ function revisit(i) {
 function help() {
   show(
     "How it works",
-    "<p>Choose the country where the product was sold. A barcode prefix does not determine the market. The dropdown includes local lists, which may cover only part of each market. Malta uses Chabad’s photo list. Albania uses the international OU directory for packages bearing the OU mark. No Albanian product list has been verified.</p><h3>In-app checks</h3><p>Italy uses the 5786 / 2026 ARI and UCEI list. Barcode links by " +
+    "<p>Choose the country where the product was sold. A barcode prefix does not determine the market. The dropdown includes local lists, which may cover only part of each market. India uses OK Kosher India’s international product directory. Check the OK symbol and designation on the package. Malta uses Chabad’s photo list. Albania uses the international OU directory for packages bearing the OU mark. No Albanian product list has been verified.</p><h3>In-app checks</h3><p>Italy uses the 5786 / 2026 ARI and UCEI list. Barcode links by " +
       link(markets.IT[2], "Comunità Ebraica di Bologna") +
       " and Open Food Facts are available as " +
       link("italy.json", "original data") +
@@ -1255,7 +1262,7 @@ function back() {
 }
 function guided(out) {
   let { url, kind } = area(),
-    q = context.q || context.n,
+    q = market==="IN" ? (context.q || "").trim() : context.q || context.n,
     copy = kind === "copy",
     pdf = kind === "pdf",
     frenchCode = market === "FR" && context.n && valid(context.n) ? context.n : "",
@@ -1267,7 +1274,10 @@ function guided(out) {
   out.innerHTML =
     (useDirect?'<p><b>Matched by barcode · Ajdut</b><br>'+esc(direct.note)+' · '+direct.date+'</p>':'')+
     '<p class="note">' +
-    (market === "AL"
+    (market === "IN"
+      ? (q ? "" : "Enter the brand or product name. A barcode alone cannot confirm this listing. ") +
+        "Check the exact variety, manufacturer and OK symbol, including any dairy, meat or Passover designation. This directory covers OK-certified products worldwide. If the item or mark is missing, leave it unverified."
+      : market === "AL"
       ? "Use OU search only for a package bearing the OU mark. Check the exact variety and designation. For other marks, leave the result unverified and contact " + link("https://www.chabad.org/jewish-centers/location/1-1041","Chabad in Tirana") + "."
       : market === "MT"
       ? "Compare the product photo and the kosher symbol on your package with the same row in Malta’s list. Check all dairy notes. The list is partial and some entries are photos only."
@@ -1288,7 +1298,8 @@ function guided(out) {
     '<a id="external" class="white" target="_blank" rel="noopener noreferrer" href="' +
     esc(href) +
     '">Open ' +
-    (market === "MT" ? "Malta’s photo list"
+    (market === "IN" ? "OK India product search"
+      : market === "MT" ? "Malta’s photo list"
       : market === "AL" ? "OU product search"
       : market === "AR" ? useDirect?"Ajdut product record":"Ajdut " + (context.q ? "name search" : context.n ? "barcode search" : "directory")
       : frenchCode ? (q === frenchCode ? "PDF by barcode" : "PDF by name")
@@ -1298,7 +1309,7 @@ function guided(out) {
     if (!q) return;
     $("#verify").innerHTML =
       '<p class="note">What does the official source say about this exact package? Only confirm if all conditions match.</p>' +
-      button(market === "AL" ? "OU mark and exact listing match" : "Listed as kosher · all details match", "finish(1)", "primary") +
+      button(market === "IN" ? "OK mark and exact listing match" : market === "AL" ? "OU mark and exact listing match" : "Listed as kosher · all details match", "finish(1)", "primary") +
       button("Explicitly listed as non-kosher", "finish(-1)") +
       button("Missing or uncertain", "finish(0)");
   };

@@ -27,3 +27,5 @@ Two manual groups are identity and certificate references only. Verify the Tnuva
 
 Supplemental search (v35)
 Run node build-supervision.cjs after regenerating versions.js or Ajdut. Verify dist/source-index.js against the manufacturer links per variant and https://www.star-k.org/listings/product for category and company associations. Keep unsupported records unverified. Retain the stored review date if checks fail. Directory links, manufacturer statements and company names never certify a package. Run node test-source-search.cjs and bump the source script query versions after changes.
+
+India uses OK Kosher India’s international directory for guided searches. Check the product search page and a sample query (?search-area=Products&S=tea). Confirm the item and OK designation on the package. Do not infer a verdict from a barcode, name or missing result.

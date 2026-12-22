@@ -2,7 +2,7 @@
 const fs=require('node:fs'),cache=process.argv[2],wait=ms=>new Promise(r=>setTimeout(r,ms));
 if(!cache)throw Error('Supply a cache directory');
 fs.mkdirSync(cache,{recursive:true});
-const markets={CO:'Colombia',AL:'Albania',MT:'Malta',AR:'Argentina',IL:'Israel',AT:'Austria',CA:'Canada',FR:'France',NL:'Netherlands',CH:'Switzerland',GB:'United Kingdom',US:'United States',IT:'Italy'};
+const markets={IN:'India',CO:'Colombia',AL:'Albania',MT:'Malta',AR:'Argentina',IL:'Israel',AT:'Austria',CA:'Canada',FR:'France',NL:'Netherlands',CH:'Switzerland',GB:'United Kingdom',US:'United States',IT:'Italy'};
 const headers={'User-Agent':'KosherLens/1.0 (https://kosherlens-scan-7v3.yakov-abrams.chatgpt.site)'};
 async function download(url,file){
   if(fs.existsSync(file))return;

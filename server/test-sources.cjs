@@ -23,3 +23,15 @@ assert.equal((out.innerHTML.match(/#search=/g)||[]).length,1);
 ctx.context.n='';ctx.context.q='Unlisted';ctx.guided(out);
 assert(!out.innerHTML.includes('frCode'));
 console.log('Malta photo rows, Israel register identity and France dual PDF search passed');
+
+ctx.market='IN';
+ctx.area=()=>({url:'https://indiakoshercertification.in/consumers/kosher-food-guide/',kind:'?search-area=Products&S='});
+ctx.context={q:'Tea & Milk',n:'1234567890128'};
+ctx.guided(out);
+assert(out.innerHTML.includes('?search-area=Products&S=Tea%20%26%20Milk'));
+assert(out.innerHTML.includes('OK symbol'));
+ctx.context.q='';ctx.guided(out);
+assert(!out.innerHTML.includes(ctx.context.n));
+assert(out.innerHTML.includes('barcode alone'));
+assert.throws(()=>validatePage('IN','Unrelated content '.repeat(30)));
+console.log('India guided search and barcode fallback passed');

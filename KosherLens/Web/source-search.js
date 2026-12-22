@@ -1,5 +1,9 @@
 // These results are leads only. Never pass them to record(), finish() or shelf ratings.
 const extraSearch = (() => {
+  sourceIndex.directory.IN = [
+    ["Source","OK India · Symbol guide","https://indiakoshercertification.in/about/mission/rights/"],
+    ["Source","OK India · Consumer inquiries","https://indiakoshercertification.in/contact/"]
+  ];
   const clean = value => String(value || "").toLowerCase().normalize("NFD")
     .replace(/\p{M}|['’״"'׳`]/gu,"").replace(/[^\p{L}\d]+/gu," ").trim();
   const tokens = q => clean(q).split(" ").filter(Boolean);
