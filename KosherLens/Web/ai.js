@@ -10,7 +10,7 @@ async function attachAI(input,n,photo,ticket){
   }catch{return}
   const lang=document.documentElement.lang;
   const tr=(en,he,es)=>lang==='he'?he:lang==='es'?es:en;
-  const area=document.createElement('section');
+  const area=document.createElement('div');
   area.dir=lang==='he'?'rtl':'ltr';
   area.className='aiCheck';
   area.setAttribute('aria-live','polite');
@@ -24,7 +24,7 @@ async function attachAI(input,n,photo,ticket){
   }
   const privacy=tr('AI sends country and barcode or the chosen photo to OpenAI via KosherLens. Use product-only photos.','בדיקת AI שולחת מדינה וברקוד או תמונה שנבחרה ל־OpenAI דרך KosherLens. צלמו רק את המוצר.','La IA envía país y código o foto elegida a OpenAI mediante KosherLens. Usa solo fotos del producto.');
   const unknown=tr('Kosher status unverified','הכשרות טרם אומתה','Estado kosher sin verificar');
-  let conflict=false,busy=false;
+  let conflict=!!labelEvidence(context?.text),busy=false;
   function controls(){
     add('small',privacy);
     if(n){
@@ -44,7 +44,7 @@ async function attachAI(input,n,photo,ticket){
         const img=new Image();img.src=url;await img.decode();if(!current()||busy)return;
         area.replaceChildren();controls();
         add('p',tr('Use the complete ingredients list from this same package.','יש לצלם את רשימת הרכיבים המלאה מאותה אריזה.','Usa la lista completa de este mismo envase.'));
-        img.style.maxWidth='100%';img.style.maxHeight='180px';area.append(img);
+        img.style.display="block";img.style.maxWidth='100%';img.style.maxHeight='180px';area.append(img);
         button(tr('Send this label to AI','שליחת התווית ל־AI','Enviar etiqueta a la IA'),()=>send('ingredients',img));
         picker();
       }catch{add('small',tr('Unreadable image','תמונה לא קריאה','Imagen ilegible'))}
