@@ -5,6 +5,8 @@
   const messages = new Map();
   const rows = `
 Language|שפה|Idioma
+Product identified|המוצר זוהה|Producto identificado
+Kosher status unverified|הכשרות טרם אומתה|Estado kosher sin verificar
 KosherLens • Product checker|KosherLens • בדיקת מוצרים|KosherLens • Verificador de productos
 History|היסטוריה|Historial
 How it works|איך זה עובד|Cómo funciona

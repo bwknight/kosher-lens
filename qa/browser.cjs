@@ -27,7 +27,7 @@ const run=async(type,profile)=>{
     const code='7290004127800';
     await page.locator('.photoTile').click();
     await page.setInputFiles('#file',{name:'sample.png',mimeType:'image/png',buffer:fixture(code).toBuffer('image/png')});
-    await page.getByText(/White cheese 5%/).first().waitFor({timeout:60000});
+    await page.locator('.verdict.unknown').filter({hasText:/White cheese 5%.*Kosher status unverified/}).waitFor({timeout:60000});
     assert.equal(await page.locator('.verdict.yes').count(),0);
     await page.getByText('Report incorrect recognition').click();
     assert(await page.getByText('Send test photo').isDisabled());

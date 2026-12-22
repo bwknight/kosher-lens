@@ -1091,6 +1091,8 @@ function searchByName(){
     return;
   }
   $("#nameHint").textContent="";
+  const digits=name.replace(/[\s-]/g,"");
+  if(/^\d+$/.test(digits)&&valid(digits))return lookup(digits,false,"","",null,"manual");
   search(name);
   $("#term")?.blur();
 }
@@ -1117,8 +1119,8 @@ async function checkName(
     intro = n || text;
   if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q, label || "");
   show(
-    familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
-    (intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
+    identificationSource==="Pricez" ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
+    (identificationSource==="Pricez" ? verdict(document.documentElement.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +

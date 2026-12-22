@@ -34,8 +34,8 @@ jobs:
       - name: Verify the packaged dashboard
         run: |
           docker run --rm -d --name test-app -p 127.0.0.1:8913:8080 -e KL_ADMIN_PASSWORD=isolated-test-only kosherlens-qa
-          trap 'docker stop test-app' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8913/health
+          trap 'docker logs test-app; docker stop test-app' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8913/health
           curl -fsS -u admin:isolated-test-only http://127.0.0.1:8913/admin/api/quality | node -e "const x=JSON.parse(require('fs').readFileSync(0,'utf8'));require('assert').equal(x.release.summary.total,72)"
   browsers:
     runs-on: ubuntu-24.04
@@ -62,7 +62,7 @@ jobs:
           node server/server.cjs &
           pid=$!
           trap 'kill "$pid" || true' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8913/health
+          curl --retry 20 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8913/health
           node qa/browser.cjs ${{ matrix.profile }}
   stress:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
