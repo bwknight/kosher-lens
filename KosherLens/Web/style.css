@@ -189,3 +189,6 @@ dialog .modes .mode{width:auto;margin-top:0}
 .verdict~h3[dir=auto],.verdict~div[dir=auto]{background:#f7eddf;padding:12px 14px;border-radius:14px;font-weight:800;overflow-wrap:anywhere}
 .verdict+.status:not(.yes){background:transparent;margin:0;padding:0;font-size:.92rem}
 @media(max-width:365px){nav strong{font-size:1.35rem}nav button{width:40px}.actions .primary{font-size:1.12rem}}
+#plans[hidden]{display:none}
+#plans{margin:0 auto 10px;color:var(--pine);background:#e0f2e5;font-size:.88rem;padding:7px 14px;border-radius:20px}
+dialog button.policy:not(.close){display:inline;color:var(--pine);text-decoration:underline;width:auto;margin:0}

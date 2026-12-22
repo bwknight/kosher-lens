@@ -79,6 +79,7 @@
 				<string>000000000000000000000005</string>
 				<string>00000000000000000000001E</string>
 				<string>000000000000000000000020</string>
+				<string>000000000000000000000022</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -100,6 +101,7 @@
 			<array>
 				<string>000000000000000000000007</string>
 				<string>00000000000000000000001F</string>
+				<string>000000000000000000000023</string>
 			</array>
 			<key>isa</key>
 			<string>PBXSourcesBuildPhase</string>
@@ -344,6 +346,24 @@
 		<dict>
 			<key>fileRef</key>
 			<string>000000000000000000000020</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>000000000000000000000022</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.swift</string>
+			<key>path</key>
+			<string>Purchases.swift</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>000000000000000000000023</key>
+		<dict>
+			<key>fileRef</key>
+			<string>000000000000000000000022</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>

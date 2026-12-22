@@ -70,6 +70,8 @@ function runVision(src){
 async function comparePhoto(){
   const panel=$('#visual'),src=photoSource,t=run,field=$('#term');
   if(!panel||!src||cancelVisual)return;
+  const meter=globalThis.plans,id=meter?.photo;
+  if(meter&&(!id||!meter.available(id))){panel.innerHTML=meter.limitMessage();return}
   const initial=field.value;
   panel.innerHTML='<p role="status">Comparing package photos on this device…</p>';
   try{
@@ -91,6 +93,7 @@ async function comparePhoto(){
       panel.innerHTML='<p>No reliable visual suggestion. Crop around one package or scan its barcode.</p>';
       return;
     }
+    if(meter&&!meter.use(id)){panel.innerHTML=meter.limitMessage();return}
     panel.innerHTML='<strong>Looks similar · Unverified</strong><p>Confirm a product to search in '+esc(area().name)+'. Check the exact flavor and size.</p>';
     for(const name of names){
       const b=document.createElement('button');

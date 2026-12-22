@@ -18,6 +18,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, DataScannerViewControllerDelegate {
     private let site = DeviceSite()
+    private let purchases = Purchases()
     private var updating = false
     private var checkedAtLaunch = false
     private var pendingCatalog: URL?
@@ -36,6 +37,7 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         view.backgroundColor = .systemBackground
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
+        config.userContentController.addScriptMessageHandler(purchases, contentWorld: .page, name: "billing")
         config.userContentController.add(self, name: "shareExamples")
         config.userContentController.add(self, name: "catalogUpdate")
         if DataScannerViewController.isSupported {
@@ -51,6 +53,8 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         }
         web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
+        purchases.web = web
+        purchases.start()
         web.uiDelegate = self
         view.addSubview(web)
         web.translatesAutoresizingMaskIntoConstraints = false

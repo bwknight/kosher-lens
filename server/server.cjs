@@ -40,6 +40,7 @@ function phoneRelease(live){
   }
   return mobile;
 }
+let playMinute=0,playRequests=0;
 let minute=0,requests=0;
 function key(s){return crypto.createHash('sha256').update(s).digest()}
 http.createServer(async(req,res)=>{
@@ -51,9 +52,21 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
+    if(name==='/api/play'){
+      res.setHeader('Cache-Control','no-store');
+      if(!process.env.KL_PLAY_SERVICE_ACCOUNT)return json(503,{error:'Billing unavailable'});
+      if(req.method==='GET')return json(200,{ready:true});
+      if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')return json(405,{});
+      const slot=Math.floor(Date.now()/60000);
+      if(slot!==playMinute){playMinute=slot;playRequests=0}
+      if(++playRequests>300)return json(429,{});
+      const data=await body(req);
+      try{return json(200,await require('./play.cjs').verify(data))}
+      catch{return json(503,{error:'Store verification unavailable'})}
+    }
     if(name==='/api/scans'){
       res.setHeader('Cache-Control','no-store');
-      if(req.headers.origin==='http://127.0.0.1:43871'){
+      if(['http://127.0.0.1:43871','https://appassets.androidplatform.net'].includes(req.headers.origin)){
         res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
         res.setHeader('Access-Control-Allow-Methods','POST');
         res.setHeader('Access-Control-Allow-Headers','content-type');

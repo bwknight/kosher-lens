@@ -8,7 +8,7 @@ function endShelf(){
 function startShelf(){
   if(!market)return;
   endShelf();
-  show("Scan a shelf",'<p class="note">'+esc(area().mode)+' · '+(market==='IT'?'Green requires an eligible exact listing or your confirmation.':'Package names are suggestions. Verify against the selected source.')+'</p><p>Frame a few products straight on. Leave space between packages and keep price tags out of view.</p>'+
+  show("Scan a shelf",(globalThis.plans?'<small>One advanced scan per successful shelf photo or live session of up to five minutes. Samples are free.</small>':'')+'<p class="note">'+esc(area().mode)+' · '+(market==='IT'?'Green requires an eligible exact listing or your confirmation.':'Package names are suggestions. Verify against the selected source.')+'</p><p>Frame a few products straight on. Leave space between packages and keep price tags out of view.</p>'+
     button('Live shelf view','liveShelf()','primary')+button('Take a shelf photo',"pick('shelfCamera')")+
     button('Choose shelf photo',"pick('shelfFile')")+
     button('Test camera speed','cameraDiagnostics()')+
@@ -24,7 +24,9 @@ async function loadShelf(input){
   const t=run,url=URL.createObjectURL(file);
   try{
     const img=new Image();img.src=url;await img.decode();
-    if(t===run)freezeShelf(img);
+    const shared=new Map();
+    if(globalThis.plans)shared.credit=await globalThis.plans.fingerprint(file);
+    if(t===run)freezeShelf(img,false,shared);
   }catch{if(t===run)show("Photo unavailable",button("Try another photo","startShelf()"))}
   finally{URL.revokeObjectURL(url)}
 }
@@ -122,7 +124,15 @@ function frameVote(track,name){
   track.name=repeat||votes.length===1?name:"";
   track.checked=repeat||votes.length>=3;
 }
+function shelfCredit(shared,demo=false){
+  if(!globalThis.plans||demo||shared.granted)return true;
+  if(globalThis.plans.use(shared.credit)){shared.granted=true;return true}
+  endShelf();
+  show("Free plan",globalThis.plans.limitMessage()+button("Scan barcode","scan()","primary"));
+  return false;
+}
 async function liveShelf(){
+  if(globalThis.plans&&!globalThis.plans.available("live"))return globalThis.plans.open();
   endShelf();
   show("Live shelf view",'<div id="shelfStage"><video playsinline muted></video><div id="liveBoxes"></div></div>'+
     '<p id="shelfInfo" aria-live="polite">Starting camera…</p>'+
@@ -133,7 +143,8 @@ async function liveShelf(){
     if(t!==run){cam.getTracks().forEach(track=>track.stop());return}
     stream=cam;v.srcObject=cam;await v.play();
     if(t!==run)return;
-    const shared=new Map();
+    const shared=new Map(),started=Date.now();
+    if(globalThis.plans)shared.credit=crypto.randomUUID();
     $('#freeze').disabled=false;$('#freeze').onclick=()=>freezeShelf(v,false,shared);
     info.textContent="Hold still. Freeze for package recognition.";
     if(!italy)fetch("italy.json").then(r=>r.json()).then(data=>{if(t===run)italy=data}).catch(()=>{});
@@ -192,6 +203,9 @@ async function liveShelf(){
     }
     function frame(){
       if(t!==run)return;
+      if(globalThis.plans&&!globalThis.plans.paid()&&Date.now()-started>=300000){
+        show("Session ended",button("Start another session","liveShelf()","primary"));return
+      }
       try{
         if(v.videoWidth&&v.videoHeight){
           const src=shelfCanvas(v,1440),mini=trackingFrame(src),tags=[];
@@ -217,6 +231,7 @@ async function liveShelf(){
             .sort((a,b)=>(a.votes?.length||0)-(b.votes?.length||0))[0];
           if(next)compare(next);
           let codes=0,names=0;
+          if(tracks.some(b=>b.code||b.name)&&!shelfCredit(shared))return;
           for(const b of tracks){
             const detail=b.code?codeInfo(b.code,italy?.prodotti):null;
             if(detail){
@@ -238,6 +253,7 @@ async function liveShelf(){
 }
 function freezeShelf(img,demo=false,shared=new Map()){
   const src=shelfCanvas(img,3000);
+  if(globalThis.plans)globalThis.plans.photo=null;
   original=photoSource=null;packageMarks=[];
   endShelf();
   shelfSession={src,demo,shared,rows:0,cols:0,boxes:shelfLayout(src),active:-1};
@@ -347,7 +363,8 @@ function drawShelfBox(){
   $('#shelfStage').scrollIntoView({block:'nearest'});
 }
 function openShelfItem(i){
-  const s=shelfSession,b=s.boxes[i];s.active=i;globalThis.scanLog?.resume(b.scanEvent);
+  const s=shelfSession,b=s.boxes[i];s.active=i;
+  if(globalThis.plans)globalThis.plans.photo=s.demo?null:s.shared.credit;globalThis.scanLog?.resume(b.scanEvent);
   const c=shelfCrop(s.src,b,2200);
   original=photoSource=c;packageMarks=[];context=null;
   if(b.code)return lookup(b.code,true,'','',{marks:safeDetect(c)},'shelf');
@@ -415,6 +432,7 @@ async function processShelf(s,t){
       b.needsRescan=true;
     }
     b.read=true;
+    if(n&&!shelfCredit(s.shared,s.demo))return;
     if(n){Object.assign(b,codeInfo(n,italy?.prodotti),{done:true});if(b.warning){b.type='review';b.status=b.warning+' · Check barcode'}}
     else b.status='Comparing package…';
     if(n)globalThis.scanLog?.shelf(s,b);
@@ -473,6 +491,7 @@ async function processShelf(s,t){
     }
     if(!validView())return;
     b.done=true;
+    if(names.length&&!shelfCredit(s.shared,s.demo))return;
     if(names.length)Object.assign(b,{candidates:names.slice(0,3),type:'review',status:(b.warning?b.warning+' · ':'')+'Looks similar · Verify',name:names[0]});
     else b.status=b.warning?b.warning:failed?'Visual search unavailable · Tap to check':'Unknown · Tap to check';
     globalThis.scanLog?.shelf(s,b);
