@@ -1120,7 +1120,7 @@ async function checkName(
   if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q, label || "");
   show(
     identificationSource==="Pricez" ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
-    (identificationSource==="Pricez" ? verdict(document.documentElement.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
+    (identificationSource==="Pricez" ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +
