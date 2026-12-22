@@ -58,6 +58,7 @@ globalThis.plans=(()=>{
     let data;
     try{data=await call(action)}catch{data={notice:"Store unavailable. Try again when connected."}}
     if(data.tier&&ticket===revision){tier=data.tier;until=data.until||0;render()}
+    else if(ticket!==revision&&t===run)await refresh();
     if(t!==run)return;
     const offers=[["travel","Travel · 14 days, once"],["annual","Pro · per year"],["monthly","Pro · per month"]];
     const buttons=offers.filter(([id])=>data.prices?.[id]).map(([id,title])=>
@@ -66,8 +67,8 @@ globalThis.plans=(()=>{
     show("Your plan",'<h3>'+esc(label())+'</h3>'+
       (data.notice?'<p role="status">'+esc(data.notice)+'</p>':'')+
       (paid()?'<p>Unlimited advanced scanning'+(tier==="travel"?" until "+esc(new Date(until).toLocaleString()):"")+'.</p>':
-      '<p>Free barcode, text recognition and name searches. Get 10 successful advanced scans per device each calendar month (UTC). Failed attempts and identical photos are free.</p>'+
-      '<p>Travel and Pro include unlimited packaging comparisons, symbol detection and shelf scanning. A shelf photo or up to five minutes of live scanning counts once.</p>'+
+      '<p>Free barcode, text recognition and name searches. Get 10 successful advanced scans per device each calendar month (UTC). No credit is used for failed attempts or repeat checks of the identical file.</p>'+
+      '<p>Travel and Pro include unlimited packaging comparisons, symbol detection and shelf scanning. A shelf photo or up to five minutes of live scanning counts once. A visual suggestion counts even when kosher status is unverified.</p>'+
       (buttons||button(action==="offers"?"Prices unavailable · Retry":"View plans","plans.open()")))+
       '<small>Travel ends after 14 days. Pro renews automatically at the displayed price each period until cancelled in '+store+' subscriptions. Payment is charged to your store account on confirmation.</small>'+
       button("Restore purchases","plans.open('restore')")+button("Manage subscriptions","plans.open('manage')")+
@@ -76,6 +77,7 @@ globalThis.plans=(()=>{
   }
   function limitMessage(){return '<p>Advanced scan allowance used. Barcode and text searches are still free.</p>'+button("View plans","plans.open()")}
   render();refresh();
+  setInterval(refresh,15*60*1000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
   return {refresh,open,available,use,fingerprint,limitMessage,paid,
     get photo(){return photo},set photo(id){photo=id}};

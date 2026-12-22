@@ -364,7 +364,8 @@ function drawShelfBox(){
 }
 function openShelfItem(i){
   const s=shelfSession,b=s.boxes[i];s.active=i;
-  if(globalThis.plans)globalThis.plans.photo=s.demo?null:s.shared.credit;globalThis.scanLog?.resume(b.scanEvent);
+  if(globalThis.plans)globalThis.plans.photo=s.demo?null:s.shared.credit;
+  globalThis.scanLog?.resume(b.scanEvent);
   const c=shelfCrop(s.src,b,2200);
   original=photoSource=c;packageMarks=[];context=null;
   if(b.code)return lookup(b.code,true,'','',{marks:safeDetect(c)},'shelf');

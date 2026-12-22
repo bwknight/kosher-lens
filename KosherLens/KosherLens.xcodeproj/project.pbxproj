@@ -199,7 +199,7 @@
 				<key>CODE_SIGN_STYLE</key>
 				<string>Automatic</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>27</string>
+				<string>28</string>
 				<key>INFOPLIST_FILE</key>
 				<string>Info.plist</string>
 				<key>MARKETING_VERSION</key>
@@ -227,7 +227,7 @@
 				<key>CODE_SIGN_STYLE</key>
 				<string>Automatic</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>27</string>
+				<string>28</string>
 				<key>INFOPLIST_FILE</key>
 				<string>Info.plist</string>
 				<key>MARKETING_VERSION</key>

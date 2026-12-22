@@ -49,14 +49,19 @@ final class Store {
                 app.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/account/subscriptions")));
                 out.notice("Manage your plan in Google Play.");return;
             }
+            if(!action.equals("status")&&!action.equals("offers")&&!action.equals("restore")&&!offers.containsKey(action)){
+                out.notice("Reopen plans for current offers.");return;
+            }
             Runnable task=()->{
-                if(!client.isReady()){out.notice("Google Play is unavailable.");return;}
+                if(!client.isReady()){unavailable(out);return;}
                 if(action.equals("status")||action.equals("restore")||action.equals("offers")){
                     refresh(out,action.equals("offers"));return;
                 }
                 if(checkout!=null||!offers.containsKey(action)){out.notice("Reopen plans to refresh store prices.");return;}
                 checkout=out;
-                BillingFlowParams params=BillingFlowParams.newBuilder().setProductDetailsParamsList(Collections.singletonList(offers.get(action))).build();
+                BillingFlowParams.ProductDetailsParams selected=offers.get(action);
+                offers.clear();
+                BillingFlowParams params=BillingFlowParams.newBuilder().setProductDetailsParamsList(Collections.singletonList(selected)).build();
                 if(!ok(client.launchBillingFlow(app,params))){checkout=null;out.notice("Checkout unavailable.");}
             };
             if(client.isReady()){task.run();return;}
@@ -86,11 +91,23 @@ final class Store {
             try(Scanner in=new Scanner(c.getInputStream(),"UTF-8")){return new JSONObject(in.useDelimiter("\\A").next());}
         }finally{c.disconnect();}
     }
+    // Limit offline access to the earlier of store expiry and 24 hours after verification.
+    void unavailable(Reply out){
+        try{
+            JSONObject saved=new JSONObject(app.getSharedPreferences("billing",0).getString("verified","{}"));
+            long now=System.currentTimeMillis();
+            long deadline=Math.min(saved.optLong("until"),saved.optLong("verifiedAt")+86400000L);
+            if(now>=saved.optLong("verifiedAt")&&now<deadline){
+                out.send(saved.put("until",deadline).put("notice","Offline access. Reconnect to refresh your plan."));return;
+            }
+        }catch(Exception ignored){}
+        out.send(new JSONObject(Collections.singletonMap("notice","Connect to verify purchases, then try Restore.")));
+    }
     void refresh(Reply out,boolean show){
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(SUBS).build(),(r,subs)->{
-            if(!ok(r)){out.notice("Could not check subscriptions.");return;}
+            if(!ok(r)){unavailable(out);return;}
             client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(INAPP).build(),(s,items)->{
-                if(!ok(s)){out.notice("Could not check Travel pass.");return;}
+                if(!ok(s)){unavailable(out);return;}
                 worker.execute(()->{
                     try{
                         JSONObject state=new JSONObject().put("tier","free");
@@ -101,11 +118,13 @@ final class Store {
                             JSONObject result=verify(p);
                             if("pro".equals(result.optString("tier"))||"free".equals(state.optString("tier")))state=result;
                         }
+                        app.getSharedPreferences("billing",0).edit().putString("verified",
+                            state.put("verifiedAt",System.currentTimeMillis()).toString()).apply();
                         if(pending)state.put("notice","Pending payment. Access starts after confirmation.");
                         if(show&&!pending&&"free".equals(state.getString("tier"))&&verify(null).optBoolean("ready")){
                             app.runOnUiThread(()->prices(out,INAPP,new JSONObject()));
                         }else out.send(state);
-                    }catch(Exception failed){out.notice("Connect to verify your purchase or try Restore later.");}
+                    }catch(Exception failed){unavailable(out);}
                 });
             });
         });

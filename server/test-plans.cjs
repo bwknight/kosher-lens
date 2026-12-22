@@ -28,7 +28,7 @@ const {verify}=require('./play.cjs');
  const script=fs.readFileSync('dist/plans.js','utf8'),header={},storage={};
  const plain={};vm.runInNewContext(script,plain);assert.equal(plain.plans,null);
  let reply={tier:'free'},html='';
- const ctx={crypto:globalThis.crypto,Date,document:{querySelector:()=>header,addEventListener(){}},
+ const ctx={setInterval(){},crypto:globalThis.crypto,Date,document:{querySelector:()=>header,addEventListener(){}},
    localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v},
    webkit:{messageHandlers:{billing:{postMessage:async()=>reply}}},run:0,
    show:(name,body)=>html=body,button:x=>x,link:()=>'',esc:String};
