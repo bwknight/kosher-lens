@@ -27,6 +27,13 @@ function variantScore(hint,name){
   }
   return bonus+.04*a.flavors.filter(v=>b.flavors.includes(v)).length;
 }
+// A package statement is evidence for the reader, never a verified status.
+function labelEvidence(raw){
+  const s=String(raw||"").normalize("NFD").replace(/[\u0591-\u05c7\u200e\u200f]/g,"");
+  const line=s.split(/[\r\n]/).find(x=>/(?:^|[^א-ת])כשר(?:\s+לפסח|\s+פרו+ה|\s+חלבי|\s+בשרי)(?![א-ת])/.test(x));
+  if(!line)return "";
+  return '<p class="note"><strong>Label text · Check the package</strong><br><bdi dir="rtl">'+esc(line.trim().slice(0,160))+'</bdi></p>';
+}
 function signalSummary(final=false){
   const marks=context.marks||[], data=variants(context.evidence||'');
   const details=[...data.flavors,...data.sizes].join(' · ');
@@ -35,6 +42,7 @@ function signalSummary(final=false){
   return (final && !context.exact && !product ? '' : '<div class="status">'+status+'</div>')+
     (product?'<small>'+esc(product)+' · Bologna catalog · '+listVersions.IT.date+'. Verify separately in '+esc(area().name)+'.</small>':'')+
     (details?'<small>Label clues · '+esc(details)+'</small>':'')+
+    labelEvidence(context.text)+
     '<div id="markReport" aria-live="polite">'+markReport(marks)+'</div>'+
     '<button class="white" onclick="document.getElementById(\'sealPhoto\').click()">Check a symbol close-up'+(globalThis.plans?' · advanced':'')+'</button>';
 }

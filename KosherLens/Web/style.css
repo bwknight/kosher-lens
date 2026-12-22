@@ -192,3 +192,28 @@ dialog .modes .mode{width:auto;margin-top:0}
 #plans[hidden]{display:none}
 #plans{margin:0 auto 10px;color:var(--pine);background:#e0f2e5;font-size:.88rem;padding:7px 14px;border-radius:20px}
 dialog button.policy:not(.close){display:inline;color:var(--pine);text-decoration:underline;width:auto;margin:0}
+
+/* Language is independent of the purchase market. */
+nav strong{direction:ltr;margin-inline:0;margin-right:0}
+.language{display:flex;align-items:center;margin:0 0 0 auto;position:relative}
+.language svg{position:absolute;left:7px;width:17px;pointer-events:none;color:var(--pine)}
+.language select{appearance:none;background:transparent;border:1px solid var(--rule);border-radius:16px;color:var(--pine);font:600 14px system-ui;padding:0 7px 0 28px;min-height:40px;cursor:pointer}
+#code{direction:ltr}
+:lang(es) .actions button{white-space:normal;min-width:0;padding-inline:5px;font-size:1rem}
+:lang(es) .actions .primary{font-size:1.14rem}
+html[dir=rtl] .language{margin:0 auto 0 0}
+html[dir=rtl] #flag{right:14px;left:auto}
+html[dir=rtl] .country svg:last-child{right:auto;left:16px}
+html[dir=rtl] .marketHero h1{text-align:right;letter-spacing:normal;margin:0 2% 0 0}
+html[dir=rtl] .marketHero img{right:auto;left:-3%}
+html[dir=rtl] .marketRow svg:last-child{margin:0 auto 0 0;transform:rotate(180deg)}
+html[dir=rtl] :is(.item,.marketRow,.shelfRow,#productSearch,dialog){text-align:start}
+html[dir=rtl] dialog h2{margin:0 0 10px 42px}
+html[dir=rtl] .close{right:auto;left:14px}
+html[dir=rtl] :is(h1,h2,h3,button){letter-spacing:normal}
+@media(max-width:390px){
+ nav strong svg,.language svg{display:none}
+ .language select{padding-inline:6px}
+ nav button{width:38px}
+}
+@media(max-width:340px){nav strong{font-size:1.18rem}nav{gap:2px}}

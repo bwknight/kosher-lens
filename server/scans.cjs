@@ -27,7 +27,37 @@ CREATE INDEX IF NOT EXISTS by_time ON scans(at);
 CREATE TABLE IF NOT EXISTS reviews(id TEXT REFERENCES scans(id) ON DELETE CASCADE,
  version INTEGER,at INTEGER,decision TEXT,name TEXT,barcode TEXT,evidence TEXT,note TEXT,
  PRIMARY KEY (id,version));`);
-function purge(){db.prepare('DELETE FROM scans WHERE at<?').run(Date.now()-retention)}
+// Keep the current country/GTIN decision separate from private scan reports.
+// A later reset is authoritative even if older approvals still exist.
+db.exec(`CREATE TABLE IF NOT EXISTS product_status(
+ country TEXT,gtin TEXT,decision TEXT,reviewed INTEGER,publicName TEXT,legacy INTEGER,
+ PRIMARY KEY(country,gtin))`);
+const setStatus=db.prepare('INSERT OR REPLACE INTO product_status VALUES(?,?,?,?,?,?)');
+function publish(country,barcode,decision,at,label='',legacy=0){
+  if(!barcode)return;
+  const value=['kosher','not-kosher'].includes(decision)?decision:'';
+  setStatus.run(country,barcode.padStart(14,'0'),value,at,value?label:'',legacy);
+}
+// Older decisions applied to one scan only. Never publish its name or notes.
+transaction(()=>{
+  if(db.prepare('PRAGMA user_version').get().user_version!==0)return;
+  for(const r of db.prepare(`SELECT s.country,r.barcode,r.decision,r.at,
+      lag(r.barcode) OVER (PARTITION BY r.id ORDER BY r.version) previous
+      FROM reviews r JOIN scans s ON s.id=r.id ORDER BY r.at,r.rowid`).all()){
+    if(r.previous && r.previous!==r.barcode)publish(r.country,r.previous,'',r.at);
+    publish(r.country,r.barcode,r.decision,r.at,'',1);
+  }
+  db.exec('PRAGMA user_version=1');
+});
+function productStatus({country,barcode}={}){
+  check(typeof country==='string'&&Object.hasOwn(countries,country)&&barcode&&gtin(barcode));
+  const row=db.prepare('SELECT decision,publicName,legacy FROM product_status WHERE country=? AND gtin=? AND reviewed>?')
+    .get(country,barcode.padStart(14,'0'),Date.now()-retention);
+  return row?.decision?{decision:row.decision,name:row.publicName,previousScan:!!row.legacy}:{};
+}
+function purge(){
+  db.prepare('DELETE FROM product_status WHERE reviewed<?').run(Date.now()-retention);
+  db.prepare('DELETE FROM scans WHERE at<?').run(Date.now()-retention)}
 purge();setInterval(purge,3600000).unref();
 function transaction(fn){
   db.exec('BEGIN IMMEDIATE');
@@ -48,7 +78,7 @@ function ingest(rows){
       if(r.device===undefined)r.device=r.id;
       check(typeof r.device==='string'&&uuid.test(r.device));
       check(Object.hasOwn(countries,r.country)&&typeof r.country==='string'&&gtin(r.barcode));
-      check(['barcode','photo','shelf','manual','selection'].includes(r.method)&&['unverified','listed','kosher-listing','user-confirmed','user-rejected'].includes(r.result));
+      check(['barcode','photo','shelf','manual','selection'].includes(r.method)&&['admin-reviewed','unverified','listed','kosher-listing','user-confirmed','user-rejected'].includes(r.result));
       check(Number.isSafeInteger(r.at)&&r.at>Date.now()-retention&&r.at<=Date.now()+300000);
       check(Number.isSafeInteger(r.seq)&&r.seq>0&&typeof r.reported==='boolean');
       upsert.run(r.id,r.device,r.at,r.country,r.method,r.barcode,string(r.name,180),r.result,+r.reported,r.seq);
@@ -73,6 +103,12 @@ function review(r){
       WHERE id=? AND version=? AND seq=?`).run(r.decision,name,barcode,evidence,note,at,r.id,r.version,r.seq??-1);
     check(changed.changes===1,'Scan changed or expired. Refresh and review again.',409);
     db.prepare('INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?)').run(r.id,r.version+1,at,r.decision,name,barcode,evidence,note);
+    const label=r.publicName===undefined?'':string(r.publicName,180);
+    if(prior.version && prior.correctedCode!==barcode){
+      db.prepare('DELETE FROM product_status WHERE country=? AND gtin=? AND reviewed=?')
+        .run(prior.country,prior.correctedCode.padStart(14,'0'),prior.updated);
+    }
+    publish(prior.country,barcode,r.decision,at,label);
     return {version:r.version+1};
   });
 }
@@ -98,8 +134,16 @@ function list(params){
   const where=scope+" AND "+filters[mode]+" AND instr(lower(name||' '||barcode||' '||corrected||' '||correctedCode),?)>0";
   const total=db.prepare('SELECT count(*) n'+where).get(...args,q).n;
   const rows=db.prepare('SELECT id,at,country,method,barcode,name,result,reported,seq,version,decision,corrected,correctedCode,evidence,note,updated'+where+' ORDER BY at DESC,id LIMIT 20 OFFSET ?').all(...args,q,start);
+  for(const row of rows){
+    const barcode=row.version?row.correctedCode:row.barcode;
+    if(barcode){
+      const status=productStatus({country:row.country,barcode});
+      row.publicName=status.name||'';
+      row.barcodeDecision=status.decision||'';
+    }
+  }
   const history=db.prepare('SELECT * FROM reviews WHERE id=? ORDER BY version DESC LIMIT 10');
   for(const row of rows)if(row.version)row.history=history.all(row.id);
   return {stats,breakdown,top:top(" AND (name<>'' OR barcode<>'')"),missing:top(" AND name='' AND corrected='' AND barcode<>''"),rows,total};
 }
-module.exports={ingest,review,list};
+module.exports={ingest,review,list,productStatus};

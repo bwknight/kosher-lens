@@ -220,6 +220,7 @@ async function scan(samePackage=false) {
           c.height,
         );
         let n = wide ? decode(turn(c)) || decode(c) : decode(c);
+        if(!n && wide && attempts%9===0 && typeof photoBarcode==="function")n=photoBarcode(c).code;
         if (n) return lookup(n,false,"","",previous);
       }
       setTimeout(frame, 230);
@@ -371,7 +372,30 @@ async function readPhoto(f, rect, advanced=false) {
     if(meter&&packageMarks.length&&!meter.use(meter.photo))packageMarks=[];
     let gray = enhance(c),
       n = decode(c) || decode(turn(c)) || decode(gray) || softEAN(c) || softEAN(turn(c));
-    if (n) return lookup(n, true);
+    const source=rect?c:original;
+    const located=typeof photoBarcode==='function' && (!n||market==='IL') ? photoBarcode(source):{};
+    if(located.multiple)return show("Multiple barcodes",button("Crop &amp; retry","crop()","primary")+button("Scan barcode","scan()"));
+    n=n||located.code;
+    if(n){
+      let label="";
+      if(market==="IL" && located.zone && !located.zone.vertical && (!located.code||located.code===n)){
+        const panel=labelAboveBars(source,located.zone);
+        if(panel){
+          $("#progress").textContent="Reading the label…";
+          try{
+            const w=await Tesseract.createWorker("heb",1,{
+              workerPath:location.origin+"/worker.min.js",corePath:location.origin+"/tesseract-core-lstm.wasm.js",
+              langPath:location.origin,workerBlobURL:false});
+            if(t!==run)return w.terminate();
+            worker=w;
+            await w.setParameters({tessedit_pageseg_mode:"6"});
+            label=(await w.recognize(panel)).data.text;
+          }catch{/* OCR is optional. Preserve the decoded barcode. */}
+          if(t!==run)return;
+        }
+      }
+      return lookup(n,true,"",label);
+    }
     if(allowed && market==="CO" && typeof coCatalog!=="undefined"){
       const visual=catalogPhoto(c);
       if(visual&&(!meter||meter.use(meter.photo))){
@@ -434,6 +458,7 @@ async function readPhoto(f, rect, advanced=false) {
           .filter(Boolean),
       ),
     ].join("\n");
+    text=text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"");
     let codes = [
       ...new Set(
         text
@@ -442,7 +467,7 @@ async function readPhoto(f, rect, advanced=false) {
           .filter((s) => s.length >= 12 && valid(s)),
       ),
     ];
-    text = text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"");
+
     if(knownPhoto && !codes.length)
       return checkName(knownPhoto.q,"",text,"",knownPhoto.reason,true,true,true,packageMarks,knownPhoto.q);
     if(market==="CO" && !codes.length && !rect && !/\b(?:no|nº)\.?\s*\d+/i.test(text)){
@@ -892,6 +917,14 @@ function domesticPackage(n){
   if(market!=="IL")return null;
   const pack=snackPack(n);
   if(pack)return pack;
+  if(n.padStart(14,"0")==="07290004127800")return {
+    name:"Tnuva · White cheese 5% · 500 g",hebrew:"תנובה · גבינה לבנה 5% · 500 גרם",
+    identityOnly:true,identitySource:"https://www.pricez.co.il/Item-Prices.html?P=58434",
+    shelfStatus:"Product identified · Check the package"};
+  if(n.padStart(14,"0")==="07290016104158")return {
+    name:"Me’ule · 100% date syrup · 900 g",hebrew:"מעולה · סילאן תמרים 100% טבעי · 900 גרם",
+    identityOnly:true,identitySource:"https://www.pricez.co.il/Item-Prices.html?P=974916",
+    shelfStatus:"Product identified · Check the package"};
   const indexed=globalThis.ilLocal?.pack(n);
   if(indexed)return indexed;
   if(["7290000211503","07290000211503","7290001990087","07290001990087"].includes(n))return {
@@ -955,14 +988,36 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   const evidence=previous?.evidence || hint;
   if (!valid(n)) return manual();
   if(method==="skip")globalThis.scanLog?.resume(null);
-  else if(method!=="shelf")globalThis.scanLog?.begin(fromPhoto?"photo":method,n);
+  else if(method!=="shelf"&&method!=="catalog")globalThis.scanLog?.begin(fromPhoto?"photo":method,n);
   rememberBarcode(n,previous);
+  let reviewed=null;
+  if(globalThis.scanLog?.productStatus && method!=="catalog"){
+    show("Checking barcode…","<p>"+esc(n)+"</p>");
+    const ticket=run,country=market;
+    reviewed=await scanLog.productStatus(country,n);
+    if(ticket!==run||country!==market)return;
+  }
   if(market==="IL"&&globalThis.ilLocal){
     const ticket=run;
     await ilLocal.load();
     if(ticket!==run||market!=="IL")return;
   }
   const domestic=domesticPackage(n);
+  if(reviewed){
+    const positive=reviewed.decision==="kosher",status=positive?"Kosher":"Not kosher";
+    const name=reviewed.name||domestic?.name||identityFor(n)||globalThis.catalogIdentity?.(n)?.[0]||"";
+    const scope=reviewed.previousScan?"Admin review of a previous scan · Check this package":"Admin review · Barcode and country";
+    context={n,q:name,text:raw,marks,evidence,fromPhoto};
+    save(name||n,"Admin · "+status,n,name,name);
+    return show("Product check",verdict(status,scope,positive?1:-1)+
+      (name?'<h3 dir="auto">'+esc(name)+'</h3>':'')+'<bdi>'+esc(n)+'</bdi>'+
+      (globalThis.scanLog?.deliveryStatus(n)||"")+labelEvidence(raw)+markReport(marks)+
+      '<p>Verify the seal, lot and expiry on this package. Check the official list for restrictions.</p>'+
+      button("Check official list","openCatalogResult()")+again);
+  }
+  if(domestic?.identityOnly){
+    return checkName(domestic.hebrew,n,raw,domestic.name,"Check the original package",fromPhoto,false,false,marks,evidence,"Pricez");
+  }
   if(domestic?.ilRow){
     context={n,q:domestic.ilRow.name,fromPhoto,marks,evidence};
     return ilLocal.open(domestic.ilRow.id);
@@ -1016,6 +1071,10 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   if(known)return checkName(known,n,raw,known,"Check the exact package against the selected country’s list.",fromPhoto,false,false,marks,evidence,!identityFor(n)&&!saved&&off?"OFF":"");
   if (t === run) checkName(hint,n,raw,"","Barcode not found in this offline catalog. Check the exact package name or consult the listed authority.",fromPhoto,false,false,marks,evidence);
 }
+function openCatalogResult(){
+  const {n,q,text,fromPhoto,marks,evidence}=context;
+  return lookup(n,fromPhoto,q,text,{marks,evidence},"catalog");
+}
 function searchByName(){
   if(!market){picker.focus();return}
   const field=$("#productName"),name=field.value.trim().replace(/\s+/g," ");
@@ -1059,7 +1118,7 @@ async function checkName(
           esc(label || "Barcode") +
           "</div><small>" +
           esc(n) +
-          (identificationSource==="OFF"
+          (identificationSource==="Pricez" ? " · "+link(domesticPackage(n).identitySource,"Pricez · ID only") : identificationSource==="OFF"
             ? " · " +
               link(
                 "https://world.openfoodfacts.org/product/" + n,

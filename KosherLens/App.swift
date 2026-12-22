@@ -46,7 +46,7 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
                 const scanButton = document.querySelector('button[onclick="scan()"]');
                 if (scanButton) scanButton.onclick = () => {
                     if (!document.querySelector('#country')?.value) { scan(); return }
-                    window.webkit.messageHandlers.scanProduct.postMessage(null);
+                    window.webkit.messageHandlers.scanProduct.postMessage(document.documentElement.lang);
                 };
                 """
             config.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
@@ -124,10 +124,11 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
             return
         }
         guard message.name == "scanProduct", message.frameInfo.isMainFrame, trusted(message.frameInfo.request.url), presentedViewController == nil else { return }
+        let scanLanguage = message.body as? String ?? "en"
         AVCaptureDevice.requestAccess(for: .video) { [weak self] allowed in
             DispatchQueue.main.async {
                 guard let self, self.presentedViewController == nil else { return }
-                if allowed && DataScannerViewController.isAvailable { self.startNativeScan() }
+                if allowed && DataScannerViewController.isAvailable { self.startNativeScan(language: scanLanguage) }
                 else { self.web.evaluateJavaScript("manual()") }
             }
         }
@@ -197,11 +198,11 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         dialog.addAction(UIAlertAction(title:"OK",style:.default))
         present(dialog,animated:true)
     }
-    private func startNativeScan() {
+    private func startNativeScan(language: String) {
         handlingCode = false
         let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.ean8,.ean13,.itf14])], recognizesMultipleItems: false, isHighlightingEnabled: true)
         scanner.delegate = self
-        scanner.navigationItem.title = "Tap the product barcode"
+        scanner.navigationItem.title = ["he": "הקישו על הברקוד של המוצר", "es": "Toca el código de barras del producto"][language] ?? "Tap the product barcode"
         scanner.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancelScan))
         present(UINavigationController(rootViewController: scanner), animated: true) {
             do { try scanner.startScanning() } catch { self.fallbackToEntry(scanner) }

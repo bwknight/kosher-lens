@@ -259,3 +259,42 @@ function straighten(src,pts){
   }
   ctx.putImageData(dest,0,0);return result;
 }
+
+// Preserve native pixels for narrow bars. A shelf with multiple zones needs
+// explicit selection, not a guess about which product the user meant.
+function photoBarcode(src){
+  const zones=barZones(src);
+  if(zones.length!==1)return {multiple:zones.length>1};
+  const zone=zones[0],strip=shelfCrop(src,zone);
+  const bars=zone.vertical?turn(strip):strip;
+  return {zone,code:shelfCode(bars)||contrastBarcode(bars)};
+}
+function labelAboveBars(src,z){
+  const x=Math.round(src.width*z.x),bottom=Math.round(src.height*z.y);
+  const w=Math.round(src.width*z.w),h=Math.min(bottom,Math.round(w*.8));
+  if(h<18||w<50)return null;
+  const c=document.createElement('canvas'),scale=Math.min(4,1050/w);
+  c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+  c.getContext('2d').drawImage(src,x,bottom-h,w,h,0,0,c.width,c.height);
+  return c;
+}
+
+// Dark ink can bleed across narrow white gaps after phone compression.
+// Require the same valid code from at least two thresholds.
+function contrastBarcode(strip){
+  const w=strip.width,h=strip.height;
+  if(w<95||h<15)return "";
+  const out=document.createElement('canvas');out.width=w;out.height=h;
+  const g=out.getContext('2d'),pixels=strip.getContext('2d').getImageData(0,0,w,h);
+  const p=pixels.data,gray=new Uint8Array(w*h);
+  for(let j=0,i=0;j<gray.length;j++,i+=4)gray[j]=(p[i]+2*p[i+1]+p[i+2])/4;
+  const votes=new Map();
+  for(const threshold of [85,105,75,135,165]){
+    for(let j=0,i=0;j<gray.length;j++,i+=4)p[i]=p[i+1]=p[i+2]=gray[j]<threshold?0:255;
+    g.putImageData(pixels,0,0);
+    const code=decode(out);
+    if(code&&valid(code))votes.set(code,1+(votes.get(code)||0));
+  }
+  if(votes.size===1)for(const [code,count] of votes)if(count>=2)return code;
+  return "";
+}

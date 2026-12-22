@@ -25,7 +25,8 @@
 <div class="bar"><h2 id="editTitle">Review scan</h2><button type="button" id="cancelReview">Close</button></div>
 <p id="observed"></p>
 <label>Manual decision<select id="decision"><option value="pending">Keep in queue</option><option value="kosher">Kosher</option><option value="not-kosher">Not kosher</option><option value="unresolved">Reviewed · insufficient evidence</option></select></label>
-<p>Choose a status and save. This changes only this scan and leaves the published catalog unchanged.</p>
+<p>With a barcode, Kosher or Not kosher applies to future online checks in this country for 90 days. Use only for decisions covering all lots. Pending or insufficient evidence removes that barcode decision. Without a barcode only this scan changes.</p>
+<label>Public product name (optional, leave blank to omit)<input id="publicName" maxlength="180" dir="auto"></label>
 <details id="optionalFields"><summary>Product details and evidence (optional)</summary>
 <label>Product name and size<input id="editName" maxlength="180" dir="auto"></label>
 <label>Barcode<input id="editCode" inputmode="numeric" maxlength="14"></label>
