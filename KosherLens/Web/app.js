@@ -64,7 +64,7 @@ function show(title, body, authority = null) {
     (["Compare your package","Product check","Product identified","Check the sealed package","Scan a shelf","Live shelf view","Package check"].includes(title)?standardReview():"") + body;
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
-  box.querySelector("input")?.focus();
+  if (!box.querySelector(".verdict")) box.querySelector("input")?.focus();
 }
 function guide() {
   show(
@@ -164,14 +164,24 @@ function decode(c) {
     return "";
   }
 }
+async function toggleTorch(el) {
+  const on = el.getAttribute("aria-pressed") !== "true";
+  try {
+    await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:on}]});
+    el.setAttribute("aria-pressed",String(on));
+  } catch { el.hidden=true; }
+}
 async function scan(samePackage=false) {
   const previous=samePackage ? context : null;
   if(!samePackage && shelfSession)shelfSession.active=-1;
   show(
     "Scan barcode",
-    "<video autoplay playsinline muted></video><p>Center one barcode. Keep both ends visible with space around them.</p>" +
-      button("Use a photo", "photo()") +
-      button("Type barcode", "manual()"),
+    '<div class="lens"><video autoplay playsinline muted></video><div class="aim"></div>'+
+      '<button id="torch" hidden aria-pressed="false" onclick="toggleTorch(this)">Flash</button>'+
+      '<span>Align barcode in frame</span></div>'+
+      '<div class="modes"><strong>Barcode</strong>'+button("Photo","photo()","mode")+button("Shelf","startShelf()","mode")+'</div>'+
+      '<small>Keep both ends visible with space around them.</small>'+
+      button("Enter barcode manually", "manual()") + button("Search products","search()"),
   );
   let t = run,
     v = $("video"),
@@ -187,6 +197,7 @@ async function scan(samePackage=false) {
     }
     stream = st;
     v.srcObject = st;
+    if (st.getVideoTracks?.()[0]?.getCapabilities?.().torch) $("#torch").hidden=false;
     await v.play();
     let attempts=0;
     function frame() {
@@ -617,6 +628,8 @@ function change() {
   endShelf();
   original=photoSource=null; packageMarks=[];
   market = picker.value;
+  const flag=document.getElementById?.("flag");
+  if(flag)flag.textContent=market ? String.fromCodePoint(...[...market].map(c=>127397+c.charCodeAt(0))) : "◎";
   if(market==="IL")globalThis.ilLocal?.load();
   context = null;
   globalThis.scanLog?.resume(null);
@@ -697,8 +710,13 @@ function help() {
       " (ODbL) for identification only. A guided search can send the query to your chosen authority when you open its link. Your history is local. Each new scan and selected listing sends a product report to the admin dashboard for 90 days. See Dashboard sync for details.</p><p>For everyday use only. Check current alerts and consult your rabbi if unsure.</p>",
   );
 }
-const again = button("Scan another", "scan()", "primary");
+const again = button("Scan next product", "scan()", "primary");
 let colombia;
+function verdict(state,reason,status=0){
+  return '<div role="status" class="status verdict '+(status===1?'yes':status===-1?'no':'unknown')+'">'+
+    esc(state)+'<small>'+esc(reason)+'</small></div>';
+}
+
 async function loadList() {
   if (market === "CO") {
     if (!colombia) colombia = await (await fetch("colombia.json")).json();
@@ -1026,7 +1044,7 @@ async function checkName(
   if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q, label || "");
   show(
     familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
-    (intro || fromPhoto ? signalSummary() : "") +
+    (intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +
@@ -1071,10 +1089,11 @@ async function checkName(
       " · " +
       area().mode +
       '</small>' + versionNote() +
+
       (fromPhoto&&!n ? '<details hidden id="memory"><summary>Remember a confirmed or corrected name</summary><p>Check the name above. Save the name and a visual fingerprint on this device for future suggestions. No photo is saved. Add more angles by repeating the scan.</p>'+button("Save confirmed name","rememberExample()")+'<small id="memoryNotice" role="status"></small></details>' : "")+
       '<div id="sourceHits" aria-live="polite"></div>' +
       '<div id="matches" aria-live="polite">Loading records…</div>' +
-      (intro && !fromPhoto ? button("Scan another", "scan()") : ""),
+      (intro || fromPhoto ? button("Scan next product", "scan()", "primary") : ""),
   );
   let t = run,
     input = $("#term"),
@@ -1427,8 +1446,8 @@ async function record(i) {
       );
     show(
       "Compare your package",
-      listing + (globalThis.scanLog?.resultStatus(sharedName,context.n||"")||"") +
-        signalSummary(!!listing) +
+      listing + (direct ? verdict("Kosher",cls+" · Barcode matches ARI listing",1) : "") + (globalThis.scanLog?.resultStatus(sharedName,context.n||"")||"") +
+        (direct ? markReport(context.marks||[]) : signalSummary(!!listing)) +
         (direct ? '<small>Listed by ARI · Review the current package</small>' : '') +
         (listing?"":'<h3 dir="auto">'+esc(name)+'</h3>') +
         "<small>" +
@@ -1472,12 +1491,8 @@ function finish(status) {
   save(name, state + (status ? " · user confirmed" : ""), n, q || name, selected || label || "");
   show(
     "Product check",
-    '<div class="status ' +
-      (status === 1 ? "yes" : status === -1 ? "no" : "") +
-      '">' +
-      state +
-      (status ? " · confirmed by you" : "") +
-      '</div>' + (globalThis.scanLog?.deliveryStatus(n||"")||"") + signalSummary(true) + '<h3 dir="auto">' +
+    verdict(state,status ? "Confirmed by you" : "Exact package not verified",status) +
+      (globalThis.scanLog?.deliveryStatus(n||"")||"") + markReport(context.marks||[]) + '<h3 dir="auto">' +
       esc(name) +
       "</h3><small>" +
       esc(n || "") +
