@@ -30,7 +30,9 @@ function domain(url,allowed){
   return allowed.find(d=>host===d||host.endsWith('.'+d));
 }
 function candidates(country,term,release,data,includeHints=false){
-  const hits=require('./products.cjs').search(release,new URLSearchParams({country,q:term}),data).rows;
+  const hits=require('./products.cjs').search(release,new URLSearchParams({country,q:term}),data,true).rows;
+  const normalized=name=>name.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+  const query=normalized(term);
   const list=[],hints=[];
   for(const {name,details:d} of hits){
     const age=Date.now()-Date.parse(d.Date);
@@ -67,7 +69,7 @@ function candidates(country,term,release,data,includeHints=false){
       if(hints.length===3)break;
     }
   }
-  return list.concat(hints).slice(0,6);
+  return list.concat(hints).sort((a,b)=>Number(normalized(b.name)===query)-Number(normalized(a.name)===query)).slice(0,6);
 }
 function request(country,term,lang,local,agencies){
   const properties={name:{type:'string'},localIndex:{type:'integer'},agencyUrl:{type:'string'},conditions:{type:'string'},productPages:{type:'array',items:{type:'string'}}};
