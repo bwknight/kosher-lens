@@ -28,6 +28,35 @@ async function test(){
   assert.deepEqual(found.links,['https://www.badatz.biz/abc']);assert(!found.item&&!found.kosher);
   assert.equal(ai.interpret(response({finding:'listed'}),'IL','product',code).finding,'unknown');
   assert.throws(()=>ai.interpret({status:'incomplete'},'IL','product',code));
+  // Mock evidence for the no-barcode photo. No actual certification asserted.
+  const salt={name:'מלח הארץ מופחת נתרן 250 גרם',brand:'מלח הארץ',variant:'מופחת נתרן 50%',
+    size:'250 גרם',finding:'listed',basis:'package',confirmed:true,claim:'כשר',conditions:'Check symbol',source:'https://www.salt.co.il/test'};
+  function product(changes={},url=salt.source,barcode=''){
+    const r=response({...salt,...changes});
+    r.output.unshift({type:'web_search_call',status:'completed',action:{sources:[{url}]}});
+    return ai.interpret(r,'IL','product',barcode);
+  }
+  const agency='https://www.badatz.biz/test';
+  assert.equal(product().finding,'manufacturer');
+  assert.equal(product({source:agency},agency).finding,'listed');
+  assert.match(product().conditions,/Check symbol/);
+  for(const changes of [{claim:''},{brand:''},{variant:''},{size:''},{confirmed:false},{source:agency},{finding:'unknown'}])
+    assert.equal(product(changes).finding,'unknown');
+  for(const url of ['https://salt.co.il.evil.example/test','https://oukosher.org/test','http://www.salt.co.il/test'])
+    assert.equal(product({source:url},url).finding,'unknown');
+  assert.equal(product({basis:'barcode'},salt.source,code).finding,'unknown');
+  assert.equal(product({basis:'barcode',sourceCode:code},salt.source,code).finding,'manufacturer');
+  assert.equal(product({basis:'barcode',sourceCode:'7290016104158'},salt.source,code).finding,'unknown');
+  assert.equal(product({code:'7290016104158'},salt.source,code).unclear,true);
+  assert.equal(product({finding:'warning',source:agency},agency).finding,'warning');
+  assert.equal(ai.interpret(response(salt),'IL','product','').finding,'unknown');
+  assert.equal(ai.interpret(response(salt,[salt.source]),'IL','product','').finding,'manufacturer');
+  const photo=ai.request('IL','','product','test');
+  assert.equal(photo.max_tool_calls,3);
+  assert(photo.tools[0].filters.allowed_domains.includes('salt.co.il'));
+  assert(!ai.domains('IL').includes('salt.co.il'));
+  assert(!ai.request('US','','product','test').tools[0].filters.allowed_domains.includes('salt.co.il'));
+  assert(!ai.request('IL','','ingredients','test').tools);
   const p=new URLSearchParams({country:'IL',mode:'product',barcode:code});
   const image=Buffer.alloc(4+32*32*3);image.writeUInt16BE(32);image.writeUInt16BE(32,2);
   let count=0;

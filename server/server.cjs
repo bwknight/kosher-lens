@@ -23,7 +23,7 @@ const ai=require('./ai.cjs');
 const quality=require('./quality.cjs');
 adminAssets.set('/admin/quality.js','quality.js');
 const israel=require('./israel.cjs').start();
-scans.aiCache.setRevision(country=>'v41:'+catalog.active.hash+(country==='IL'?':'+Object.values(israel.data).map(d=>d.date).join(','):''));
+scans.aiCache.setRevision(country=>'v45:'+catalog.active.hash+(country==='IL'?':'+Object.values(israel.data).map(d=>d.date).join(','):''));
 async function body(req){
   const chunks=[];let size=0;
   for await(const chunk of req){

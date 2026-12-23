@@ -104,7 +104,7 @@ const run=async(type,profile)=>{
     await admin.locator('#scanDialog').waitFor({state:'hidden'});
     async function check(number=code){
       await page.locator('.manual').click();await page.fill('#code',number);await page.locator('#form button').click();
-      await page.locator('.verdict').first().waitFor();
+      await page.locator('.verdict:visible, .aiCheck strong:visible').first().waitFor();
     }
     await check();assert.match(await page.locator('.verdict').innerText(),/Admin review/);
     await page.locator('.close').click();
@@ -119,6 +119,7 @@ const run=async(type,profile)=>{
       if(route.request().url().includes('mode=cached'))return route.fulfill({json:{miss:true}});
       aiCalls++;
       assert.equal(route.request().headers()['x-ai-consent'],'yes');
+      if(aiCalls>=4)return route.fulfill({json:{name:'Test salt',finding:aiCalls===4?'manufacturer':'listed',conditions:'Check symbol',links:['https://www.badatz.biz/test']}});
       const label=route.request().url().includes('mode=ingredients');
       return route.fulfill({json:label?{item:'pork fat',list:'Ingredients: pork fat, salt',finding:'unknown'}:{name:'Test cheese',finding:'unknown'}});
     });
@@ -137,6 +138,12 @@ const run=async(type,profile)=>{
     await page.locator('.close').click();
     await check('7290016104158');await ai.getByText('Test cheese').waitFor();
     assert.equal(aiCalls,3);
+    await page.locator('.close').click();
+    await check('7290016104158');await ai.getByText(/Manufacturer states kosher/).waitFor();
+    assert.equal(await ai.locator('.verdict.yes').count(),0);
+    await page.locator('.close').click();
+    await check('7290016104158');await ai.locator('.verdict.yes').waitFor();
+    await ai.getByText('Check symbol',{exact:true}).waitFor();
     await page.locator('.close').click();
     await page.addInitScript(()=>{Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{throw new Error('permission denied')}}})});
     await page.reload();await page.selectOption('#country','IL');
