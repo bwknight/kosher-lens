@@ -1,4 +1,8 @@
 // Integer nanodollars preserve the cached-input rate without rounding per call.
+const rates=new Map([
+  ['gpt-6.3-astra',{input:8000,cached:400,output:40000}],
+  ['gpt-5.4',{input:2500,cached:250,output:15000}]
+]);
 module.exports=function ledger(db){
   db.exec(`CREATE TABLE IF NOT EXISTS ai_calls(
     id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, day TEXT, mode TEXT, country TEXT,
@@ -13,7 +17,8 @@ module.exports=function ledger(db){
     const usage=r?.usage, input=usage?.input_tokens,output=usage?.output_tokens,cached=usage?.input_tokens_details?.cached_tokens??0;
     const searches=Array.isArray(r?.output)?r.output.filter(x=>x.type==='web_search_call').length:0;
     const priced=[input,output,cached].every(n=>Number.isSafeInteger(n)&&n>=0)&&cached<=input;
-    const nano=priced?(input-cached)*8000+cached*400+output*40000+searches*10000000:null;
+    const rate=rates.get(db.prepare('SELECT model FROM ai_calls WHERE id=?').get(id)?.model);
+    const nano=priced&&rate?(input-cached)*rate.input+cached*rate.cached+output*rate.output+searches*10000000:null;
     const status=r?.status==='completed'?'completed':r?.status==='incomplete'?'incomplete':'error';
     db.prepare('UPDATE ai_calls SET status=?,input=?,cached=?,output=?,searches=?,nano=? WHERE id=?')
       .run(status,input??null,priced?cached:null,output??null,r?searches:null,nano,id);

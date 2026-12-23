@@ -3,7 +3,7 @@ const {DatabaseSync}=require('node:sqlite');
 const fs=require('node:fs'), path=require('node:path');
 const {countries}=require('./check-sources.cjs');
 const {valid}=require('./catalog-quality.cjs');
-const model='gpt-6.3-astra';
+const model='gpt-6.3-astra',basketModel='gpt-5.4';
 const extra={IL:['badatz.biz','cust-info.bdzjr.org','tzohar.org.il'],IN:['ok.org'],AR:['ukkosher.com.ar','jabad.org.ar'],IT:['ucei.net','italykosherunion.it'],CO:['comunidadhebreasefaradi.com'],AT:['ikg-wien.at'],CA:['mk.ca','koshercheck.org'],GB:['kfkosher.org','mbd.org.uk'],US:['ok.org','star-k.org','kof-k.org','consumer.crckosher.org','earthkosher.com','trianglek.org'],NL:['kosherholland.nl'],CH:['igb.ch','irgbasel.ch'],FR:['cibr.fr','consistoiredemarseille.com']};
 function domains(country){
   return [new URL(countries[country][2]).hostname.replace(/^www\./,''),...extra[country]||[]];
@@ -25,7 +25,7 @@ function stats(){
   ledger??=require('./ai-ledger.cjs')(db);
   const day=new Date().toISOString().slice(0,10);
   db.prepare('INSERT OR IGNORE INTO usage(day) VALUES(?)').run(day);
-  return {enabled,model,limit,...db.prepare('SELECT * FROM usage WHERE day=?').get(day)};
+  return {enabled,model,basketModel,limit,...db.prepare('SELECT * FROM usage WHERE day=?').get(day)};
 }
 function reserve(){
   const {day}=stats();
@@ -116,7 +116,7 @@ async function invoke(country,type,body,send){
     try{
 
       const day=reserve();
-      const id=ledger.begin(day,type,country,model);
+      const id=ledger.begin(day,type,country,body.model);
       let r;
       try{
         const res=await send('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(type==='basket'?55000:35000),
@@ -131,7 +131,7 @@ async function invoke(country,type,body,send){
       return {r,cost};
     }finally{running--}
   };
-async function shopping(country,body){
-  return (await invoke(country,'basket',{...body,model},fetch)).r;
+async function shopping(country,body,send=fetch){
+  return (await invoke(country,'basket',{...body,model:basketModel},send)).r;
 }
 module.exports={shopping,domains,calls(params){stats();return ledger.list(params)},run,stats,enabled,ingredient,interpret,request};

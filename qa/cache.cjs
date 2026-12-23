@@ -53,6 +53,15 @@ async function test(){
   assert.deepEqual(scans.productStatus({country:'IL',barcode:code}),{});
   fail=true;await assert.rejects(query(),{status:502});assert(!cache.read('IL',code));
   fail=false;await query();assert.equal(calls,9);
+  const request=require('../server/basket.cjs').request('IL','milk','en',[],ai.domains('IL'));
+  await ai.shopping('IL',{...request,model:'ignored'},async(url,opts)=>{
+    const body=JSON.parse(opts.body);
+    assert.equal(body.model,'gpt-5.4');assert.equal(body.tools[0].type,'web_search');
+    return {ok:true,json:async()=>({status:'completed',usage:{input_tokens:1000,input_tokens_details:{cached_tokens:200},output_tokens:150},output:[{type:'web_search_call'}]})};
+  });
+  const [basket,scan]=ai.calls(new URLSearchParams({days:'7'})).rows;
+  assert.equal(basket.mode,'basket');assert.equal(basket.model,'gpt-5.4');assert.equal(basket.nano,14300000);
+  assert.equal(scan.model,'gpt-6.3-astra');assert.equal(scan.nano,2800000);
   console.log('Cache reuse, restart, concurrency, country, privacy, TTL, revisions, overrides and failure recovery passed');
 }
 test().finally(()=>fs.rmSync(folder,{recursive:true,force:true}));

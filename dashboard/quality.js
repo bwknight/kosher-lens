@@ -58,7 +58,7 @@
       scores.replaceChildren();cases.replaceChildren();
       const a=data.ai;
       scores.append(make('p',a?.enabled?
-        a.model+' · '+a.day+' UTC · '+a.calls+'/'+a.limit+' requests · '+a.done+' responses · '+a.input+' input tokens · '+a.output+' output tokens · '+a.searches+' web searches':
+        'Scans: '+a.model+' · Shopping list: '+a.basketModel+' · '+a.day+' UTC · '+a.calls+'/'+a.limit+' requests · '+a.done+' responses · '+a.input+' input tokens · '+a.output+' output tokens · '+a.searches+' web searches':
         'AI off · Configure OPENAI_API_KEY and a positive KL_AI_DAILY_LIMIT on the server.'));
       result('Synthetic release checks',data.release);
       for(const [title,r] of [['Latest',now],['Previous',previous]])if(r)result(title+' · '+r.revision+' · '+(r.full?'Full':'Quick'),r);

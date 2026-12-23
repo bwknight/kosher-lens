@@ -103,7 +103,7 @@ Admin → AI product cache shows pending records, source links, time, expiry, hi
 
 ### API calls and costs
 
-Admin → API calls & costs reports daily UTC attempt counts including previous aggregate usage. New rows are retained for 90 days with country, request type, timestamp, model, status, token counts and web searches. Missing usage is unpriced. Estimated standard GPT-6.3 Astra short request rates are $8 per million input tokens, $0.40 per million cached input, $40 per million output and $0.01 per web search. Local cache reads do not create paid request rows. The editable ILS conversion is indicative. Reconcile actual charges with provider billing.
+Admin → API calls & costs reports daily UTC attempt counts including previous aggregate usage. New rows are retained for 90 days with country, request type, timestamp, model, status, token counts and web searches. Missing usage is unpriced. Estimated standard GPT-6.3 Astra short request rates are $8 per million input tokens, $0.40 per million cached input, $40 per million output and $0.01 per web search. Local cache reads do not create paid request rows. Basket calls use GPT-5.4 at $2.50 per million input tokens, $0.25 per million cached input and $15 per million output, with the same web search fee. The editable ILS conversion is indicative. Reconcile actual charges with provider billing.
 
 ### Shopping list (v44)
 
