@@ -23,15 +23,29 @@ console.log('Israel directory, manufacturer labels, barcode integrity, source bo
 const tara=index.search("Tara cottage cheese 5% 250g").find(r=>r.key==='tara');
 assert(tara?.claim==='בהשגחת הבד״ץ'&&!tara.code);
 const vm=require('node:vm');
-const ui={israelIndex:api,market:'IL',context:{},fetch:async()=>({ok:true,json:async()=>data}),
+const ui={save:()=>{},israelIndex:api,market:'IL',context:{},fetch:async()=>({ok:true,json:async()=>data}),
   today:()=>data.tara.date,URL,link:()=>'',esc:x=>x||'',button:t=>t,show:(title,body)=>ui.result=body};
 vm.runInNewContext(require('node:fs').readFileSync(require.resolve('./dist/israel-ui.js'),'utf8'),ui);
 (async()=>{
-  await ui.ilLocal.load();ui.ilLocal.open(tara.id);
+  await ui.ilLocal.load();
+  ui.document={documentElement:{lang:'he'}};
+  for(const q of ["קוטג׳ טרה","קוטג' טרה","טרה קוטג","Tara cottage cheese 5% 250g"])
+    assert.match(ui.ilLocal.suggestions(q,''),/✓ כשר לפי טרה/);
+  ui.ilLocal.open(tara.id);
+  assert.match(ui.result,/כשר לפי טרה/);
+  assert.match(ui.result,/yes registryVerdict/);
+  assert(!ui.context.exact);
+  ui.context.n='7290004127800';
+  assert(!ui.ilLocal.suggestions("קוטג׳ טרה",ui.context.n).includes('taraListing'));
+  ui.ilLocal.open(tara.id);
   assert.match(ui.result,/Tara reports Badatz supervision/);
   assert.match(ui.result,/I verified the package and seal/);
   assert(!ui.context.exact&&!ui.result.includes('registryVerdict'));
+  ui.context.n='';ui.context.fromPhoto=true;
+  ui.ilLocal.open(tara.id);assert(!ui.result.includes('registryVerdict'));
+  ui.context.fromPhoto=false;
   ui.today=()=>'2099-01-01';ui.ilLocal.open(tara.id);
+  assert(!ui.ilLocal.suggestions('קוטג׳ טרה','').includes('taraListing'));
   assert(!ui.result.includes('I verified the package and seal'));
   console.log('Tara manufacturer claim, missing code and freshness passed');
 })();

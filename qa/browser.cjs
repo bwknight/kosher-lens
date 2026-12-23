@@ -9,6 +9,12 @@ const run=async(type,profile)=>{
     const a=await browser.newContext(profile),b=await browser.newContext({...profile,httpCredentials:{username:'admin',password:process.env.KL_ADMIN_PASSWORD}});
     const page=await a.newPage(),admin=await b.newPage();
     const errors=[];for(const p of [page,admin])p.on('pageerror',e=>errors.push(e.message));
+    // Fresh catalog fixture for the manual search. Stale data is covered by test-israel.
+    await page.route('**/israel-local.json',async route=>{
+      const data=require('../KosherLens/Web/israel-local.json');
+      const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'});
+      await route.fulfill({json:{...data,tara:{...data.tara,date}}});
+    });
     await page.goto(base);
     for(const lang of ['es','he','en']){
       await page.selectOption('#language',lang);
@@ -21,6 +27,14 @@ const run=async(type,profile)=>{
     await page.fill('#productName','במבה');
     await page.selectOption('#language','he');
     assert.equal(await page.inputValue('#country'),'IL');assert.equal(await page.inputValue('#productName'),'במבה');
+    await page.fill('#productName','קוטג׳ טרה');
+    await page.locator('#productSearch button').click();
+    const cottage=page.locator('.ilHits .item').filter({hasText:'250'});
+    await cottage.getByText(/✓ כשר לפי טרה/).waitFor();
+    await cottage.click();
+    await page.locator('.registryVerdict.yes').filter({hasText:'כשר לפי טרה'}).waitFor();
+    assert.equal(await page.locator('.verdict.yes').count(),0);
+    await page.locator('.close').click();
     await page.selectOption('#language','en');
     await page.locator('.manual').click();await page.fill('#code','123');await page.locator('#form button').click();
     await page.getByText(/Invalid barcode/).waitFor();await page.locator('.close').click();

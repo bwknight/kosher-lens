@@ -11,13 +11,27 @@ globalThis.ilLocal=(()=>{
     const row=index?.code(n);
     return row?{ilRow:row,name:row.display,shelfStatus:'Product identified · Check package supervision'}:null;
   }
+  function freshClaim(r){
+    const age=Date.parse(today())-Date.parse(r.date);
+    return age>=0&&age<=30*86400000;
+  }
+  function taraListing(r,n){
+    return r.key==='tara' && r.claim==='בהשגחת הבד״ץ' && freshClaim(r) &&
+      !n && !context?.fromPhoto;
+  }
+  function taraTitle(){
+    const lang=globalThis.document?.documentElement?.lang;
+    return lang==='he'?'כשר לפי טרה · בהשגחת הבד״ץ':lang==='es'?
+      'Kosher según Tara · Supervisión Badatz':'Kosher according to Tara · Badatz supervision';
+  }
   function suggestions(q,n,limit=10){
     if(!index&&promise)return '';
     if(!index)return '<small>Local catalog unavailable. Check the certifier directly.</small>';
     const rows=index.search(q).filter(r=>!n||!r.code||r.code.padStart(14,'0')===n.padStart(14,'0'));
     if(!rows.length)return '';
     return '<div class="ilHits"><small>'+rows.length+' Israeli results · Choose the exact item</small>'+
-      rows.slice(0,limit).map(r=>button('<bdi>'+esc(r.display)+'</bdi><small>'+esc(r.source)+' · '+esc(r.kind)+'</small>'+
+      rows.slice(0,limit).map(r=>button('<bdi>'+esc(r.display)+'</bdi><small>'+esc(r.source)+'</small>'+
+        (taraListing(r,n)?'<strong class="taraListing" dir="auto">✓ '+esc(taraTitle())+'</strong>':'<small>'+esc(r.kind)+'</small>')+
         (r.category?'<small dir="auto">'+esc(r.category)+'</small>':''),'ilLocal.open('+r.id+')','item')).join('')+
       (rows.length>limit?button('More Israeli results','ilLocal.more('+(limit+20)+')'):'')+'</div>';
   }
@@ -30,9 +44,9 @@ globalThis.ilLocal=(()=>{
     if(!r||!context||market!=='IL')return;
     const n=context.n||'',exact=!!n&&index.code(n)===r;
     if(n&&r.code&&!exact)return;
-    const fresh=r.date<=today()&&Date.parse(today())-Date.parse(r.date)<=30*86400000;
+    const fresh=freshClaim(r);
     const tara=r.key==='tara'&&fresh&&r.claim==='בהשגחת הבד״ץ';
-    const listed=r.key==='osem'&&fresh&&!!r.claim&&!!r.code;
+    const listed=taraListing(r,n)||(r.key==='osem'&&fresh&&!!r.claim&&!!r.code);
     const category=({'פרווה':'Pareve','חלבי':'Dairy','בשר':'Meat'})[r.claim?.split('|')[0].trim()];
     const name=r.source+' · '+r.display;
     const source=link(new URL(r.url).href,esc(r.source));
@@ -41,10 +55,10 @@ globalThis.ilLocal=(()=>{
       summary:r.claim||r.kind,until:''});
     if(!n&&!context.fromPhoto)globalThis.scanLog?.selectListing(name,listed);
     else save(name,listed?'Kosher listing · Check package':'Unverified',n,name);
-    const desc=tara?'Tara reports Badatz supervision':listed?'Kosher listing · '+(category||'Manufacturer'):r.kind+' · Verify package';
+    const desc=tara&&listed?taraTitle():tara?'Tara reports Badatz supervision':listed?'Kosher listing · '+(category||'Manufacturer'):r.kind+' · Verify package';
     show('Israeli product check',
       '<div class="status'+(listed?' yes registryVerdict':'')+'"><div>'+esc(desc)+
-      (listed?'<small>Manufacturer listing · Check the package seal</small>':'')+'</div></div>'+
+      (listed&&!tara?'<small>Manufacturer listing · Check the package seal</small>':'')+'</div></div>'+
       '<h3 dir="auto">'+esc(r.display)+'</h3>'+
       (r.category?'<p dir="auto">'+esc(r.category)+'</p>':'')+
       (r.code?'<small>'+(exact?'Matched by barcode':'Listed barcode')+' · '+esc(r.code)+'</small>':'')+

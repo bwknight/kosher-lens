@@ -221,3 +221,5 @@ html[dir=rtl] :is(h1,h2,h3,button){letter-spacing:normal}
 .aiCheck {border:1px solid #cdd9eb;border-radius:16px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
 .aiCheck label,.aiCheck small,.aiCheck button {display:block;margin:10px 0;font-size:1rem;line-height:1.45}
 .aiCheck input[type=checkbox] {min-height:0;vertical-align:middle;margin-inline-end:7px}
+
+.ilHits .item .taraListing{display:block;width:fit-content;max-width:100%;padding:5px 10px;margin-top:7px;border-radius:9px;background:#e1f7ec;color:#075936;font-size:.95rem;line-height:1.45;font-weight:750}
