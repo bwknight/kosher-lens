@@ -110,3 +110,22 @@ Admin → API calls & costs reports daily UTC attempt counts including previous 
 Choose a country and open Shopping list. Submit up to 15 unique product names. The initial pass uses the country catalog and cached results only. AI for unresolved items skips supported catalog matches. A separate AI store search can enrich known products. Each explicitly selected uncached line can consume one AI request with up to four web searches. These share the daily quota and use the basket category in API calls & costs. Closing the dialog stops additional queued requests. Shopping queries and successful results may be held in server memory for an hour. No photo, address or account is needed.
 
 Only retailer links from retrieved web sources on the selected country's allowed domains are considered. Ranking counts each line once per chain. A country-level catalog result is a lead, not a guarantee of certification, price, branch stock or delivery. Check package requirements. Empty results are inconclusive. See server/basket.cjs for coverage and run node qa/basket.cjs for offline contract tests.
+
+### Shopping list regression suite
+
+Run `npm run qa:known` on Node 24 after `npm ci`. This is also part of `npm run qa`.
+Use `KL_SEED=another-sample npm run qa:known` to vary the draw. Reproduction requires
+the same seed, source release and eligibility date. See `qa/results/known-products.json`
+for the sample, source references, ranks and failures. Tests use isolated catalog state
+and disallow network and model calls.
+
+The suite shuffles source rows by seeded hash and samples 1,000 distinct normalized
+names without replacement, rotating between Israel, Argentina, Colombia and Italy
+until each pool runs out or the target is reached. It uses a single basket item
+per query and skips names the UI splits or the server cannot accept. Israeli
+positives require current expiry, supervision, label text and no additional lot/date
+fields. Conditional records must retain their restrictions. Finding a listing does
+not certify a package. Each name runs against every app market, checking source
+boundaries. Directory-only markets have no local certification positives in this
+dataset. Additional checks cover case, spacing, unknown names, identity hints,
+checksum rejection, generated EAN images and avoiding AI on catalog hits.

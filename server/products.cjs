@@ -1,11 +1,12 @@
 // Only expose actual list rows. Product identity hints do not establish certification.
+const normalize=name=>name.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
 const caches=new WeakMap();
 function index(release){
   if(caches.has(release))return caches.get(release);
   const rows=[];
   function add(country,name,details){
     const key=[country,name,...Object.values(details)].join(' ').normalize('NFKC').toLowerCase();
-    rows.push({key,item:{country,name,details}});
+    rows.push({key,normalized:normalize(name),item:{country,name,details}});
   }
   for(const p of release.lists.IT)add('IT',[p.marca,p.nome,p.formato].filter(Boolean).join(' '),{
     Classification:p.stato,Supervisor:p.hekhsher,Barcodes:p.codici?.join(', '),
@@ -27,22 +28,30 @@ function localRows(data,query){
   }
   return query.trim()?cachedIL.search(query):cachedIL.rows;
 }
-function search(release,params,data){
+function search(release,params,data,preferExact=false){
   const country=params.get('country'),words=(params.get('q')||'').slice(0,150).normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
   const offset=Math.max(0,Number.parseInt(params.get('start'),10)||0);
-  const page=[],rows=index(release);
+  const page=[],rows=index(release),exact=[];
+  const query=preferExact?normalize(params.get('q')||''):'';
+  const today=preferExact&&country==='IL'?new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'}):'';
+  function collect(item,normalized){
+    if(query&&normalized===query&&exact.length<15)exact.push(item);
+    else if(total>=offset&&page.length<15)page.push(item);
+    total++;
+  }
   let total=0;
-  for(const {key,item} of rows){
+  for(const {key,item,normalized} of rows){
     if(country&&country!==item.country)continue;
     if(!words.every(w=>key.includes(item.country==='IL'&&w==='sugat'?'סוגת':w)))continue;
-    if(total++>=offset&&page.length<15)page.push(item);
+    if(today&&item.details.Expires.split('/').reverse().join('-')<today)continue;
+    collect(item,normalized);
   }
   if(data&&(!country||country==='IL')){
     for(const r of localRows(data,(params.get('q')||'').slice(0,150))){
-      if(total++>=offset&&page.length<15)page.push({country:'IL',name:r.display,details:{
-        Coverage:r.kind,Source:r.source,Category:r.category,Barcode:r.code,Label:r.claim,Date:r.date,URL:r.url}});
+      collect({country:'IL',name:r.display,details:{
+        Coverage:r.kind,Source:r.source,Category:r.category,Barcode:r.code,Label:r.claim,Date:r.date,URL:r.url}},normalize(r.display));
     }
   }
-  return {total,rows:page,records:rows.length,barcodes:Object.keys(release.data.codes).length,views:release.data.coCatalog.reviewedViews?.length||0,hash:release.hash};
+  return {total,rows:exact.concat(page).slice(0,15),records:rows.length,barcodes:Object.keys(release.data.codes).length,views:release.data.coCatalog.reviewedViews?.length||0,hash:release.hash};
 }
 module.exports={search};
