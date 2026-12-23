@@ -20,3 +20,18 @@ assert.throws(()=>businesses('<h1>blocked</h1>','test'));
 const item=product('osem',first.url,'<h1>מוצר לדוגמה</h1> "gtin13": "7290000066142"');
 assert(!item.code&&!item.claim);
 console.log('Israel directory, manufacturer labels, barcode integrity, source boundaries and refresh safeguards passed');
+const tara=index.search("Tara cottage cheese 5% 250g").find(r=>r.key==='tara');
+assert(tara?.claim==='בהשגחת הבד״ץ'&&!tara.code);
+const vm=require('node:vm');
+const ui={israelIndex:api,market:'IL',context:{},fetch:async()=>({ok:true,json:async()=>data}),
+  today:()=>data.tara.date,URL,link:()=>'',esc:x=>x||'',button:t=>t,show:(title,body)=>ui.result=body};
+vm.runInNewContext(require('node:fs').readFileSync(require.resolve('./dist/israel-ui.js'),'utf8'),ui);
+(async()=>{
+  await ui.ilLocal.load();ui.ilLocal.open(tara.id);
+  assert.match(ui.result,/Tara reports Badatz supervision/);
+  assert.match(ui.result,/I verified the package and seal/);
+  assert(!ui.context.exact&&!ui.result.includes('registryVerdict'));
+  ui.today=()=>'2099-01-01';ui.ilLocal.open(tara.id);
+  assert(!ui.result.includes('I verified the package and seal'));
+  console.log('Tara manufacturer claim, missing code and freshness passed');
+})();

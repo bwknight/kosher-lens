@@ -5,6 +5,9 @@
   const messages = new Map();
   const rows = `
 Language|שפה|Idioma
+Tara reports Badatz supervision|לפי טרה, המוצר כשר בהשגחת הבד״ץ|Tara indica supervisión de Badatz
+Check the exact product and the Badatz seal on your package. No barcode match is available for this listing.|בדקו שהמוצר זהה ושסמל הבד״ץ מופיע על האריזה. ברשומה הזו אין ברקוד להשוואה.|Verifica el producto exacto y el sello Badatz en el envase. Esta ficha no incluye un código de barras.
+I verified the package and seal|בדקתי שהמוצר וההכשר תואמים|Verifiqué el envase y el sello
 Product identified|המוצר זוהה|Producto identificado
 Kosher status unverified|הכשרות טרם אומתה|Estado kosher sin verificar
 KosherLens • Product checker|KosherLens • בדיקת מוצרים|KosherLens • Verificador de productos

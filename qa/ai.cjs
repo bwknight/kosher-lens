@@ -47,6 +47,9 @@ async function test(){
   await assert.rejects(ai.run(req(image),p,async()=>{throw Error('network')}),{status:502});
   await assert.rejects(ai.run(req(image),p,send),{status:429});
   assert.equal(count,2);assert.equal(ai.stats().input,1600);assert.equal(ai.stats().calls,3);
+  const bill=ai.calls(new URLSearchParams());
+  assert.equal(bill.calls,3);assert.equal(bill.priced,2);assert.equal(bill.rows[0].nano,null);
+  assert.equal(bill.rows[1].nano,10440000);assert.equal(bill.total,20880000);
   console.log('AI fallback checks passed with mock responses only');
 }
 test().finally(()=>fs.rmSync(process.env.KL_STATE,{recursive:true,force:true}));

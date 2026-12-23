@@ -40,6 +40,8 @@ const run=async(type,profile)=>{
     await page.getByText('Photo received for review.').waitFor();
     await page.locator('.close').click();
     await admin.goto(base+'/admin');
+    await admin.locator('#aiCosts summary').click();
+    await admin.locator('#costSummary').getByText(/API attempts/).waitFor();
     await admin.locator('#aiCache summary').click();
     await admin.locator('#cacheStats').getByText(/AI calls avoided/).waitFor();
     await admin.locator('#quality summary').first().click();

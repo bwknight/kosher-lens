@@ -13,15 +13,16 @@ function check(ok,status=400){
 }
 const limit=Number(process.env.KL_AI_DAILY_LIMIT??50);
 const enabled=!!process.env.OPENAI_API_KEY&&Number.isSafeInteger(limit)&&limit>0;
-let db;
+let db,ledger;
 function stats(){
-  if(!enabled)return {enabled:false};
+
   if(!db){
     const dir=process.env.KL_STATE||path.resolve(__dirname,'../catalog-state');
     fs.mkdirSync(dir,{recursive:true});
     db=new DatabaseSync(path.join(dir,'ai-usage.sqlite'));
     db.exec('CREATE TABLE IF NOT EXISTS usage(day TEXT PRIMARY KEY,calls INTEGER DEFAULT 0,done INTEGER DEFAULT 0,input INTEGER DEFAULT 0,output INTEGER DEFAULT 0,searches INTEGER DEFAULT 0)');
   }
+  ledger??=require('./ai-ledger.cjs')(db);
   const day=new Date().toISOString().slice(0,10);
   db.prepare('INSERT OR IGNORE INTO usage(day) VALUES(?)').run(day);
   return {enabled,model,limit,...db.prepare('SELECT * FROM usage WHERE day=?').get(day)};
@@ -105,16 +106,18 @@ async function run(req,params,send=fetch){
     try{
       const body=request(country,barcode,mode,size?jpeg(Buffer.concat(chunks)):null);
       const day=reserve();
+      const id=ledger.begin(day,mode==='ingredients'?mode:size?'photo':'barcode',country,model);
       let r;
       try{
         const res=await send('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(35000),
           headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
         check(res.ok,502);r=await res.json();
-      }catch{check(false,502)}
+      }catch{ledger.finish(id,null);check(false,502)}
+      const nano=ledger.finish(id,r);
       db.prepare('UPDATE usage SET done=done+1,input=input+?,output=output+?,searches=searches+? WHERE day=?')
         .run(r.usage?.input_tokens||0,r.usage?.output_tokens||0,r.output?.filter(x=>x.type==='web_search_call').length||0,day);
-      // Estimate in millionths of USD, excluding web search fees and discounts.
-      const cost=(r.usage?.input_tokens||0)*8+(r.usage?.output_tokens||0)*40;
+      // Store estimated savings in millionths of USD.
+      const cost=Math.round((nano??0)/1000);
       return {result:interpret(r,country,mode,barcode),cost};
     }finally{running--}
   };
@@ -122,4 +125,4 @@ async function run(req,params,send=fetch){
     return require('./scans.cjs').aiCache.resolve(country,barcode,execute);
   return (await execute()).result;
 }
-module.exports={run,stats,enabled,ingredient,interpret,request};
+module.exports={calls(params){stats();return ledger.list(params)},run,stats,enabled,ingredient,interpret,request};

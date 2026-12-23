@@ -94,6 +94,7 @@ http.createServer(async(req,res)=>{
       }
       if(req.method==='GET'||req.method==='HEAD'){
         if(adminAssets.has(name)){const f=adminAssets.get(name);return finish(200,types[path.extname(f)],fs.readFileSync(path.join(__dirname,'..','dashboard',f)))}
+        if(name==='/admin/api/ai-calls')return json(200,ai.calls(url.searchParams));
         if(name==='/admin/api/ai-cache')return json(200,scans.aiCache.list(url.searchParams));
         if(name==='/admin/api/quality')return json(200,{...quality.list(),ai:ai.stats()});
         if(name==='/admin/api/quality/photo'){

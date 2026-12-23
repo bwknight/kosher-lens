@@ -24,8 +24,13 @@ const israelIndex=(()=>{
         if(typeof r.url!=='string'||!r.url.startsWith('https://'+host+'/')||/[<>"\s]/.test(r.url.replaceAll(' ','')))continue;
         const kind=['beit','council'].includes(key)?'Business directory':key==='cbc'?'Certificate directory':r.claim?'Manufacturer label':'Identity only';
         const item={...r,key,source,kind,date:r.date||group.date,id:rows.length};
-        item.display=[r.name,r.size].filter(Boolean).join(' · ');
-        item.search=tokens([source,item.display,r.category,r.code].join(' '));
+        let variant='';
+        if(key==='tara'&&r.name==="קוטג'"){
+          if(r.url.endsWith('/קוטג-5-אחוז-250-גרם.html'))variant='5% · 250 גרם';
+          if(r.url.endsWith('/קוטג+5+אחוז+אבא.html'))variant='5%';
+        }
+        item.display=[r.name,r.size||variant].filter(Boolean).join(' · ');
+        item.search=tokens([source,item.display,variant?"גבינה":"",r.category,r.code].join(' '));
         rows.push(item);
         if(r.code){const c=r.code.padStart(14,'0');byCode.set(c,byCode.has(c)?null:item)}
       }

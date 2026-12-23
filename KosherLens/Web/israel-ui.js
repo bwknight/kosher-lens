@@ -31,6 +31,7 @@ globalThis.ilLocal=(()=>{
     const n=context.n||'',exact=!!n&&index.code(n)===r;
     if(n&&r.code&&!exact)return;
     const fresh=r.date<=today()&&Date.parse(today())-Date.parse(r.date)<=30*86400000;
+    const tara=r.key==='tara'&&fresh&&r.claim==='בהשגחת הבד״ץ';
     const listed=r.key==='osem'&&fresh&&!!r.claim&&!!r.code;
     const category=({'פרווה':'Pareve','חלבי':'Dairy','בשר':'Meat'})[r.claim?.split('|')[0].trim()];
     const name=r.source+' · '+r.display;
@@ -40,7 +41,7 @@ globalThis.ilLocal=(()=>{
       summary:r.claim||r.kind,until:''});
     if(!n&&!context.fromPhoto)globalThis.scanLog?.selectListing(name,listed);
     else save(name,listed?'Kosher listing · Check package':'Unverified',n,name);
-    const desc=listed?'Kosher listing · '+(category||'Manufacturer'):r.kind+' · Verify package';
+    const desc=tara?'Tara reports Badatz supervision':listed?'Kosher listing · '+(category||'Manufacturer'):r.kind+' · Verify package';
     show('Israeli product check',
       '<div class="status'+(listed?' yes registryVerdict':'')+'"><div>'+esc(desc)+
       (listed?'<small>Manufacturer listing · Check the package seal</small>':'')+'</div></div>'+
@@ -48,11 +49,12 @@ globalThis.ilLocal=(()=>{
       (r.category?'<p dir="auto">'+esc(r.category)+'</p>':'')+
       (r.code?'<small>'+(exact?'Matched by barcode':'Listed barcode')+' · '+esc(r.code)+'</small>':'')+
       (r.claim?'<p dir="rtl" lang="he">'+esc(r.claim)+'</p>':'')+
+      (tara?'<p>Check the exact product and the Badatz seal on your package. No barcode match is available for this listing.</p>':'')+
       (!fresh?'<p>Older reference. Check the current source.</p>':'')+
-      '<p>'+(r.claim?'Compare the package, size, marks and restrictions. The manufacturer’s statement alone cannot verify your package.':'This entry helps identify a product or business. It does not certify your item. Check the current certificate and package.')+'</p>'+
+      (tara?'':'<p>'+(r.claim?'Compare the package, size, marks and restrictions. The manufacturer’s statement alone cannot verify your package.':'This entry helps identify a product or business. It does not certify your item. Check the current certificate and package.')+'</p>')+
       source+'<small>Source snapshot · '+esc(r.date)+'</small>'+
       (globalThis.scanLog?.deliveryStatus(n)||'')+
-      (listed?button('I verified the package and seal','finish(1)','primary'):'')+
+      ((listed||tara)?button('I verified the package and seal','finish(1)','primary'):'')+
       button('Unsure or different product','finish(0)')+button('Back to search','back()'),r.source);
   }
   return {load,pack,suggestions,open,more};

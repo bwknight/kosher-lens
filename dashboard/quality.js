@@ -87,7 +87,7 @@
       if(ticket!==version)return;
       if(offset&&offset>=d.total){offset=0;return load()}
       status.textContent=d.pending+' pending overall · '+d.total+' results · '+d.views+' cache hits · '+d.calls+' AI calls avoided · $'+
-        (d.micros/1e6).toFixed(3)+' estimated token savings (original usage, excluding search fees and discounts)';
+        (d.micros/1e6).toFixed(3)+' estimated savings (tokens and web search)';
       rows.replaceChildren();
       el('cachePrev').disabled=!offset;el('cacheNext').disabled=offset+25>=d.total;
       for(const row of d.rows){
@@ -129,4 +129,33 @@
   el('cacheQuery').onkeydown=e=>{if(e.key==='Enter')el('cacheRefresh').click()};
   el('cachePrev').onclick=()=>{offset=Math.max(0,offset-25);load()};
   el('cacheNext').onclick=()=>{offset+=25;load()};
+})();
+
+(()=>{
+  const panel=el('aiCosts'),summary=el('costSummary'),body=el('costRows');
+  let offset=0,version=0;
+  async function load(){
+    const ticket=++version;
+    try{
+      const d=await api('ai-calls?days='+el('costDays').value+'&offset='+offset);
+      if(ticket!==version)return;
+      const fx=Number(el('costFx').value);
+      const usd=v=>v==null?'—':'$'+(v/1e9).toFixed(6);
+      const ils=v=>v==null||!(fx>0)?'—':'₪'+(fx*v/1e9).toFixed(5);
+      summary.textContent=d.calls+' API attempts · '+d.priced+' priced · '+(d.calls-d.priced)+' without cost data (including older calls) · Total '+usd(d.total)+' / '+ils(d.total)+' · Average '+usd(d.priced?d.total/d.priced:null);
+      el('costPrev').disabled=offset===0;el('costNext').disabled=offset+25>=d.logged;
+      body.replaceChildren();
+      for(const r of d.rows){
+        const tr=make('tr','');
+        for(const text of [date(r.at),r.country,r.mode,r.model,r.status,r.input,r.cached,r.output,r.searches,usd(r.nano),ils(r.nano)])
+          tr.append(make('td',text??'—'));
+        body.append(tr);
+      }
+    }catch(e){summary.textContent=e.message}
+  }
+  panel.ontoggle=()=>{if(panel.open)load()};
+  el('costDays').onchange=el('costReload').onclick=()=>{offset=0;load()};
+  el('costFx').onchange=load;
+  el('costPrev').onclick=()=>{offset=Math.max(0,offset-25);load()};
+  el('costNext').onclick=()=>{offset+=25;load()};
 })();
