@@ -7,8 +7,17 @@ globalThis.ilLocal=(()=>{
     }).then(data=>index=israelIndex.build(data)).catch(()=>{promise=null});
     return promise;
   }
+  function saltNote(){
+    const lang=globalThis.document?.documentElement?.lang;
+    return lang==='he'?'לפי טופ פארם המוצר כשר פרווה. בדקו את חותמת הכשרות על האריזה.':lang==='es'?
+      'Top Pharm indica kosher parve. Comprueba el sello del envase.':
+      'Top Pharm lists this as kosher pareve. Check the seal on the package.';
+  }
   function pack(n){
     const row=index?.code(n);
+    if(row?.key==='salt')return {name:row.category+' · 250 g',hebrew:row.display,
+      identityOnly:true,identityProvider:'Top Pharm',identitySource:row.url,
+      shelfStatus:'Product identified · Check the package'};
     if(row?.key==='tnuvaCottage')return {name:row.display,hebrew:row.display,
       identityOnly:true,identityProvider:'ShopListil',identitySource:row.url,
       shelfStatus:'Product identified · Check the package'};
@@ -52,7 +61,7 @@ globalThis.ilLocal=(()=>{
     const listed=taraListing(r,n)||(r.key==='osem'&&fresh&&!!r.claim&&!!r.code);
     const category=({'פרווה':'Pareve','חלבי':'Dairy','בשר':'Meat'})[r.claim?.split('|')[0].trim()];
     const name=r.source+' · '+r.display;
-    const source=link(new URL(r.url).href,r.key==='tnuvaCottage'?'ShopListil · ID only':esc(r.source));
+    const source=link(new URL(r.url).href,r.key==='salt'?'Top Pharm · Retail listing':r.key==='tnuvaCottage'?'ShopListil · ID only':esc(r.source));
     Object.assign(context,{selected:name,exact,localAuthority:r.source,localSource:source,
       entry:{country:'IL',source:r.url,date:r.date,barcodes:r.code?[r.code]:[]},
       summary:r.claim||r.kind,until:''});
@@ -65,6 +74,7 @@ globalThis.ilLocal=(()=>{
       '<h3 dir="auto">'+esc(r.display)+'</h3>'+
       (r.category?'<p dir="auto">'+esc(r.category)+'</p>':'')+
       (r.code?'<small>'+(exact?'Matched by barcode':'Listed barcode')+' · '+esc(r.code)+'</small>':'')+
+      (r.key==='salt'?'<p>'+esc(saltNote())+'</p>':'')+
       (r.claim?'<p dir="rtl" lang="he">'+esc(r.claim)+'</p>':'')+
       (tara?'<p>Check the exact product and the Badatz seal on your package. No barcode match is available for this listing.</p>':'')+
       (!fresh?'<p>Older reference. Check the current source.</p>':'')+
@@ -74,5 +84,5 @@ globalThis.ilLocal=(()=>{
       ((listed||tara||r.key==='tnuvaCottage')?button('I verified the package and seal','finish(1)','primary'):'')+
       button('Unsure or different product','finish(0)')+button('Back to search','back()'),r.source);
   }
-  return {load,pack,suggestions,open,more};
+  return {load,pack,suggestions,open,more,saltNote};
 })();

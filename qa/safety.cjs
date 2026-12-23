@@ -53,6 +53,21 @@ try{
   assert.equal(scan(empty,'IL'),'');assert.equal(scanner.detectMarks(empty).length,0);
   const sheet=render(512,512,g=>{g.drawImage(fixture(code),0,0);g.drawImage(fixture(other),0,256)});
   assert.equal(scan(sheet,'IL'),'','Multiple products need selection');
+  // Simulate uneven exposure and a horizontal reflection splitting one barcode.
+  const salt='7290000523514';
+  const bottle=render(576,1024,g=>{
+    g.fillStyle='#ddd';g.fillRect(0,0,576,1024);
+    g.drawImage(fixture(salt),161,475,256,200);
+    const p=g.getImageData(161,475,256,200);
+    for(let i=0;i<256*200;i++){
+      const x=i%256,y=Math.floor(i/256);
+      const v=(p.data[4*i]<100?20:122)+Math.floor(68*x/256)+(y>94&&y<107?200:0);
+      p.data.fill(v,i*4,i*4+3);
+    }
+    g.putImageData(p,161,475);
+  });
+  assert.equal(scanner.photoBarcode(bottle).code,salt);
+  assert.equal(scan(bottle,'IL'),salt);
   const bad=fixture('7290016104159');
   assert.equal(scan(bad,'IL'),'','Reject corrupt guard/checksum');
   console.log('Critical decisions and cross-device barcode isolation passed for '+countries.length+' markets');

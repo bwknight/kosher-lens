@@ -505,6 +505,10 @@ async function readPhoto(f, rect) {
       if(!norm(q).includes(norm(name)))q=(q+" "+name).trim();
     }
     if (codes.length === 1) return lookup(codes[0], true, q, text);
+    if(market==='IL'&&!codes.length&&typeof israelIndex!=='undefined'){
+      const hint=israelIndex.photoQuery(text);
+      if(hint)return checkName(hint,'',text,'','',true);
+    }
     return checkName(q, "", text || "No clear text", "", "", true, false, weakLabel(q,passes));
   } catch {
     if(t===run && knownPhoto)return checkName(knownPhoto.q,"","","",knownPhoto.reason,true,true);
@@ -1023,7 +1027,8 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       button("Check official list","openCatalogResult()")+again);
   }
   if(domestic?.identityOnly){
-    return checkName(domestic.hebrew,n,raw,domestic.name,"Check the original package",fromPhoto,false,false,marks,evidence,domestic.identityProvider||"Pricez");
+    const note=domestic.identityProvider==="Top Pharm"?ilLocal.saltNote():"Check the original package";
+    return checkName(domestic.hebrew,n,raw,domestic.name,note,fromPhoto,false,false,marks,evidence,domestic.identityProvider||"Pricez");
   }
   if(domestic?.ilRow){
     context={n,q:domestic.ilRow.name,fromPhoto,marks,evidence};
@@ -1113,7 +1118,8 @@ async function checkName(
   evidence = fromPhoto ? q : "",
   identificationSource = "",
 ) {
-  const retailID=identificationSource==="Pricez"||identificationSource==="ShopListil";
+  const saltHint=market==="IL"&&fromPhoto&&!n&&typeof israelIndex!=="undefined"&&israelIndex.photoQuery(q);
+  const retailID=["Pricez","ShopListil","Top Pharm"].includes(identificationSource);
   if(market==="IL"&&snackSuggestions(q))tryVisual=false;
   context = { q, n, text, label, reason, fromPhoto, familyOnly, marks, evidence, identificationSource };
   let { kind } = area(),
@@ -1121,7 +1127,7 @@ async function checkName(
   if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q, label || "");
   show(
     retailID ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
-    (retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
+    (retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict(saltHint?"Possible product":"Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +
@@ -1139,6 +1145,7 @@ async function checkName(
           esc(reason || "Verify the brand and size before matching.") +
           "</p>"
         : "") +
+      (saltHint?'<h3 dir="auto">'+esc(saltHint)+' · 250 g</h3><p>'+esc(ilLocal.saltNote())+'</p>':"")+
       (typeof standardReview==="function"?standardReview():"") +
       (market==="IL"?israelGuides(n):"") +
       (familyOnly ? '<h3>'+esc(q)+'</h3><p class="note">'+esc(reason)+'</p>' : "") +
@@ -1189,7 +1196,7 @@ async function checkName(
   supplement();
   input.oninput=supplement;
   if (fromPhoto) input.blur();
-  if(fromPhoto && !n && typeof photoSource!=="undefined" && photoSource)comparePhoto();
+  if(fromPhoto && !n && !saltHint && typeof photoSource!=="undefined" && photoSource)comparePhoto();
   if (kind) {
     input.oninput = () => {
       context.q = input.value.trim();
