@@ -5,6 +5,7 @@
   const messages = new Map();
   const rows = `
 Language|שפה|Idioma
+Shopping list|סל קניות|Lista de compras
 Retail listing only. Check the printed kosher seal, fat percentage and size on this package.|הזיהוי לפי קטלוג מסחרי. בדקו את חותמת הכשרות, אחוז השומן והמשקל שעל האריזה.|Referencia comercial. Comprueba el sello kosher, el porcentaje de grasa y el peso del envase.
 Tara reports Badatz supervision|לפי טרה, המוצר כשר בהשגחת הבד״ץ|Tara indica supervisión de Badatz
 Check the exact product and the Badatz seal on your package. No barcode match is available for this listing.|בדקו שהמוצר זהה ושסמל הבד״ץ מופיע על האריזה. ברשומה הזו אין ברקוד להשוואה.|Verifica el producto exacto y el sello Badatz en el envase. Esta ficha no incluye un código de barras.

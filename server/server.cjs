@@ -55,13 +55,17 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
-    if(name==='/api/ai'||name==='/api/scans'||name==='/api/product-status'||name==='/api/qa-photo'){
+    if(name==='/api/basket'||name==='/api/ai'||name==='/api/scans'||name==='/api/product-status'||name==='/api/qa-photo'){
       res.setHeader('Cache-Control','no-store');
       if(['http://127.0.0.1:43871','https://appassets.androidplatform.net'].includes(req.headers.origin)){
         res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
         res.setHeader('Access-Control-Allow-Methods','POST');
         res.setHeader('Access-Control-Allow-Headers','content-type,x-qa-consent,x-ai-consent');
         if(req.method==='OPTIONS')return finish(204,'text/plain','');
+      }
+      if(name==='/api/basket'){
+        if(req.method!=='POST'||req.headers['x-ai-consent']!=='yes'||req.headers['content-type']!=='application/json')return json(400,{error:'Consent required'});
+        return json(200,await require('./basket.cjs').find(await body(req),catalog.active,israel.data,ai));
       }
       if(name==='/api/ai'){
         if(req.method==='GET')return json(200,{enabled:ai.enabled});

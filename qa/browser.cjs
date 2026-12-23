@@ -24,6 +24,23 @@ const run=async(type,profile)=>{
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     }
     await page.selectOption('#country','IL');
+    let searches=0;
+    await page.route('**/api/basket',route=>{
+      searches++;
+      const {country,term}=route.request().postDataJSON();
+      assert.equal(country,'IL');
+      const pages=[{store:'Store A',url:'https://example.org/a'}];
+      if(term==='milk')pages.push({store:'Store B',url:'https://example.org/b'});
+      return route.fulfill({json:{variants:[{name:term+' 250g',kind:'web',source:'https://example.org',note:'Check label',pages}]}});
+    });
+    await page.locator('#basketOpen').click();
+    await page.fill('#basketInput','milk\ncheese\nmilk');
+    await page.locator('#basketPanel .primary').click();
+    await page.getByRole('button',{name:'Store A · 2/2'}).waitFor();
+    assert.equal(searches,2);
+    await page.getByRole('button',{name:'Store B · 1/2'}).click();
+    assert.equal(await page.locator('.basketItems article').count(),1);
+    await page.locator('.close').click();
     await page.fill('#productName','במבה');
     await page.selectOption('#language','he');
     assert.equal(await page.inputValue('#country'),'IL');assert.equal(await page.inputValue('#productName'),'במבה');

@@ -102,14 +102,24 @@ async function run(req,params,send=fetch){
   check(size||barcode&&mode==='product');
   if(barcode&&require('./scans.cjs').productStatus({country,barcode}).decision)return {reviewed:true};
   const execute=async()=>{
+    const body=request(country,barcode,mode,size?jpeg(Buffer.concat(chunks)):null);
+    const {r,cost}=await invoke(country,mode==='ingredients'?mode:size?'photo':'barcode',body,send);
+    return {result:interpret(r,country,mode,barcode),cost};
+  };
+  if(mode==='product'&&barcode&&!size)
+    return require('./scans.cjs').aiCache.resolve(country,barcode,execute);
+  return (await execute()).result;
+}
+async function invoke(country,type,body,send){
+    check(enabled,503);
     check(running<3,429);running++;
     try{
-      const body=request(country,barcode,mode,size?jpeg(Buffer.concat(chunks)):null);
+
       const day=reserve();
-      const id=ledger.begin(day,mode==='ingredients'?mode:size?'photo':'barcode',country,model);
+      const id=ledger.begin(day,type,country,model);
       let r;
       try{
-        const res=await send('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(35000),
+        const res=await send('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(type==='basket'?55000:35000),
           headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
         check(res.ok,502);r=await res.json();
       }catch{ledger.finish(id,null);check(false,502)}
@@ -118,11 +128,10 @@ async function run(req,params,send=fetch){
         .run(r.usage?.input_tokens||0,r.usage?.output_tokens||0,r.output?.filter(x=>x.type==='web_search_call').length||0,day);
       // Store estimated savings in millionths of USD.
       const cost=Math.round((nano??0)/1000);
-      return {result:interpret(r,country,mode,barcode),cost};
+      return {r,cost};
     }finally{running--}
   };
-  if(mode==='product'&&barcode&&!size)
-    return require('./scans.cjs').aiCache.resolve(country,barcode,execute);
-  return (await execute()).result;
+async function shopping(country,body){
+  return (await invoke(country,'basket',{...body,model},fetch)).r;
 }
-module.exports={calls(params){stats();return ledger.list(params)},run,stats,enabled,ingredient,interpret,request};
+module.exports={shopping,domains,calls(params){stats();return ledger.list(params)},run,stats,enabled,ingredient,interpret,request};

@@ -104,3 +104,9 @@ Admin → AI product cache shows pending records, source links, time, expiry, hi
 ### API calls and costs
 
 Admin → API calls & costs reports daily UTC attempt counts including previous aggregate usage. New rows are retained for 90 days with country, request type, timestamp, model, status, token counts and web searches. Missing usage is unpriced. Estimated standard GPT-6.3 Astra short request rates are $8 per million input tokens, $0.40 per million cached input, $40 per million output and $0.01 per web search. Local cache reads do not create paid request rows. The editable ILS conversion is indicative. Reconcile actual charges with provider billing.
+
+### Shopping list (v43)
+
+Choose a country and open Shopping list. Submit up to 15 unique product names. Each uncached line can consume one AI request with up to four web searches. These share the daily quota and use the basket category in API calls & costs. Closing the dialog stops additional queued requests. Shopping queries and successful results may be held in server memory for an hour. No photo, address or account is needed.
+
+Only retailer links from retrieved web sources on the selected country's allowed domains are considered. Ranking counts each line once per chain. A country-level catalog result is a lead, not a guarantee of certification, price, branch stock or delivery. Check package requirements. Empty results are inconclusive. See server/basket.cjs for coverage and run node qa/basket.cjs for offline contract tests.

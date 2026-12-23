@@ -13,6 +13,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   const list=async()=> (await fetch(endpoint,{headers:{authorization}})).json();
   const act=(route,body)=>fetch(endpoint+'/'+route,{method:'POST',headers:{authorization,'x-kosherlens-action':'review','content-type':'application/json'},body:JSON.stringify(body)});
   const upload=(body,consent)=>fetch(base+'/api/qa-photo?country=IL',{method:'POST',headers:{'content-type':'application/octet-stream','x-qa-consent':consent},body});
+  assert.equal((await fetch(base+'/api/basket',{method:'POST'})).status,400);
   const code='7290016104158';
   assert.equal((await fetch(base+'/admin/api/ai-calls')).status,401);
   assert.equal((await fetch(base+'/admin/api/ai-cache')).status,401);
