@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {valid,validate,hosts,product,businesses}=require('./israel.cjs');
 const data=require('./dist/israel-local.json'),api=require('./dist/israel.js');
 const index=api.build(data);
-assert.equal(index.rows.length,Object.values(data).reduce((n,d)=>n+d.rows.length,0));
+assert.equal(index.rows.filter(r=>r.key!=='tnuvaCottage').length,Object.values(data).reduce((n,d)=>n+d.rows.length,0));
 for(const key in hosts)validate(key,data[key],data[key]);
 for(const r of index.rows){
   if(r.code){assert(valid(r.code));assert.equal(index.code(r.code).url,r.url);assert.equal(index.code(r.code.padStart(14,'0')).name,r.name)}
@@ -20,6 +20,12 @@ assert.throws(()=>businesses('<h1>blocked</h1>','test'));
 const item=product('osem',first.url,'<h1>מוצר לדוגמה</h1> "gtin13": "7290000066142"');
 assert(!item.code&&!item.claim);
 console.log('Israel directory, manufacturer labels, barcode integrity, source boundaries and refresh safeguards passed');
+for(const q of ["קוטג׳ תנובה","תנובה קוטג'","Tnuva cottage cheese 250g"]){
+  const items=index.search(q);
+  assert.equal(items.length,5);
+  assert(items.every(r=>r.kind==='Identity only'&&!r.claim&&index.code(r.code)===r));
+}
+assert.equal(index.search('קוטג תנובה 5% בד״ץ')[0].code,'7290000041445');
 const tara=index.search("Tara cottage cheese 5% 250g").find(r=>r.key==='tara');
 assert(tara?.claim==='בהשגחת הבד״ץ'&&!tara.code);
 const vm=require('node:vm');
@@ -28,6 +34,9 @@ const ui={save:()=>{},israelIndex:api,market:'IL',context:{},fetch:async()=>({ok
 vm.runInNewContext(require('node:fs').readFileSync(require.resolve('./dist/israel-ui.js'),'utf8'),ui);
 (async()=>{
   await ui.ilLocal.load();
+  assert.equal(ui.ilLocal.pack('7290004127329').identityProvider,'ShopListil');
+  ui.ilLocal.open(index.code('7290004127329').id);
+  assert(!ui.result.includes('registryVerdict'));
   ui.document={documentElement:{lang:'he'}};
   for(const q of ["קוטג׳ טרה","קוטג' טרה","טרה קוטג","Tara cottage cheese 5% 250g"])
     assert.match(ui.ilLocal.suggestions(q,''),/✓ כשר לפי טרה/);

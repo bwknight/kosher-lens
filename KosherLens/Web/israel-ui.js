@@ -9,6 +9,9 @@ globalThis.ilLocal=(()=>{
   }
   function pack(n){
     const row=index?.code(n);
+    if(row?.key==='tnuvaCottage')return {name:row.display,hebrew:row.display,
+      identityOnly:true,identityProvider:'ShopListil',identitySource:row.url,
+      shelfStatus:'Product identified · Check the package'};
     return row?{ilRow:row,name:row.display,shelfStatus:'Product identified · Check package supervision'}:null;
   }
   function freshClaim(r){
@@ -49,7 +52,7 @@ globalThis.ilLocal=(()=>{
     const listed=taraListing(r,n)||(r.key==='osem'&&fresh&&!!r.claim&&!!r.code);
     const category=({'פרווה':'Pareve','חלבי':'Dairy','בשר':'Meat'})[r.claim?.split('|')[0].trim()];
     const name=r.source+' · '+r.display;
-    const source=link(new URL(r.url).href,esc(r.source));
+    const source=link(new URL(r.url).href,r.key==='tnuvaCottage'?'ShopListil · ID only':esc(r.source));
     Object.assign(context,{selected:name,exact,localAuthority:r.source,localSource:source,
       entry:{country:'IL',source:r.url,date:r.date,barcodes:r.code?[r.code]:[]},
       summary:r.claim||r.kind,until:''});
@@ -65,10 +68,10 @@ globalThis.ilLocal=(()=>{
       (r.claim?'<p dir="rtl" lang="he">'+esc(r.claim)+'</p>':'')+
       (tara?'<p>Check the exact product and the Badatz seal on your package. No barcode match is available for this listing.</p>':'')+
       (!fresh?'<p>Older reference. Check the current source.</p>':'')+
-      (tara?'':'<p>'+(r.claim?'Compare the package, size, marks and restrictions. The manufacturer’s statement alone cannot verify your package.':'This entry helps identify a product or business. It does not certify your item. Check the current certificate and package.')+'</p>')+
+      (r.key==='tnuvaCottage'?'<p>Retail listing only. Check the printed kosher seal, fat percentage and size on this package.</p>':tara?'':'<p>'+(r.claim?'Compare the package, size, marks and restrictions. The manufacturer’s statement alone cannot verify your package.':'This entry helps identify a product or business. It does not certify your item. Check the current certificate and package.')+'</p>')+
       source+'<small>Source snapshot · '+esc(r.date)+'</small>'+
       (globalThis.scanLog?.deliveryStatus(n)||'')+
-      ((listed||tara)?button('I verified the package and seal','finish(1)','primary'):'')+
+      ((listed||tara||r.key==='tnuvaCottage')?button('I verified the package and seal','finish(1)','primary'):'')+
       button('Unsure or different product','finish(0)')+button('Back to search','back()'),r.source);
   }
   return {load,pack,suggestions,open,more};

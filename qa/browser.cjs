@@ -35,6 +35,11 @@ const run=async(type,profile)=>{
     await page.locator('.registryVerdict.yes').filter({hasText:'כשר לפי טרה'}).waitFor();
     assert.equal(await page.locator('.verdict.yes').count(),0);
     await page.locator('.close').click();
+    await page.fill('#productName','קוטג׳ תנובה');
+    await page.locator('#productSearch button').click();
+    await page.locator('.ilHits .item').filter({hasText:'תנובה'}).nth(4).waitFor();
+    assert.equal(await page.locator('.ilHits .taraListing').count(),0);
+    await page.locator('.close').click();
     await page.selectOption('#language','en');
     await page.locator('.manual').click();await page.fill('#code','123');await page.locator('#form button').click();
     await page.getByText(/Invalid barcode/).waitFor();await page.locator('.close').click();

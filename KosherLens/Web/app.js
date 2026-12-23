@@ -1023,7 +1023,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       button("Check official list","openCatalogResult()")+again);
   }
   if(domestic?.identityOnly){
-    return checkName(domestic.hebrew,n,raw,domestic.name,"Check the original package",fromPhoto,false,false,marks,evidence,"Pricez");
+    return checkName(domestic.hebrew,n,raw,domestic.name,"Check the original package",fromPhoto,false,false,marks,evidence,domestic.identityProvider||"Pricez");
   }
   if(domestic?.ilRow){
     context={n,q:domestic.ilRow.name,fromPhoto,marks,evidence};
@@ -1113,21 +1113,22 @@ async function checkName(
   evidence = fromPhoto ? q : "",
   identificationSource = "",
 ) {
+  const retailID=identificationSource==="Pricez"||identificationSource==="ShopListil";
   if(market==="IL"&&snackSuggestions(q))tryVisual=false;
   context = { q, n, text, label, reason, fromPhoto, familyOnly, marks, evidence, identificationSource };
   let { kind } = area(),
     intro = n || text;
   if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q, label || "");
   show(
-    identificationSource==="Pricez" ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
-    (identificationSource==="Pricez" ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
+    retailID ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
+    (retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +
           esc(label || "Barcode") +
           "</div><small>" +
           esc(n) +
-          (identificationSource==="Pricez" ? " · "+link(domesticPackage(n).identitySource,"Pricez · ID only") : identificationSource==="OFF"
+          (retailID ? " · "+link(domesticPackage(n).identitySource,identificationSource+" · ID only") : identificationSource==="OFF"
             ? " · " +
               link(
                 "https://world.openfoodfacts.org/product/" + n,
