@@ -506,7 +506,7 @@ async function readPhoto(f, rect) {
     }
     if (codes.length === 1) return lookup(codes[0], true, q, text);
     if(market==='IL'&&!codes.length&&typeof israelIndex!=='undefined'){
-      const hint=israelIndex.photoQuery(text);
+      const hint=israelIndex.photoQuery(text,native);
       if(hint)return checkName(hint,'',text,'','',true);
     }
     return checkName(q, "", text || "No clear text", "", "", true, false, weakLabel(q,passes));
@@ -1126,8 +1126,8 @@ async function checkName(
     intro = n || text;
   if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q, label || "");
   show(
-    retailID ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
-    (retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict(saltHint?"Possible product":"Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
+    saltHint ? "Possible product" : retailID ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
+    (saltHint ? verdict(saltHint+(document.documentElement?.lang==="he"?" · 50% · 250 גרם":" · 50% · 250 g"),ilLocal.saltNote()) : retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +
@@ -1145,7 +1145,6 @@ async function checkName(
           esc(reason || "Verify the brand and size before matching.") +
           "</p>"
         : "") +
-      (saltHint?'<h3 dir="auto">'+esc(saltHint)+' · 250 g</h3><p>'+esc(ilLocal.saltNote())+'</p>':"")+
       (typeof standardReview==="function"?standardReview():"") +
       (market==="IL"?israelGuides(n):"") +
       (familyOnly ? '<h3>'+esc(q)+'</h3><p class="note">'+esc(reason)+'</p>' : "") +
@@ -1156,7 +1155,7 @@ async function checkName(
           button("Crop &amp; retry", "crop()") +
           button("New photo", "photo()") +
           "</div>" +
-          (typeof photoSource!=="undefined" && photoSource && !n ?
+          (!saltHint && typeof photoSource!=="undefined" && photoSource && !n ?
             '<div id="visual" aria-live="polite">'+button("Compare packaging", "comparePhoto()")+'</div>' : "")
         : "") +
       (text
@@ -1178,6 +1177,7 @@ async function checkName(
       '<div id="sourceHits" aria-live="polite"></div>' +
       '<div id="matches" aria-live="polite">Loading records…</div>' +
       (intro || fromPhoto ? button("Scan next product", "scan()", "primary") : ""),
+    saltHint||identificationSource==="Top Pharm" ? "Top Pharm" : null,
   );
   let t = run,
     input = $("#term"),
@@ -1266,6 +1266,7 @@ async function checkName(
         return;
       }
       const local=market==="IL"?(globalThis.ilLocal?.suggestions(context.q,n)||""):"";
+      if(saltHint&&context.q===q&&local){out.innerHTML=local;return}
       const snacks=snackSuggestions(context.q);
       if(snacks){
         const specific=/ביסלי|מיקס|מאנצ|יום הולדת|biss?li|mix|birthday/i.test(context.q);

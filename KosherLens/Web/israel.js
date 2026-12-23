@@ -31,13 +31,37 @@ const israelIndex=(()=>{
   }]};
   // OCR can lose the brand on the curved black band. Multiple label cues
   // can suggest a pack, but never supply a scanned GTIN or certification.
-  function photoQuery(text){
+  // Use color order only to corroborate fragmented OCR. Never infer a
+  // barcode, weight, or certification from a color signature.
+  function saltBands(canvas){
+    if(!canvas?.width||!canvas.height)return false;
+    const ctx=canvas.getContext('2d');
+    const width=Math.max(1,Math.floor(canvas.width*.30));
+    const left=Math.floor((canvas.width-width)/2);
+    let stage=0,count=0;
+    for(let y=0;y<64;y++){
+      const row=ctx.getImageData(left,Math.floor(canvas.height*y/64),width,1).data;
+      let hits=0;
+      for(let j=0;j<row.length;j+=4){
+        const r=row[j],g=row[j+1],b=row[j+2];
+        if(stage===1?b>r+40&&b>g+17&&g>r+12:g>r+18&&g>b+12)hits++;
+      }
+      count=hits>width*.42?count+1:0;
+      if(count>=2){if(++stage===3)return true;count=0}
+    }
+    return false;
+  }
+  function photoQuery(text,canvas){
     const t=String(text).normalize('NFKC').replace(/[\u0591-\u05bd\u200e\u200f]/g,'').replace(/\s+/g,' ');
     for(const [,size] of t.matchAll(/\b(\d{2,4})\s*(?:g\b|גרם)/gi))if(size!=='250')return '';
     for(const [,percent] of t.matchAll(/\b(\d{1,3})\s*%/g))if(percent!=='50')return '';
+    if(/salsana|סלסנה|סלסאנה/i.test(t))return '';
     const brand=/מלח הארץ|salt of the earth/i.test(t);
     const reduced=/מופחת[ת]? נ[תפ]רן|פחות נתרן|reduced[ -]sodium|low sodium|less sodium/i.test(t);
     const mix=/תערובת מלחים|salt (blend|mixture)/i.test(t);
+    const partial=/תערובת|מלחים/.test(t)&&/50\s*%/.test(t)&&
+      /זורם.{0,6}בקלות|[מחו]לח הא|מופחת נ[תפ]רן/.test(t);
+    if(reduced&&partial&&saltBands(canvas))return 'מלח הארץ מופחת נתרן';
     if(reduced&&(brand||mix&&/50\s*%|זורם בקלות/.test(t)))return 'מלח הארץ מופחת נתרן';
     return '';
   }
