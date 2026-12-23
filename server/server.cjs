@@ -64,8 +64,10 @@ http.createServer(async(req,res)=>{
         if(req.method==='OPTIONS')return finish(204,'text/plain','');
       }
       if(name==='/api/basket'){
-        if(req.method!=='POST'||req.headers['x-ai-consent']!=='yes'||req.headers['content-type']!=='application/json')return json(400,{error:'Consent required'});
-        return json(200,await require('./basket.cjs').find(await body(req),catalog.active,israel.data,ai));
+        if(req.method!=='POST'||req.headers['content-type']!=='application/json')return json(400,{error:'JSON POST required'});
+        const item=await body(req);
+        if(item?.mode&&item.mode!=='catalog'&&req.headers['x-ai-consent']!=='yes')return json(400,{error:'Consent required'});
+        return json(200,await require('./basket.cjs').find(item,catalog.active,israel.data,ai));
       }
       if(name==='/api/ai'){
         if(req.method==='GET')return json(200,{enabled:ai.enabled});

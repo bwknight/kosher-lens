@@ -24,10 +24,16 @@ const run=async(type,profile)=>{
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     }
     await page.selectOption('#country','IL');
-    let searches=0;
+    let searches=0,free=0;
     await page.route('**/api/basket',route=>{
+      const {country,term,mode}=route.request().postDataJSON();
+      if(mode==='catalog'){
+        free++;assert(!route.request().headers()['x-ai-consent']);
+        return route.fulfill({json:{catalog:true,variants:term==='milk'?[{name:'Milk',kind:'list',source:'https://example.org',pages:[]}]:[]}});
+      }
+      assert.equal(route.request().headers()['x-ai-consent'],'yes');
+      assert.equal(mode,term==='milk'?'stores':'missing');
       searches++;
-      const {country,term}=route.request().postDataJSON();
       assert.equal(country,'IL');
       const pages=[{store:'Store A',url:'https://example.org/a'}];
       if(term==='milk')pages.push({store:'Store B',url:'https://example.org/b'});
@@ -36,6 +42,12 @@ const run=async(type,profile)=>{
     await page.locator('#basketOpen').click();
     await page.fill('#basketInput','milk\ncheese\nmilk');
     await page.locator('#basketPanel .primary').click();
+    const missing=page.getByRole('button',{name:'AI for unresolved items (1)',exact:true});
+    await missing.waitFor();assert.equal(free,2);assert.equal(searches,0);
+    await missing.click();
+    await page.getByRole('button',{name:'Store A · 1/2'}).waitFor();
+    assert.equal(searches,1);
+    await page.getByRole('button',{name:'Find stores with AI (1)',exact:true}).click();
     await page.getByRole('button',{name:'Store A · 2/2'}).waitFor();
     assert.equal(searches,2);
     await page.getByRole('button',{name:'Store B · 1/2'}).click();

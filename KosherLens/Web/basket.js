@@ -33,16 +33,30 @@ const shoppingBasket=(()=>{
     const field=el(root,'textarea','');field.dir='auto';field.rows=4;field.maxLength=1800;field.id='basketInput';prompt.htmlFor=field.id;
     field.placeholder=t('Cottage cheese 5%\nDark chocolate\nPenne','קוטג׳ 5%\nשוקולד מריר\nפסטה פנה','Queso cottage 5%\nChocolate negro\nPasta penne');
     field.value=drafts.get(country)||'';
-    field.oninput=()=>drafts.set(country,field.value);
-    el(root,'small',t('Search sends product names and country to OpenAI and web search. Do not include personal details.',
-      'החיפוש ישלח שמות מוצרים ומדינה ל־OpenAI ולחיפוש באינטרנט. אין לכלול פרטים אישיים.',
-      'La búsqueda envía productos y país a OpenAI y a la búsqueda web. No incluyas datos personales.'));
-    const go=el(root,'button',t('Find kosher options & stores','חיפוש מוצרים כשרים ורשתות','Buscar opciones kosher y tiendas'),'primary');
+    field.oninput=()=>{
+      drafts.set(country,field.value);rows=[];focus='';progress.textContent='';render();
+    };
+    el(root,'small',t('Catalog and saved results first. Only AI buttons send product names and country to OpenAI and web search.',
+      'תחילה נבדקים הקטלוג והתוצאות השמורות. רק כפתורי AI שולחים שמות מוצרים ומדינה ל־OpenAI ולחיפוש באינטרנט.',
+      'Primero se consulta el catálogo y los resultados guardados. Solo los botones de IA envían productos y país a OpenAI y a la búsqueda web.'));
+    const go=el(root,'button',t('Check catalog','חיפוש בקטלוג','Consultar catálogo'),'primary');
+    const options=el(root,'div','','basketChips');
     const progress=el(root,'p','');progress.role='status';
     const best=el(root,'div','','basketBest'),items=el(root,'div','','basketItems');
-    let rows=[],focus='';
+    let rows=[],focus='',busy=false;
+    const resolved=row=>row.variants?.some(v=>['maker','list','web'].includes(v.kind));
+    const storesNeeded=row=>!row.variants?.some(v=>v.pages.length);
+    function option(parent,label,targets,mode){
+      if(busy||!targets.length)return;
+      const b=el(parent,'button',label+' ('+targets.length+')','white');
+      b.onclick=()=>checkRows(targets,mode);
+    }
     function render(){
-      best.replaceChildren();items.replaceChildren();
+      best.replaceChildren();items.replaceChildren();options.replaceChildren();
+      const missing=rows.filter(r=>!resolved(r)&&!r.checked);
+      const stores=rows.filter(r=>resolved(r)&&storesNeeded(r)&&!r.checked);
+      option(options,t('AI for unresolved items','בדיקת AI למוצרים ללא הכרעה','IA para productos sin resolver'),missing,'missing');
+      option(options,t('Find stores with AI','חיפוש רשתות עם AI','Buscar tiendas con IA'),stores,'stores');
       const ranks=rank(rows);
       if(ranks.length){
         el(best,'strong',t('Most items found','הרשתות שמכסות הכי הרבה מהסל','Mayor cobertura'));
@@ -62,6 +76,7 @@ const shoppingBasket=(()=>{
         const card=el(items,'article','');
         el(card,'h3',row.term).dir='auto';
         if(!row.variants){el(card,'small',t('Searching…','מחפש…','Buscando…'));continue}
+        if(row.cached)el(card,'small',t('Saved search','חיפוש שמור','Búsqueda guardada'));
         if(row.error)el(card,'small',row.error==='limit'?t('Search limit reached','הגעת למגבלת החיפוש','Límite alcanzado'):t('Store search unavailable','חיפוש ברשתות אינו זמין','Tiendas no disponibles'));
         if(!variants.length){
           el(card,'p',t('No supported option found. Kosher status unknown.','לא נמצאה גרסה עם מקור מתאים. הכשרות לא ידועה.','Sin opción documentada. Estado desconocido.'));
@@ -71,14 +86,19 @@ const shoppingBasket=(()=>{
         for(const v of variants){
           const line=el(card,'div','','basketVariant');
           el(line,'strong',v.name).dir='auto';
-          const label=v.kind==='maker'?t('Manufacturer supervision statement','הצהרת כשרות של היצרן','Declaración del fabricante'):
+          const label=v.kind==='identity'?t('Product identified · Kosher status unknown','המוצר זוהה · הכשרות לא אומתה','Identidad del producto · Kosher sin verificar'):
+            v.kind==='conditional'?t('Check listing restrictions','בדקו את תנאי הרישום','Verifica las condiciones'):
+            v.kind==='maker'?t('Manufacturer supervision statement','הצהרת כשרות של היצרן','Declaración del fabricante'):
             v.kind==='list'?t('Kosher list entry','רישום ברשימת כשרות','Ficha en lista kosher'):
               t('Possible kosher option · verify source','אפשרות כשרה לבדיקה · יש לאמת במקור','Posible opción kosher · verificar fuente');
           anchor(line,v.source,label+' ↗');
           if(v.note)el(line,'small',v.note).dir='auto';
-          if(!v.pages.length)el(line,'small',t('No store listing found','לא נמצא דף מוצר ברשת','Sin tienda localizada'));
+          if(!v.pages.length&&row.checked)el(line,'small',t('No store listing found','לא נמצא דף מוצר ברשת','Sin tienda localizada'));
           const pages=el(line,'div','','basketChips');
           for(const p of v.pages)if(!focus||p.store===focus)anchor(pages,p.url,p.store+' ↗');
+        }
+        if(!row.checked&&storesNeeded(row)&&rows.length>1){
+          option(card,resolved(row)?t('AI store search','חיפוש חנויות עם AI','Tiendas con IA'):t('Check with AI','בדיקה עם AI','Consultar con IA'),[row],resolved(row)?'stores':'missing');
         }
       }
     }
@@ -87,28 +107,33 @@ const shoppingBasket=(()=>{
       if(!terms.length||terms.length>15||terms.some(s=>s.length<2||s.length>100)){
         progress.textContent=t('Enter 1–15 items, 2–100 characters each.','הזינו 1–15 מוצרים, 2–100 תווים למוצר.','Escribe de 1 a 15 productos de 2 a 100 caracteres.');return;
       }
-      focus='';rows=terms.map(term=>({term}));go.disabled=field.disabled=true;
+      rows=terms.map(term=>({term}));
+      await checkRows(rows,'catalog');
+    };
+    async function checkRows(targets,mode){
+      if(busy||!current())return;
+      focus='';busy=go.disabled=field.disabled=true;
       let next=0,done=0;
-      const update=()=>{progress.textContent=t('Checked','נבדקו','Revisados')+' '+done+'/'+rows.length+' · '+t('Check exact size, seal and conditions before purchase.','לפני הקנייה בדקו משקל, סימון ותנאי כשרות על האריזה.','Verifica tamaño, sello y condiciones antes de comprar.');render()};
+      const update=()=>{progress.textContent=t('Checked','נבדקו','Revisados')+' '+done+'/'+targets.length+' · '+t('Check exact size, seal and conditions before purchase.','לפני הקנייה בדקו משקל, סימון ותנאי כשרות על האריזה.','Verifica tamaño, sello y condiciones antes de comprar.');render()};
       update();
       async function worker(){
-        while(current()&&next<rows.length){
-          const row=rows[next++],abort=new AbortController(),timer=setTimeout(()=>abort.abort(),62000);
+        while(current()&&next<targets.length){
+          const row=targets[next++],abort=new AbortController(),timer=setTimeout(()=>abort.abort(),62000);
           try{
             if(!server)throw Error();
             const response=await fetch(server+'/api/basket',{method:'POST',signal:abort.signal,credentials:'omit',redirect:'error',
-              headers:{'Content-Type':'application/json','X-AI-Consent':'yes'},body:JSON.stringify({country,term:row.term,lang})});
+              headers:{'Content-Type':'application/json',...(mode==='catalog'?{}:{'X-AI-Consent':'yes'})},body:JSON.stringify({country,term:row.term,lang,mode})});
             if(!response.ok)throw Error();
             const result=await response.json();
             if(!Array.isArray(result.variants))throw Error();
-            Object.assign(row,result);
-          }catch{row.error='offline';row.variants=[]}
+            Object.assign(row,{error:null},result);
+          }catch{row.error='offline';row.variants??=[]}
           finally{clearTimeout(timer)}
           if(current()){done++;update()}
         }
       }
       await Promise.all([worker(),worker()]);
-      if(current())go.disabled=field.disabled=false;
+      if(current()){busy=go.disabled=field.disabled=false;render()}
     };
   }
   return {open,parse,rank};

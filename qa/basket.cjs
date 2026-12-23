@@ -25,11 +25,21 @@ for(const c of Object.keys(countries)){
   let calls=0;
   const mockAI={domains:ai.domains,shopping:async country=>{calls++;return mock(country)}};
   const params={term:'milk',country:'GB',lang:'en'};
-  const get=()=>basket.find(params,release,{},mockAI);
+  const catalog=await basket.find(params,release,{},mockAI);
+  assert.equal(catalog.catalog,true);assert.equal(calls,0);
+  const get=()=>basket.find({...params,mode:'missing'},release,{},mockAI);
   await Promise.all([get(),get()]);assert((await get()).cached);assert.equal(calls,1);
   await assert.rejects(basket.find({...params,country:'ZZ'},release,{},mockAI));
   const data=require('../server/dist/israel-local.json');
-  const fallback=await basket.find({...params,country:'IL',term:'קוטג תנובה'},release,data,{domains:ai.domains,shopping:async()=>{throw Error()}});
-  assert.deepEqual(fallback.variants,[]);assert.equal(fallback.error,'offline');
+  const fresh={...data,tara:{...data.tara,date:new Date().toISOString().slice(0,10)}};
+  for(const mode of ['catalog','missing']){
+    const tara=await basket.find({country:'IL',lang:'he',term:'קוטג׳ טרה',mode},release,fresh,mockAI);
+    assert.equal(tara.variants[0].kind,'maker');assert.equal(calls,1);
+  }
+  const tnuva=await basket.find({country:'IL',lang:'he',term:'קוטג תנובה'},release,data,mockAI);
+  assert.equal(tnuva.variants.length,5);assert(tnuva.variants.every(x=>x.kind==='identity'));assert.equal(calls,1);
+  const saved=await basket.find(params,release,{},mockAI);assert(saved.cached);assert.equal(calls,1);
+  const fallback=await basket.find({...params,country:'IL',term:'קוטג תנובה',mode:'missing'},release,data,{domains:ai.domains,shopping:async()=>{throw Error()}});
+  assert.equal(fallback.variants.length,5);assert.equal(fallback.error,'offline');
   console.log('Basket: all countries, duplicate handling, links, rankings, cache and offline checks passed');
 })();

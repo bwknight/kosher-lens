@@ -29,9 +29,9 @@ function domain(url,allowed){
   const host=new URL(url).hostname;
   return allowed.find(d=>host===d||host.endsWith('.'+d));
 }
-function candidates(country,term,release,data){
+function candidates(country,term,release,data,includeHints=false){
   const hits=require('./products.cjs').search(release,new URLSearchParams({country,q:term}),data).rows;
-  const list=[];
+  const list=[],hints=[];
   for(const {name,details:d} of hits){
     const age=Date.now()-Date.parse(d.Date);
     const label=country==='IL'&&age>=0&&age<=31*86400000&&d.Label&&
@@ -39,12 +39,35 @@ function candidates(country,term,release,data){
        domain(cleanUrl(d.URL),['shop.osem-nestle.co.il'])&&d.Barcode);
     const italy=country==='IT'&&['P','L','P Pesce'].includes(d.Classification)&&!d.Conditions&&!d.Guidance&&d['Symbol required']!=='Yes';
     const co=country==='CO'&&['Parve','Lácteo','Cárnico'].includes(d.Classification)&&!d.Conditions;
-    if(!label&&!italy&&!co)continue;
+    if(!label&&!italy&&!co){
+      if(!includeHints)continue;
+      const identity=country==='IL'&&d.Coverage==='Identity only'&&d.Barcode;
+      const ar=country==='AR'&&/^\d+$/.test(d.Reference);
+      const date=d.Expires?.match?.(/^(\d\d)\/(\d\d)\/(\d{4})$/);
+      const imported=country==='IL'&&date&&date[3]+'-'+date[2]+'-'+date[1]>=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'});
+      const conditional=country==='IT'&&['P','L','P Pesce'].includes(d.Classification)||
+        country==='CO'&&['Parve','Lácteo','Cárnico'].includes(d.Classification);
+      if(identity||ar||imported||conditional){
+        const source=identity?d.URL:ar?'https://kosher.org.ar/producto/'+d.Reference:countries[country][2];
+        const note=[d.Classification,d.Conditions,d.Guidance,d['Symbol required']==='Yes'?'Symbol required':'',
+          d.Manufacturer,d.Origin,d.Lot,d.Expires,d['Additional date'],d['Date restrictions'],d['Label and conditions']].filter(Boolean).join(' · ');
+        hints.push({name,source,kind:identity?'identity':'conditional',note,code:d.Barcode||d.Barcodes||''});
+      }
+      continue;
+    }
     list.push({name,source:label?d.URL:countries[country][2],note:d.Label||d.Classification,
       code:d.Barcode||d.Barcodes||'',kind:label?'maker':'list'});
     if(list.length===6)break;
   }
-  return list;
+  if(includeHints&&!list.length&&!hints.length){
+    const words=term.normalize('NFKC').toLowerCase().trim().split(/\s+/);
+    for(const [gtin,[name,barcode]] of Object.entries(release.data.identities?.[country]||{})){
+      if(!words.every(w=>name.normalize('NFKC').toLowerCase().includes(w)||w===barcode||w===gtin))continue;
+      hints.push({name,code:barcode,kind:'identity',note:'',source:'https://world.openfoodfacts.org/product/'+encodeURIComponent(barcode)});
+      if(hints.length===3)break;
+    }
+  }
+  return list.concat(hints).slice(0,6);
 }
 function request(country,term,lang,local,agencies){
   const properties={name:{type:'string'},localIndex:{type:'integer'},agencyUrl:{type:'string'},conditions:{type:'string'},productPages:{type:'array',items:{type:'string'}}};
@@ -87,27 +110,36 @@ function parse(r,country,local,agencies){
   return results;
 }
 const pending=new Map(),cache=new Map();
-async function find({country,term,lang},release,data,ai){
-  if(!Object.hasOwn(stores,country)||typeof term!=='string'||term.trim().length<2||term.length>100||!['en','he','es'].includes(lang))
+async function find({country,term,lang,mode='catalog'},release,data,ai){
+  if(!['catalog','missing','stores'].includes(mode)||!Object.hasOwn(stores,country)||typeof term!=='string'||term.trim().length<2||term.length>100||!['en','he','es'].includes(lang))
     throw Object.assign(Error('Invalid basket item'),{status:400});
-  const local=candidates(country,term,release,data);
-  const key=JSON.stringify([country,term.trim().toLowerCase(),lang,release.hash,local]);
+  term=term.trim().replace(/\s+/g,' ');
+  const matches=candidates(country,term,release,data,true);
+  // Only unrestricted list entries or manufacturer statements may ground store searches.
+  const local=matches.filter(v=>v.kind==='maker'||v.kind==='list');
+  const catalog={catalog:true,variants:matches.slice(0,6).map(x=>({...x,pages:[]}))};
+  const key=JSON.stringify([country,term.trim().toLowerCase(),lang,release.hash,matches]);
   const hit=cache.get(key);
   if(hit?.until>Date.now())return {...hit.value,cached:true};
+  // Fail closed for old clients: no explicit mode means a free catalog request.
+  if(mode==='catalog'||(mode==='missing'&&local.length))return catalog;
   if(pending.has(key))return pending.get(key);
   const task=(async()=>{
     const agencies=ai.domains(country);
     try{
       const r=await ai.shopping(country,request(country,term,lang,local,agencies));
       const variants=parse(r,country,local,agencies);
+      for(const v of catalog.variants){
+        if(!variants.some(x=>x.name===v.name&&x.source===v.source))variants.push(v);
+      }
       const value={variants,checked:Date.now()};
-      if(variants.some(v=>v.pages.length)){
+      if(variants.some(v=>v.pages.length||v.kind==='web')){
         if(cache.size>=300)cache.delete(cache.keys().next().value);
         cache.set(key,{until:Date.now()+3600000,value});
       }
       return value;
     }catch(e){
-      return {variants:local.slice(0,3).map(x=>({...x,pages:[]})),error:e.status===429?'limit':'offline'};
+      return {...catalog,error:e.status===429?'limit':'offline'};
     }
   })();
   pending.set(key,task);
