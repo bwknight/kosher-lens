@@ -71,19 +71,27 @@ async function attachAI(input,n,photo,ticket){
   async function send(mode,img){
     if(busy||!current())return;
     busy=true;area.replaceChildren();
-    add('p',tr('Checking with AI…','בודק בעזרת AI…','Consultando con IA…'));
+    if(mode!=='cached')add('p',tr('Checking with AI…','בודק בעזרת AI…','Consultando con IA…'));
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),40000);
     try{
       const params=new URLSearchParams({country,barcode:n,mode});
       const res=await fetch(server+'/api/ai?'+params,{method:'POST',credentials:'omit',redirect:'error',signal:abort.signal,
-        headers:{'Content-Type':'application/octet-stream','X-AI-Consent':'yes'},body:img?pixels(img):new Uint8Array()});
+        headers:{'Content-Type':'application/octet-stream','X-AI-Consent':mode==='cached'?'cache-only':'yes'},body:img?pixels(img):new Uint8Array()});
       if(!res.ok)throw Error(String(res.status));
       const data=await res.json();if(!current())return;
-      if(data.reviewed)return lookup(n);
+      if(data.miss){start();return}
+      if(data.reviewed){
+        if(await scanLog.productStatus(country,n)){if(current())return lookup(n)}
+        if(current())add('p',unknown);
+        return;
+      }
       area.replaceChildren();
+      if(data.cached)add('small',tr('Saved result','תוצאה שמורה','Resultado guardado')+' · '+new Date(data.checkedAt).toLocaleString());
       if(data.unclear){
         add('p',tr('Unclear or conflicting package. Retry.','האריזה לא ברורה או שיש סתירה. נסו שוב.','Envase dudoso o datos contradictorios.'));
-        controls();picker();return;
+        controls();
+        if(photo)button(tr('Send photo to AI','שליחת תמונה ל־AI','Enviar foto a la IA'),()=>send('product',photo));
+        picker();return;
       }
       add('strong','AI · '+unknown);
       if(data.name){
@@ -92,6 +100,7 @@ async function attachAI(input,n,photo,ticket){
           input.value=data.name;input.dispatchEvent(new Event('input',{bubbles:true}));input.scrollIntoView();
         });
       }
+      if(data.manufacturer)add('small',data.manufacturer).dir='auto';
       if(data.mark)add('p',tr('Possible mark','סמל אפשרי','Posible símbolo')+' · '+data.mark);
       if(!n&&data.code)button(tr('Check printed number','בדיקת המספר המודפס','Comprobar número')+' '+data.code,()=>lookup(data.code));
       if(data.finding==='listed'||data.mark)conflict=true;
@@ -128,10 +137,10 @@ async function attachAI(input,n,photo,ticket){
       picker();
     }catch(e){
       if(!current())return;
-      start();add('p',e.message==='429'?tr('AI limit reached','מכסת ה־AI מוצתה','Límite de IA alcanzado'):
+      start();if(mode==='cached')return;add('p',e.message==='429'?tr('AI limit reached','מכסת ה־AI מוצתה','Límite de IA alcanzado'):
         tr('AI unavailable. Check the label.','בדיקת AI אינה זמינה. בדקו את התווית.','IA no disponible. Comprueba la etiqueta.'));
     }finally{busy=false;clearTimeout(timer)}
   }
-  start();
-  if(n&&autoAIServer===server)send('product');
+  if(n)send(autoAIServer===server?'product':'cached');
+  else start();
 }

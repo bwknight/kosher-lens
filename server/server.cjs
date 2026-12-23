@@ -23,6 +23,7 @@ const ai=require('./ai.cjs');
 const quality=require('./quality.cjs');
 adminAssets.set('/admin/quality.js','quality.js');
 const israel=require('./israel.cjs').start();
+scans.aiCache.setRevision(country=>'v41:'+catalog.active.hash+(country==='IL'?':'+Object.values(israel.data).map(d=>d.date).join(','):''));
 async function body(req){
   const chunks=[];let size=0;
   for await(const chunk of req){
@@ -64,6 +65,10 @@ http.createServer(async(req,res)=>{
       }
       if(name==='/api/ai'){
         if(req.method==='GET')return json(200,{enabled:ai.enabled});
+        if(req.method==='POST'&&url.searchParams.get('mode')==='cached'){
+          const country=url.searchParams.get('country'),barcode=url.searchParams.get('barcode');
+          return json(200,scans.aiCache.read(country,barcode)||{miss:true});
+        }
         if(req.method!=='POST')return json(405,{});
         return json(200,await ai.run(req,url.searchParams));
       }
@@ -89,6 +94,7 @@ http.createServer(async(req,res)=>{
       }
       if(req.method==='GET'||req.method==='HEAD'){
         if(adminAssets.has(name)){const f=adminAssets.get(name);return finish(200,types[path.extname(f)],fs.readFileSync(path.join(__dirname,'..','dashboard',f)))}
+        if(name==='/admin/api/ai-cache')return json(200,scans.aiCache.list(url.searchParams));
         if(name==='/admin/api/quality')return json(200,{...quality.list(),ai:ai.stats()});
         if(name==='/admin/api/quality/photo'){
           const id=url.searchParams.get('id'),v=url.searchParams.get('variant');
@@ -107,6 +113,7 @@ http.createServer(async(req,res)=>{
         }
       }
       if(req.method==='POST'&&req.headers['x-kosherlens-action']==='review'){
+        if(name==='/admin/api/ai-cache')return json(200,scans.aiCache.edit(await body(req)));
         if(name==='/admin/api/quality/review')return json(200,quality.review(await body(req)));
         if(name==='/admin/api/quality/run')return json(200,quality.start((await body(req)).full===true));
         if(name==='/admin/api/scans/review')return json(200,scans.review(await body(req)));

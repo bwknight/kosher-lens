@@ -108,6 +108,7 @@ function review(r){
       db.prepare('DELETE FROM product_status WHERE country=? AND gtin=? AND reviewed=?')
         .run(prior.country,prior.correctedCode.padStart(14,'0'),prior.updated);
     }
+    aiCache.invalidate(prior.country,barcode);
     publish(prior.country,barcode,r.decision,at,label);
     return {version:r.version+1};
   });
@@ -146,4 +147,5 @@ function list(params){
   for(const row of rows)if(row.version)row.history=history.all(row.id);
   return {stats,breakdown,top:top(" AND (name<>'' OR barcode<>'')"),missing:top(" AND name='' AND corrected='' AND barcode<>''"),rows,total};
 }
-module.exports={ingest,review,list,productStatus};
+const aiCache=require('./ai-cache.cjs')({db,transaction,productStatus,publish,check,string});
+module.exports={aiCache,ingest,review,list,productStatus};

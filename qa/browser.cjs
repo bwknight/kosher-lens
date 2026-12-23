@@ -40,6 +40,8 @@ const run=async(type,profile)=>{
     await page.getByText('Photo received for review.').waitFor();
     await page.locator('.close').click();
     await admin.goto(base+'/admin');
+    await admin.locator('#aiCache summary').click();
+    await admin.locator('#cacheStats').getByText(/AI calls avoided/).waitFor();
     await admin.locator('#quality summary').first().click();
     await admin.locator('#qaState').getByText(/private examples/).waitFor();
     await admin.getByText(/Awaiting review · IL/).click();
@@ -64,6 +66,7 @@ const run=async(type,profile)=>{
     let aiCalls=0;
     await page.route('**/api/ai*',async route=>{
       if(route.request().method()==='GET')return route.fulfill({json:{enabled:true}});
+      if(route.request().url().includes('mode=cached'))return route.fulfill({json:{miss:true}});
       aiCalls++;
       assert.equal(route.request().headers()['x-ai-consent'],'yes');
       const label=route.request().url().includes('mode=ingredients');

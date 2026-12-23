@@ -76,3 +76,57 @@
     try{await action('run',{full:key==='qaFull'});await load()}catch(e){status.textContent=e.message}
   };
 })();
+
+(()=>{
+  const panel=el('aiCache'),status=el('cacheStats'),rows=el('cacheRows');
+  let offset=0,version=0;
+  async function load(){
+    const ticket=++version;
+    try{
+      const d=await api('ai-cache?'+new URLSearchParams({offset,q:el('cacheQuery').value}));
+      if(ticket!==version)return;
+      if(offset&&offset>=d.total){offset=0;return load()}
+      status.textContent=d.pending+' pending overall · '+d.total+' results · '+d.views+' cache hits · '+d.calls+' AI calls avoided · $'+
+        (d.micros/1e6).toFixed(3)+' estimated token savings (original usage, excluding search fees and discounts)';
+      rows.replaceChildren();
+      el('cachePrev').disabled=!offset;el('cacheNext').disabled=offset+25>=d.total;
+      for(const row of d.rows){
+        const r=row.result,card=make('section','');
+        card.append(make('h2',[row.country,row.gtin,r.name||'Unidentified'].join(' · ')),
+          make('p',row.approved?'Admin · '+r.decision:r.corrected?'Corrected identity · Unverified':
+            r.unclear?'Unclear':r.finding==='unknown'?'Unverified':'Possible '+r.finding+' · Check source'),
+          make('p',date(row.at)+' · Expires '+date(row.expires)+' · '+row.hits+' hits'));
+        for(const url of r.links||[]){
+          const a=make('a',new URL(url).hostname+' ');a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a);
+        }
+        const fields=make('div','');fields.className='filters';card.append(fields);
+        const input=(title,value)=>{
+          const label=make('label',title+' '),field=make('input','');
+          field.dir='auto';field.value=value||'';field.maxLength=120;label.append(field);fields.append(label);return field;
+        };
+        const name=input('Product',r.name),maker=input('Manufacturer',r.manufacturer);
+        const error=make('p','');error.role='alert';card.append(error);
+        for(const [action,label] of Object.entries({correct:'Save identity only',kosher:'Publish kosher','not-kosher':'Publish not kosher',delete:'Delete'})){
+          if(row.approved&&action==='correct')continue;
+          const b=make('button',label);
+          b.onclick=async()=>{
+            if(action!=='correct'&&!confirm(label+' for '+row.country+' / '+row.gtin+'? '+(row.approved&&action==='delete'?'This also removes this approval.':'')))return;
+            b.disabled=true;
+            try{
+              await api('ai-cache',{method:'POST',headers:{'Content-Type':'application/json','X-KosherLens-Action':'review'},
+                body:JSON.stringify({token:row.token,action,name:name.value,manufacturer:maker.value})});
+              await load();
+            }catch(e){error.textContent=e.message;b.disabled=false}
+          };
+          fields.append(b);
+        }
+        rows.append(card);
+      }
+    }catch(e){status.textContent=e.message}
+  }
+  panel.ontoggle=()=>{if(panel.open)load()};
+  el('cacheRefresh').onclick=()=>{offset=0;load()};
+  el('cacheQuery').onkeydown=e=>{if(e.key==='Enter')el('cacheRefresh').click()};
+  el('cachePrev').onclick=()=>{offset=Math.max(0,offset-25);load()};
+  el('cacheNext').onclick=()=>{offset+=25;load()};
+})();

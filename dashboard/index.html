@@ -1,6 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KosherLens · Catalog administration</title><link rel="stylesheet" href="/admin/style.css"><script defer src="/admin/dashboard.js"></script><script defer src="/admin/quality.js"></script></head>
 <body><header><div><strong>KosherLens</strong><span>Catalog administration</span></div><a href="/">Open scanner ↗</a></header><main>
 <h1>Catalog overview</h1>
+<details id="aiCache"><summary>AI product cache</summary>
+<p>Shared barcode suggestions require review. Check the exact package, source and conditions before publishing a decision for all users.</p>
+<p id="cacheStats" role="status"></p>
+<div class="filters"><input id="cacheQuery" type="search" placeholder="Barcode, country or product" aria-label="Search AI cache">
+<button id="cacheRefresh">Search / refresh</button><button id="cachePrev">Previous</button><button id="cacheNext">Next</button></div>
+<div id="cacheRows"></div>
+</details>
 <details id="quality"><summary>Quality &amp; Testing</summary>
 <p>Compare runs on the same examples. Photo reports are private and separate from the product catalog. Use the scan review below to change a kosher decision.</p>
 <div class="bar"><button id="qaRefresh">Refresh</button><button id="qaQuick">Quick retest</button><button id="qaFull">100 variations per photo</button></div>

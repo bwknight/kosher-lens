@@ -5,7 +5,7 @@
   "engines":{"node":">=24"},
   "scripts":{
     "qa:ocr":"node qa/ocr.cjs",
-    "qa":"node qa/ai.cjs && node qa/symbols.cjs && node qa/safety.cjs && node qa/http.cjs && node --expose-gc qa/benchmark.cjs",
+    "qa":"node qa/cache.cjs && node qa/ai.cjs && node qa/symbols.cjs && node qa/safety.cjs && node qa/http.cjs && node --expose-gc qa/benchmark.cjs",
     "qa:full":"node --expose-gc qa/benchmark.cjs --full",
     "qa:private":"node --expose-gc qa/benchmark.cjs --private --full",
     "qa:release":"npm test && npm run qa",
