@@ -8,6 +8,16 @@ assert.equal(api.photoQuery('Salt of the Earth Reduced sodium salt 250g'),hint);
 for(const text of ['מלח הארץ','מלח הארץ מופחת נתרן 500 גרם','מלח הארץ 25% פחות נתרן','מופחת נתרן','תערובת מלחים'])
   assert.equal(api.photoQuery(text),'');
 assert.equal(index.rows.filter(r=>r.key!=='tnuvaCottage'&&r.key!=='salt').length,Object.values(data).reduce((n,d)=>n+d.rows.length,0));
+// Browser OCR lost the brand, part of the mixture text and the weight.
+const partial='חלח ה\noon תערובת =\nפחות נתרן\nזורם\n-\nבקלות\n0 גרם\nמופחת נפרן\n50%';
+const bands=require('@napi-rs/canvas').createCanvas(96,128),ctx=bands.getContext('2d');
+assert.equal(api.photoQuery(partial,bands),'');
+for(const [y,color] of [[28,'#369e36'],[55,'#15639a'],[97,'#307d44']]){
+  ctx.fillStyle=color;ctx.fillRect(25,y,46,12);
+}
+assert.equal(api.photoQuery(partial,bands),hint);
+for(const text of ['50%',partial+' 500 גרם',partial+' Salsana',partial+' 25%'])
+  assert.equal(api.photoQuery(text,bands),'');
 for(const key in hosts)validate(key,data[key],data[key]);
 for(const r of index.rows){
   if(r.code){assert(valid(r.code));assert.equal(index.code(r.code).url,r.url);assert.equal(index.code(r.code.padStart(14,'0')).name,r.name)}
