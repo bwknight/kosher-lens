@@ -72,6 +72,11 @@ const run=async(type,profile)=>{
     await page.selectOption('#language','en');
     await page.locator('.manual').click();await page.fill('#code','123');await page.locator('#form button').click();
     await page.getByText(/Invalid barcode/).waitFor();await page.locator('.close').click();
+    await page.locator('.manual').click();await page.fill('#code','7290000523514');await page.locator('#form button').click();
+    await page.getByText(/Top Pharm lists this as kosher pareve/).first().waitFor();
+    assert.match(await page.locator('.verdict').first().innerText(),/Reduced sodium salt/);
+    assert.equal(await page.locator('.verdict.yes').count(),0);
+    await page.locator('.close').click();
     const code='7290004127800';
     await page.locator('.photoTile').click();
     await page.setInputFiles('#file',{name:'sample.png',mimeType:'image/png',buffer:fixture(code).toBuffer('image/png')});

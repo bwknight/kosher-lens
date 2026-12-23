@@ -70,6 +70,7 @@ async function attachAI(input,n,photo,ticket){
   }
   async function send(mode,img){
     if(busy||!current())return;
+    const initialName=input.value;
     busy=true;area.replaceChildren();
     if(target?.classList.contains('unknown'))target.style.display='';
     if(mode!=='cached')add('p',tr('Checking with AI…','בודק בעזרת AI…','Consultando con IA…'));
@@ -105,6 +106,12 @@ async function attachAI(input,n,photo,ticket){
       }
       if(data.name){
         add('p',data.name).dir='auto';
+        if(mode==='product'&&img&&!n&&!data.code&&data.finding==='unknown'&&input.value===initialName){
+          const hint=country==='IL'&&typeof israelIndex!=='undefined'&&israelIndex.photoQuery(data.name);
+          input.value=hint||data.name;
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+          if(hint)add('p',ilLocal.saltNote());
+        }
         button(tr('Search lists for this name','חיפוש השם במאגרים','Buscar nombre en listas'),()=>{
           input.value=data.name;input.dispatchEvent(new Event('input',{bubbles:true}));input.scrollIntoView();
         });

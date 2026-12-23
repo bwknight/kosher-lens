@@ -262,14 +262,72 @@ function straighten(src,pts){
 
 // Preserve native pixels for narrow bars. A shelf with multiple zones needs
 // explicit selection, not a guess about which product the user meant.
+// A curved, reflective label can fragment into several overlapping detections.
+// Compare every pair. Disjoint regions (even with the same GTIN) require selection.
+function sameBarRegion(a,b){
+  if(a.vertical!==b.vertical)return false;
+  const overlap=(x,w,y,h)=>Math.min(x+w,y+h)-Math.max(x,y);
+  const x=overlap(a.x,a.w,b.x,b.w)/Math.min(a.w,b.w);
+  const y=overlap(a.y,a.h,b.y,b.h)/Math.min(a.h,b.h);
+  return a.vertical?y>=.75&&x>=.25:x>=.75&&y>=.25;
+}
 function photoBarcode(src){
-  const zones=barZones(src);
-  // Wide gaps can also be text. Use these regions only to reject ambiguity.
+  let zones=barZones(src);
   if(!zones.length)return {multiple:barZones(src,.045).length>1};
-  if(zones.length!==1)return {multiple:zones.length>1};
-  const zone=zones[0],strip=shelfCrop(src,zone);
-  const bars=zone.vertical?turn(strip):strip;
-  return {zone,code:shelfCode(bars)||contrastBarcode(bars)};
+  if(zones.length>5||zones.some(a=>zones.some(b=>!sameBarRegion(a,b))))return {multiple:true};
+  // A second segmentation can restore quiet margins lost to compression.
+  if(zones.length>1){
+    const wider=barZones(src,.045);
+    if(wider.length<=3&&wider.every(a=>zones.every(b=>sameBarRegion(a,b))))
+      zones=zones.concat(wider);
+  }
+  const hits=new Map();
+  for(const zone of zones){
+    const strip=shelfCrop(src,zone),bars=zone.vertical?turn(strip):strip;
+    const code=shelfCode(bars)||contrastBarcode(bars)||localContrastCode(bars);
+    if(!code)continue;
+    const key=code.padStart(14,'0');
+    if(!hits.has(key))hits.set(key,{zone,code,count:0});
+    hits.get(key).count++;
+  }
+  const hit=hits.values().next().value;
+  if(zones.length>1&&(hits.size!==1||hit.count<2))return {multiple:true};
+  return hit?{zone:hit.zone,code:hit.code}:{zone:zones[0]};
+}
+
+// Normalize each row locally so glare and wraparound shadows do not set
+// one threshold for the entire label. Never synthesize missing digits.
+function localContrastCode(strip){
+  const w=strip.width,h=strip.height;
+  if(w<95||h<15)return '';
+  const c=document.createElement('canvas');c.width=w+60;c.height=h;
+  const ctx=c.getContext('2d'),out=ctx.createImageData(c.width,h);
+  const px=strip.getContext('2d').getImageData(0,0,w,h).data;
+  const radius=Math.max(8,Math.round(w/23));
+  const values=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){
+    const row=y*w;
+    for(let x=0;x<w;x++){
+      let lo=255,hi=0;
+      for(let k=Math.max(0,x-radius);k<=Math.min(w-1,x+radius);k++){
+        const v=px[4*(row+k)+1];lo=Math.min(lo,v);hi=Math.max(hi,v);
+      }
+      values[row+x]=hi-lo>28?255*(px[4*(row+x)+1]-lo)/(hi-lo):255;
+    }
+  }
+  out.data.fill(255);
+  let prior='';
+  for(const threshold of [102,128]){
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=4*(y*c.width+30+x);
+      out.data[i]=out.data[i+1]=out.data[i+2]=values[y*w+x]<threshold?0:255;
+    }
+    ctx.putImageData(out,0,0);
+    const code=decode(c);
+    if(!code||!valid(code)||prior&&code!==prior)return '';
+    prior=code;
+  }
+  return prior;
 }
 function labelAboveBars(src,z){
   const x=Math.round(src.width*z.x),bottom=Math.round(src.height*z.y);

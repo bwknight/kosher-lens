@@ -2,7 +2,12 @@ const assert=require('node:assert/strict');
 const {valid,validate,hosts,product,businesses}=require('./israel.cjs');
 const data=require('./dist/israel-local.json'),api=require('./dist/israel.js');
 const index=api.build(data);
-assert.equal(index.rows.filter(r=>r.key!=='tnuvaCottage').length,Object.values(data).reduce((n,d)=>n+d.rows.length,0));
+const hint=api.photoQuery('מופחת נפרן\nתערובת מלחים\n50%\nפחות נתרן\n0 גרם');
+assert.equal(index.search(hint)[0].code,'7290000523514');
+assert.equal(api.photoQuery('Salt of the Earth Reduced sodium salt 250g'),hint);
+for(const text of ['מלח הארץ','מלח הארץ מופחת נתרן 500 גרם','מלח הארץ 25% פחות נתרן','מופחת נתרן','תערובת מלחים'])
+  assert.equal(api.photoQuery(text),'');
+assert.equal(index.rows.filter(r=>r.key!=='tnuvaCottage'&&r.key!=='salt').length,Object.values(data).reduce((n,d)=>n+d.rows.length,0));
 for(const key in hosts)validate(key,data[key],data[key]);
 for(const r of index.rows){
   if(r.code){assert(valid(r.code));assert.equal(index.code(r.code).url,r.url);assert.equal(index.code(r.code.padStart(14,'0')).name,r.name)}
@@ -34,6 +39,8 @@ const ui={save:()=>{},israelIndex:api,market:'IL',context:{},fetch:async()=>({ok
 vm.runInNewContext(require('node:fs').readFileSync(require.resolve('./dist/israel-ui.js'),'utf8'),ui);
 (async()=>{
   await ui.ilLocal.load();
+  const salt=ui.ilLocal.pack('07290000523514');assert(salt.identityOnly&&salt.name.includes('Reduced sodium salt'));
+  assert.equal(index.search('מלח הארץ מופחת נתרן 250 גרם')[0].code,'7290000523514');
   assert.equal(ui.ilLocal.pack('7290004127329').identityProvider,'ShopListil');
   ui.ilLocal.open(index.code('7290004127329').id);
   assert(!ui.result.includes('registryVerdict'));
