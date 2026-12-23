@@ -3,9 +3,10 @@ const url=process.argv[2]||'https://kosher-lens-production.up.railway.app';
 async function probe(){
   const get=path=>fetch(url+path,{signal:AbortSignal.timeout(12000),redirect:'error'});
   const health=await get('/health');assert.equal(health.status,200);assert.equal((await health.json()).status,'ok');
-  const page=await (await get('/')).text();assert.match(page,/id="country"/);assert.match(page,/report\.js\?v=39/);
+  const page=await (await get('/')).text();assert.match(page,/ai\.js\?v=40/);assert.match(page,/id="country"/);assert.match(page,/report\.js\?v=39/);
   assert.equal((await get('/admin/api/quality')).status,401);
   for(const path of ['/report.js?v=39','/analytics.js?v=39','/shelf-detect.js?v=39'])assert.equal((await get(path)).status,200);
+  const config=await get('/api/ai');assert.equal(config.status,200);assert.equal(typeof (await config.json()).enabled,'boolean');
   const r=await fetch(url+'/api/product-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({country:'IL',barcode:'7290016104158'}),signal:AbortSignal.timeout(10000)});
   assert(r.ok);assert.equal(r.headers.get('cache-control'),'no-store');
   for(const k of Object.keys(await r.json()))assert(['decision','name','previousScan'].includes(k));

@@ -217,3 +217,7 @@ html[dir=rtl] :is(h1,h2,h3,button){letter-spacing:normal}
 #content details canvas[hidden]{display:none}
 #content details canvas:not([hidden]){width:100%;max-height:260px;object-fit:contain}
 #content details input[type=checkbox]{width:auto}
+
+.aiCheck {border:1px solid #cdd9eb;border-radius:16px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+.aiCheck label,.aiCheck small,.aiCheck button {display:block;margin:10px 0;font-size:1rem;line-height:1.45}
+.aiCheck input[type=checkbox] {min-height:0;vertical-align:middle;margin-inline-end:7px}
