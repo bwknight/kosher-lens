@@ -14,8 +14,11 @@ dialog{width:min(94%,490px);color:#123831;padding:24px}dialog::backdrop{backgrou
 <form id="login"><h1>Sign in</h1><label>Admin token<input required type="password" id="token"></label><button>Open dashboard</button></form>
 <p id="error" role="alert"></p>
 <main hidden><header><h1>Scan overview</h1><button id="logout">Sign out</button></header>
-<section id="stats"></section><h2>Product reviews</h2>
-<section><input id="search" placeholder="Find a name or barcode"><select id="filter"><option>All products</option><option>Unverified</option><option>Kosher</option><option>Not kosher</option></select><button id="refresh">Refresh</button><button id="add">+ Product</button></section>
+<section id="stats"></section><h2>Regional lists</h2><p id="coverage"></p>
+<form id="find"><input required minlength="2" id="term" placeholder="Search names, importers or certificates"><button>Search lists</button></form>
+<p>First 50 matches. Historical entries may be expired. Confirm restrictions with the authority before review.</p><div id="matches"></div>
+<h2>Product reviews</h2>
+<section><input id="search" placeholder="Find a name or barcode"><select id="filter"><option>All products</option><option>Listed</option><option>Unverified</option><option>Kosher</option><option>Not kosher</option></select><button id="refresh">Refresh</button><button id="add">+ Product</button></section>
 <div id="rows"></div></main>
 <dialog><form id="edit"><strong>Review product</strong>
 <label>Barcode<input name="code" required inputmode="numeric" pattern="[0-9]{8}|[0-9]{12,14}"></label>
@@ -52,6 +55,7 @@ function draw(){
 async function load(){
  try{
   const data=await api('stats');products=data.products
+  $('#coverage').textContent=Object.entries(data.counts).map(([k,v])=>k+' '+v).join(' · ')
   $('#login').hidden=true;$('main').hidden=false;$('#error').textContent=''
   const stats=$('#stats');stats.replaceChildren()
   for(const [key,n] of Object.entries({'Total scans':products.reduce((s,p)=>s+p.scans,0),Unverified:products.filter(p=>p.status==='Unverified').length,...Object.fromEntries(['Barcode','Photo','Live'].map(m=>[m,data.totals.find(t=>t.mode===m)?.n||0]))}))
@@ -60,6 +64,7 @@ async function load(){
  }catch(e){$('#error').textContent=e.message}
 }
 function edit(p={}){
+ if(p.status==='Listed')p={...p,status:'Unverified'}
  form.reset();updated=p.updated||0
  for(const el of form.elements)if(el.name&&el.name in p)el.value=p[el.name]
  form.elements.code.readOnly=!!p.code;$('#warning').textContent='';modal.showModal()
@@ -68,6 +73,19 @@ form.onsubmit=async e=>{
  e.preventDefault()
  try{await api('review',{...Object.fromEntries(new FormData(form)),updated});modal.close();load()}
  catch(e){$('#warning').textContent=e.message}
+}
+$('#find').onsubmit=async e=>{
+ e.preventDefault()
+ const box=$('#matches');box.replaceChildren()
+ try{
+  const rows=await api('search',{q:$('#term').value})
+  for(const p of rows){
+   const row=node(box,'article',''),title=node(row,'span',p.market+' · '+p.name)
+   node(title,'small',p.details)
+   const a=node(row,'a','Source');a.href=p.source;a.target='_blank';a.rel='noopener'
+  }
+  if(!rows.length)box.textContent='No results'
+ }catch(e){box.textContent=e.message}
 }
 $('#login').onsubmit=e=>{e.preventDefault();load()}
 $('#add').onclick=()=>edit();$('#cancel').onclick=()=>modal.close()

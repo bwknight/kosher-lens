@@ -255,7 +255,7 @@ struct Camera: UIViewControllerRepresentable {
                         Text(p.code).monospacedDigit()
                         if p.status != "Unverified" {
                             Text(p.conditions).bold()
-                            Text("Valid through "+p.expiry+" UTC")
+                            if p.status == "Listed" { Text("Regional list match only. Verify current eligibility with the source.") } else { Text("Valid through "+p.expiry+" UTC") }
                             if let url = URL(string:p.source) { Link("Check source",destination:url) }
                         }
                         Text("Confirm the exact variant, region and package markings.")

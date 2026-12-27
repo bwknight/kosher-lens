@@ -1,3 +1,4 @@
+import {seed} from './import.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
@@ -14,7 +15,7 @@ CREATE TABLE IF NOT EXISTS products(
  scans INTEGER DEFAULT 0, updated INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS totals(mode TEXT PRIMARY KEY, n INTEGER);
 CREATE TABLE IF NOT EXISTS history(code TEXT, time INTEGER, record TEXT);`)
-const fields=`code,name,CASE WHEN expiry<date('now') THEN 'Unverified' ELSE status END status,source,conditions,expiry,updated`
+const fields=`code,name,CASE WHEN status='Listed' THEN status WHEN expiry<date('now') THEN 'Unverified' ELSE status END status,source,conditions,expiry,updated`
 const query=(sql,...args)=>db.prepare(sql).all(...args)
 const run=(sql,...args)=>db.prepare(sql).run(...args)
 function validate(ok){if(!ok)throw Object.assign(Error(),{status:400})}
@@ -25,7 +26,8 @@ function barcode(s){
 }
 function review(p){
  const code=barcode(p.code)
- for(const k of ['name','status','source','conditions','expiry'])validate(typeof p[k]==='string'&&p[k].length<=300)
+ for(const k of ['name','status','source','conditions','expiry'])validate(typeof p[k]==='string'&&p[k].length<=(k==="conditions"?2500:300))
+ validate(Number.isSafeInteger(p.updated))
  validate(p.name.trim() && ['Kosher','Not kosher','Unverified'].includes(p.status))
  if(p.status!=='Unverified'){
   validate(URL.canParse(p.source)&&new URL(p.source).protocol==='https:')
@@ -44,6 +46,7 @@ function review(p){
   return {saved:true}
  }catch(e){db.exec('ROLLBACK');throw e}
 }
+const counts=seed(db,barcode)
 const limits=new Map()
 setInterval(()=>limits.clear(),60000).unref()
 export const server=createServer(async(req,res)=>{
@@ -56,21 +59,25 @@ export const server=createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"})
     return res.end(admin)
    }
-   if(path==='/catalog')return send(200,query('SELECT '+fields+' FROM products WHERE updated>0'))
+   if(path==='/catalog')return send(200,query('SELECT '+fields+' FROM products WHERE updated>0 OR status=\'Listed\''))
   }
-  if(req.method!=='POST'||!['/scan','/stats','/review'].includes(path))return send(404,{})
+  if(req.method!=='POST'||!['/scan','/stats','/review','/search'].includes(path))return send(404,{})
   const ip=req.headers['x-real-ip']||req.socket.remoteAddress
   const key=ip+(path==='/scan'?'scan':'admin')
   limits.set(key,(limits.get(key)||0)+1)
   if(limits.get(key)>(path==='/scan'?240:100))return send(429,{})
   if(path!=='/scan'&&(!secret||secret.length<20||!timingSafeEqual(hash(req.headers.authorization||''),hash('Bearer '+secret))))return send(401,{})
-  if(path==='/stats')return send(200,{products:query('SELECT '+fields+" ,scans FROM products ORDER BY status='Unverified' DESC,scans DESC"),totals:query('SELECT * FROM totals')})
+  if(path==='/stats')return send(200,{counts,products:query('SELECT '+fields+" ,scans FROM products ORDER BY status='Unverified' DESC,scans DESC"),totals:query('SELECT * FROM totals')})
   validate(req.headers['content-type']==='application/json')
   let body=''
   req.setEncoding('utf8')
   for await(const chunk of req){body+=chunk;validate(body.length<=4096)}
   const p=JSON.parse(body)
   validate(p&&typeof p==='object'&&!Array.isArray(p))
+  if(path==='/search'){
+   validate(typeof p.q==='string'&&p.q.trim().length>=2)
+   return send(200,query("SELECT * FROM refs WHERE instr(lower(market||' '||name||' '||details),lower(?))>0 LIMIT 50",p.q.trim()))
+  }
   if(path==='/review')return send(200,review(p))
   const code=barcode(p.code)
   validate(['Barcode','Photo','Live'].includes(p.mode))
