@@ -56,7 +56,7 @@ describe("badges", () => {
 
 it("has Hebrew for every phrase", () => {
   const source = Object.values(import.meta.glob<string>("../src/*.{ts,tsx}", { query: "?raw", import: "default", eager: true })).join("\n");
-  const used = [...source.matchAll(/\bt\("([^"]+)"\)/g)].map((m) => m[1]!);
+  const used = [...source.matchAll(/\bt\("([^"]+)"\)/g)].map((m) => m[1]!.replace("\\n", "\n"));
   expect(used.length).toBeGreaterThan(50);
   expect(used.filter((k) => !(k in he))).toEqual([]);
 });

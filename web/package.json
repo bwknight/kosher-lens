@@ -8,7 +8,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
     "barcode-detector": "^3.2.6",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zxing-wasm": "^3.1.9"

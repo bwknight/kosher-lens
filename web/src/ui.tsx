@@ -1,3 +1,4 @@
+import { Camera, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, explain, type Lookup, type Product, type Ruling, type Verdict } from "./api";
 import type { CameraState } from "./camera";
@@ -7,13 +8,8 @@ const PATHS = {
   kosher: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 14.4-4-4 1.5-1.5 2.5 2.5 5.4-5.6 1.5 1.5-6.9 7.1Z",
   not_kosher: "M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9L7.9 2Zm.5 5L7 8.4l3.6 3.6L7 15.6 8.4 17l3.6-3.6 3.6 3.6 1.4-1.4-3.6-3.6L17 8.4 15.6 7 12 10.6 8.4 7Z",
   unverified: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 15.8a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6Zm1.8-6.1c-.7.5-.8.8-.8 1.6h-2c0-1.7.6-2.4 1.6-3.1.8-.6 1-.9 1-1.5 0-.8-.6-1.3-1.5-1.3-1 0-1.6.6-1.7 1.6h-2C8.500 6.800 10 5.500 12.100 5.500c2.200 0 3.600 1.300 3.600 3.100 0 1.500-.8 2.300-1.900 3.100Z",
-  barcode: "M3 5h2v14H3V5Zm4 0h1v14H7V5Zm3 0h3v14h-3V5Zm5 0h1v14h-1V5Zm3 0h3v14h-3V5Z",
-  photo: "M9 4 7.500 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.500L15 4H9Zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9Zm0 2a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5Z",
-  live: "M12 2 1.500 7.500 12 13l10.500-5.500L12 2ZM4 11.200 1.500 12.500 12 18l10.500-5.500-2.500-1.300-8 4.200-8-4.200Zm0 5L1.500 17.500 12 23l10.500-5.500-2.500-1.300-8 4.200-8-4.200Z",
-  history: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5v4.600l3.200 3.200-1.400 1.400L11 12.400V7h2Z",
-  settings: "M10 2h4l.5 2.600 1.700.9 2.500-.9 2 3.400-2 1.800v2.400l2 1.800-2 3.400-2.500-.9-1.700.9L14 22h-4l-.5-2.600-1.700-.9-2.500.9-2-3.400 2-1.800v-2.400l-2-1.800 2-3.400 2.500.9 1.700-.9L10 2Zm2 6.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z",
 };
-export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>;
+const Mark = ({ name }: { name: keyof typeof PATHS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>;
 
 const TITLES: Record<Verdict, string> = { kosher: "Kosher", not_kosher: "Not kosher", unverified: "Unverified" };
 /** A verdict this version does not know is never shown as kosher. */
@@ -22,7 +18,7 @@ export const titleOf = (p: Product) => [p.brand, p.name].filter(Boolean).join(" 
 
 export function VerdictTag({ verdict, className = "", checking }: { verdict: string; className?: string; checking?: boolean }) {
   const v = known(verdict);
-  return <span className={`verdict ${v} ${className}`}><Icon name={v} /><span>{checking ? t("Checking symbol") : t(TITLES[v])}</span></span>;
+  return <span className={`verdict ${v} ${className}`}><Mark name={v} /><span>{checking ? t("Checking symbol") : t(TITLES[v])}</span></span>;
 }
 
 function explanation(reason: string): string {
@@ -42,10 +38,12 @@ function explanation(reason: string): string {
 }
 const CATEGORIES: Record<string, string> = { meat: "Meat", dairy: "Dairy", pareve: "Pareve", fish: "Fish", passover: "Kosher for Passover", "passover-kitniyot": "Kosher for Passover (kitniyot)" };
 
-export function Dialog({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
+/** A card over the page. `under` hides it while another card is on top, without losing its state. */
+export function Dialog({ title, children, onClose, under }: { title: string; children: ReactNode; onClose: () => void; under?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
-  return <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}><div className="sheet">{children}</div></dialog>;
+  return <dialog ref={ref} className={under ? "under" : ""} aria-labelledby="heading" onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+    <div className="card"><button className="close" aria-label={t("Close")} onClick={onClose}><X /></button><h2 id="heading">{title}</h2>{children}</div></dialog>;
 }
 
 function Details({ r }: { r: Ruling }) {
@@ -73,15 +71,14 @@ export function ResultSheet({ lookup, country, onClose, onFresh, onPhoto }: { lo
     try { await api.report(lookup.product.id, message.trim().slice(0, 1000)); setReport("sent"); } catch (err) { setError(explain(err)); setReport("open"); }
   };
   return (
-    <Dialog onClose={onClose} label={t(TITLES[verdict])}>
-      <div className="bar"><button className="link" onClick={onClose}>{t("Done")}</button></div>
-      <VerdictTag verdict={verdict} className="big" />
-      <div><h2 dir="auto">{titleOf(lookup.product)}</h2>{lookup.product.size && <p className="muted" dir="auto">{lookup.product.size}</p>}</div>
+    <Dialog onClose={onClose} title={t("Result")}>
+      <p className={`ruling ${verdict}`}>{t(TITLES[verdict])}</p>
+      <div className="product"><h3 dir="auto">{titleOf(lookup.product)}</h3>{lookup.product.size && <p dir="auto">{lookup.product.size}</p>}</div>
       <p>{explanation(r.reason)}</p>
       {lookup.needsSymbolPhoto && verdict === "unverified" && <p>{t("Add a photo of the side with the kosher symbol for a better answer.")}</p>}
       <Details r={r} />
-      {onPhoto && verdict === "unverified" && <button className="primary" onClick={onPhoto}><Icon name="photo" />{t("Take a photo of the package")}</button>}
-      {report === "no" && <button className="link start" onClick={() => setReport("open")}>{t("Report a wrong result")}</button>}
+      {onPhoto && verdict === "unverified" && <button className="primary" onClick={onPhoto}><Camera />{t("Take a photo of the package")}</button>}
+      {report === "no" && <button className="link" onClick={() => setReport("open")}>{t("Report a wrong result")}</button>}
       {(report === "open" || report === "sending") && <div className="report">
         <textarea rows={3} maxLength={1000} aria-label={t("What is wrong?")} placeholder={t("What is wrong?")} value={message} onChange={(e) => setMessage(e.target.value)} />
         <button disabled={!message.trim() || report === "sending"} onClick={sendReport}>{t("Send")}</button>

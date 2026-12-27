@@ -1,24 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { BadgeCheck, Camera, Images, List, Package, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, explain, ApiError, type Lookup, type Rect } from "./api";
 import { Badges } from "./badges";
 import { every, grayFrame, jpeg, useCamera } from "./camera";
 import { t } from "./i18n";
 import { MotionTracker } from "./motion";
 import { readCodes } from "./scanner";
-import { CameraProblem, Icon, titleOf, VerdictTag } from "./ui";
+import { CameraProblem, titleOf, VerdictTag } from "./ui";
 
 export interface ModeProps { country: string; paused: boolean; show: (l: Lookup, barcode?: string) => void; remember: (l: Lookup) => void }
 
-export function BarcodeMode({ country, paused, show, remember }: ModeProps) {
-  const { video, state, retry } = useCamera();
-  const [typed, setTyped] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const handled = useRef({ code: "", at: 0 });
-
+function useLookup({ country, show, remember }: ModeProps) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const look = async (code: string, format?: string) => {
     setBusy(true); setError("");
     try { const l = await api.barcode(code, country, format); remember(l); show(l, code); } catch (err) { setError(explain(err)); }
     setBusy(false);
   };
+  return { busy, error, look };
+}
+
+export function ManualEntry(props: ModeProps) {
+  const [code, setCode] = useState("");
+  const { busy, error, look } = useLookup(props);
+  return <form className="stack" onSubmit={(e) => { e.preventDefault(); void look(code); }}>
+    <label className="stack tight">{t("Number below the barcode")}
+      <input inputMode="numeric" autoComplete="off" dir="ltr" maxLength={14} placeholder={t("8, 12, 13 or 14 digits")} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></label>
+    <button className="primary" disabled={code.length < 8 || busy}>{t("Check product")}</button>
+    {error && <p role="alert" className="error">{error}</p>}
+  </form>;
+}
+
+export function BarcodeMode(props: ModeProps) {
+  const { country, paused } = props;
+  const { video, state, retry } = useCamera();
+  const { busy, error, look } = useLookup(props);
+  const handled = useRef({ code: "", at: 0 });
+
   useEffect(() => {
     if (state !== "ready" || paused || busy) return;
     let last = "";
@@ -35,20 +53,14 @@ export function BarcodeMode({ country, paused, show, remember }: ModeProps) {
   }, [state, paused, busy, country]);
   useEffect(() => { if (!paused) handled.current.at = Date.now(); }, [paused]);
 
-  return (
-    <main className="scan">
-      <div className="camera">
-        <video ref={video} playsInline muted aria-label={t("Point the camera at a barcode")} />
-        {state === "ready" && <><div className="aim" /><p className="hint">{t("Point the camera at a barcode")}</p></>}
-        <CameraProblem state={state} retry={retry} hint={t("You can also type the barcode below.")} />
-      </div>
-      <form className="type" onSubmit={(e) => { e.preventDefault(); void look(typed.trim()); }}>
-        <input inputMode="numeric" autoComplete="off" dir="ltr" maxLength={20} aria-label={t("Type a barcode")} placeholder={t("Type a barcode")} value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, ""))} />
-        <button className="primary" disabled={typed.length < 8 || busy}>{t("Look up")}</button>
-      </form>
-      {error && <p role="alert" className="error pad">{error}</p>}
-    </main>
-  );
+  return <>
+    <div className="lens">
+      <video ref={video} playsInline muted aria-label={t("Align barcode in frame")} />
+      {state === "ready" && <><div className="aim" /><p className="hint">{t("Align barcode in frame")}</p></>}
+      <CameraProblem state={state} retry={retry} hint={t("You can also enter the barcode by hand.")} />
+    </div>
+    {error ? <p role="alert" className="error">{error}</p> : <p className="soft">{t("Keep both ends of the barcode visible, with space around them.")}</p>}
+  </>;
 }
 
 const STEPS = ["1. Photograph the front of the package.", "2. Photograph the kosher symbol up close.", "3. Photograph the ingredients (optional).", "Ready to check."];
@@ -85,23 +97,20 @@ export function PhotoMode({ country, show, remember, barcode }: ModeProps & { ba
     setBusy(false);
   };
   const full = photos.length >= 3 || busy;
-  const picker = (label: string, extra: object, primary: boolean) => (
-    <label className={`button ${primary ? "primary" : ""} ${full ? "disabled" : ""}`}><Icon name="photo" />{t(label)}
+  const picker = (label: string, icon: ReactNode, extra: object, primary: boolean) => (
+    <label className={`button ${primary ? "primary" : "white"} ${full ? "disabled" : ""}`}>{icon}{t(label)}
       <input type="file" accept="image/*" disabled={full} {...extra} onChange={(e) => { void add(e.target.files); e.target.value = ""; }} /></label>
   );
-  return (
-    <main className="page">
-      <h1>{t("Product photo")}</h1>
-      <p><strong>{t(STEPS[photos.length]!)}</strong></p>
-      <div className="slots">{[0, 1, 2].map((i) => <div key={i} className="slot">
-        {photos[i] ? <><img src={photos[i]!.url} alt="" /><button aria-label={t("Remove photo")} disabled={busy} onClick={() => remove(i)}>×</button></> : <Icon name={(["photo", "kosher", "barcode"] as const)[i]!} />}
-      </div>)}</div>
-      {picker("Take photo", { capture: "environment" }, !photos.length)}
-      {picker("Choose photos", { multiple: true }, false)}
-      <button className="primary" disabled={!photos.length || busy} onClick={check}>{busy ? t("Reading the package") : t("Check product")}</button>
-      {error && <p role="alert" className="error">{error}</p>}
-    </main>
-  );
+  return <>
+    <p><b>{t(STEPS[photos.length]!)}</b></p>
+    <div className="slots">{[<Package />, <BadgeCheck />, <List />].map((icon, i) => <div key={i} className="slot">
+      {photos[i] ? <><img src={photos[i]!.url} alt="" /><button aria-label={t("Remove photo")} disabled={busy} onClick={() => remove(i)}><X /></button></> : icon}
+    </div>)}</div>
+    {picker("Take photo", <Camera />, { capture: "environment" }, !photos.length)}
+    {picker("Choose photos", <Images />, { multiple: true }, false)}
+    {photos.length > 0 && <button className="primary" disabled={busy} onClick={check}>{busy ? t("Reading the package") : t("Check product")}</button>}
+    {error && <p role="alert" className="error">{error}</p>}
+  </>;
 }
 
 export function LiveMode({ country, paused, show, remember }: ModeProps) {
@@ -175,8 +184,7 @@ export function LiveMode({ country, paused, show, remember }: ModeProps) {
     return { left: Math.max(88, Math.min(box.clientWidth - 88, x)), top: Math.max(44, Math.min(box.clientHeight - 44, y)) };
   };
   return (
-    <main className="scan">
-      <div className="camera" ref={view}>
+    <div className="lens tall" ref={view}>
         <video ref={video} playsInline muted aria-label={t("Live shelf")} />
         {shown.map(({ lookup: l, rect }) => {
           const at = place(rect);
@@ -185,8 +193,7 @@ export function LiveMode({ country, paused, show, remember }: ModeProps) {
         })}
         {state === "ready" && <p className="hint" role="status">{error || t(shown.length ? "Move closer to read small symbols" : "Move slowly along the shelf")}{busy && <i className="pulse" />}</p>}
         <CameraProblem state={state} retry={retry} />
-      </div>
-    </main>
+    </div>
   );
 }
 
