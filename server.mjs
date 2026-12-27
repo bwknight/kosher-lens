@@ -1,11 +1,14 @@
 import {seed} from './import.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {createServer} from 'node:http'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
 import {timingSafeEqual,createHash} from 'node:crypto'
 
 const db=new DatabaseSync(process.env.DB || 'lens.sqlite')
 const admin=readFileSync(new URL('admin.html',import.meta.url))
+const files=new Map(readdirSync(new URL('web/',import.meta.url)).map(name=>[
+ name==='index.html'?'/':'/'+name,readFileSync(new URL('web/'+name,import.meta.url))
+]))
 const secret=process.env.ADMIN_TOKEN
 const hash=s=>createHash('sha256').update(s).digest()
 db.exec(`PRAGMA journal_mode=WAL;
@@ -52,10 +55,16 @@ setInterval(()=>limits.clear(),60000).unref()
 export const server=createServer(async(req,res)=>{
  const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))}
  try{
-  const path=req.url
+  const path=req.url.split('?')[0]
   if(req.method==='GET'){
    if(path==='/health')return send(200,{ok:true})
-   if(path==='/admin'||path==='/'){
+   if(files.has(path)){
+    const type=path==='/'?'text/html;charset=utf-8':({js:'text/javascript',css:'text/css',txt:'text/plain',woff2:'font/woff2',gz:'application/gzip'})[path.split('.').pop()]
+    res.writeHead(200,{'Content-Type':type,'Permissions-Policy':'camera=(self)',
+     'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"})
+    return res.end(files.get(path))
+   }
+   if(path==='/admin'){
     res.writeHead(200,{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"})
     return res.end(admin)
    }

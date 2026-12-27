@@ -13,3 +13,7 @@ Photo and live label suggestions use normalized complete catalog names. Label ma
 At startup import.mjs rebuilds searchable reference records from data/ in one transaction. The source files come from the same repository at 8a6dc27 (KosherLens/Web and server/ajdut-records.json). ARI Italy and VKC Colombia snapshots date to 2026-12-14, Ajdut Argentina to 2026-12-15 and Israel Chief Rabbinate imports to 2026-12-17. Refresh files and snapshot labels together. These are static lists. Check redistribution terms before a wider release.
 
 Only unique checksum-valid Italian and Argentine barcode matches get Listed status. This indicates a historical regional listing and requires confirmation. Admin decisions take priority across restarts, including expired and unverified reviews. The dashboard searches all four lists, including expired certificates. Israeli codes may refer to lots. No Indian, US or other market eligibility is inferred.
+
+## Browser scanner
+
+Open / over HTTPS. Barcode stops on one read. Live shelf tracks visible barcodes, with one lookup per code per camera session. Photo accepts an image from the camera or library and falls back to English OCR for possible catalog matches. Confirm the printed code before choosing a suggestion. The scanner processes frames locally using BarcodeDetector where available, ZXing and Tesseract. Manual entry works without camera permission. /admin is the separate review dashboard. Third-party library notices are in web/licenses.txt and web/*.LICENSE.txt.

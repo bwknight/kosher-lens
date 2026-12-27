@@ -33,3 +33,26 @@ try {
  assert.ok((await (await post('search',{q:'Alpina'})).json()).some(p=>p.market==='Colombia'))
  console.log('Review flow passed')
 } finally {server.close()}
+
+// Exercise browser assets without binding a socket.
+for(const [url,pattern] of [['/',/Scan a barcode/],['/admin',/Catalog administration/],['/scanner.js',/getUserMedia/],['/style.css',/Manrope/]]){
+ const page=await new Promise(resolve=>server.emit('request',{method:'GET',url},{
+  writeHead(status){assert.equal(status,200)},end(data){resolve(data.toString())}
+ }))
+ assert.match(page,pattern)
+}
+
+// Synthetic EAN-13 fixture for the browser fallback decoder.
+globalThis.window={}
+const {createRequire}=await import('node:module')
+const {BrowserMultiFormatOneDReader}=createRequire(import.meta.url)('./web/z.js')
+const L='0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 0110111 0001011'.split(' ')
+const inverse=s=>s.replace(/[01]/g,c=>c==='1'?'0':'1')
+const ean='8005613000005'
+const bits='0'.repeat(14)+'101'+[...ean.slice(1,7)].map((d,i)=>'LGLGGL'[i]==='L'?L[d]:inverse([...L[d]].reverse().join(''))).join('')+'01010'+[...ean.slice(7)].map(d=>inverse(L[d])).join('')+'101'+'0'.repeat(14)
+const width=bits.length*4,height=160
+const data=new Uint8ClampedArray(width*height*4).fill(255)
+for(let i=0;i<width*height;i++)if(bits[Math.floor(i%width/4)]==='1')data.fill(0,i*4,i*4+3)
+const image={width,height,getContext:()=>({getImageData:()=>({data,width,height})})}
+assert.equal(new BrowserMultiFormatOneDReader().decodeFromCanvas(image).getText(),ean)
+console.log('Scanner routes and EAN decoder passed')
