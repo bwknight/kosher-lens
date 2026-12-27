@@ -182,7 +182,7 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
     }
     private func configureScanSharing() {
         guard trusted(web.url) else { return }
-        web.callAsyncJavaScript("globalThis.scanLog?.configure(url)", arguments: ["url": endpoint?.absoluteString ?? "https://kosher-lens-production.up.railway.app/"], in: nil, contentWorld: .page) { _ in }
+        web.callAsyncJavaScript("globalThis.scanLog?.configure(url)", arguments: ["url": endpoint?.absoluteString ?? "https://kosher-lens-production.up.railway.app/"], in: nil, in: .page, completionHandler: nil)
     }
     private func reloadWhenIdle() {
         guard pendingCatalog != nil, presentedViewController == nil, trusted(web.url) else { return }
@@ -221,7 +221,7 @@ final class ScannerApp: UIViewController, WKNavigationDelegate, WKUIDelegate, WK
         dataScanner.stopScanning()
         dismiss(animated: true) {
             guard self.trusted(self.web.url) else { return }
-            self.web.callAsyncJavaScript("if (document.querySelector('#country')?.value) await lookup(code);", arguments: ["code":value], in: nil, contentWorld: .page) { _ in }
+            self.web.callAsyncJavaScript("if (document.querySelector('#country')?.value) await lookup(code);", arguments: ["code":value], in: nil, in: .page, completionHandler: nil)
         }
     }
 }
