@@ -122,6 +122,45 @@ function frameVote(track,name){
   track.name=repeat||votes.length===1?name:"";
   track.checked=repeat||votes.length>=3;
 }
+// Each camera session owns its cache. Never attach a late response to a
+// tracked rectangle: every frame must still decode the same barcode.
+function shelfReviews(){
+  const cache=new Map();
+  let active=0;
+  return function check(detail){
+    const api=globalThis.scanLog, country=market, code=detail.code;
+    if(!api?.productStatus || !api.endpoint?.())return detail;
+    const key=[api.endpoint(),country,code.padStart(14,'0')].join('|');
+    let entry=cache.get(key);
+    if(!entry || entry.until<=Date.now()){
+      if(active>=4)return {...detail,type:'review',status:'Checking…',ready:Promise.race([...cache.values()].filter(x=>x.pending).map(x=>x.ready))};
+      if(cache.size>=256)cache.delete(cache.keys().next().value);
+      entry={until:Infinity,pending:true};
+      cache.set(key,entry);
+      active++;
+      entry.ready=Promise.resolve().then(()=>api.productStatus(country,code))
+        .catch(()=>null).then(value=>{
+          active--;
+          Object.assign(entry,{value,pending:false,until:Date.now()+60000});
+        });
+    }
+    if(entry.pending)return {...detail,type:'review',status:'Checking…',ready:entry.ready};
+    return applyShelfReview(detail,entry.value);
+  }
+}
+function applyShelfReview(detail,review){
+  if(!review)return detail.status==='Barcode read'?{...detail,status:'Unverified'}:detail;
+  const {code}=detail,positive=review.decision==='kosher';
+  const domestic=typeof domesticPackage==='function'&&domesticPackage(code);
+  const italian=market==='IT'&&byGTIN[code.padStart(14,'0')]?.length;
+  const restricted=review.previousScan || (italian && (!positive || detail.type!=='listed')) ||
+    (positive && ((domestic&&!domestic.identityOnly) ||
+      (typeof regional==='function'&&regional(code)) ||
+      (typeof standardReview==='function'&&standardReview())));
+  const name=review.name||detail.name;
+  if(restricted)return {code,name,type:'review',status:'Review required · Check package'};
+  return {code,name,type:positive?'listed':'negative',status:positive?'✓ Kosher · Admin':'✕ Not kosher · Admin'};
+}
 async function liveShelf(){
   endShelf();
   show("Live shelf view",'<div id="shelfStage"><video playsinline muted></video><div id="liveBoxes"></div></div>'+
@@ -133,7 +172,7 @@ async function liveShelf(){
     if(t!==run){cam.getTracks().forEach(track=>track.stop());return}
     stream=cam;v.srcObject=cam;await v.play();
     if(t!==run)return;
-    const shared=new Map();
+    const shared=new Map(),check=shelfReviews();
     $('#freeze').disabled=false;$('#freeze').onclick=()=>freezeShelf(v,false,shared);
     info.textContent="Hold still. Freeze for package recognition.";
     if(!italy)fetch("italy.json").then(r=>r.json()).then(data=>{if(t===run)italy=data}).catch(()=>{});
@@ -218,10 +257,11 @@ async function liveShelf(){
           if(next)compare(next);
           let codes=0,names=0;
           for(const b of tracks){
-            const detail=b.code?codeInfo(b.code,italy?.prodotti):null;
+            const local=b.code?codeInfo(b.code,italy?.prodotti):null;
+            const detail=local?check(local):null;
             if(detail){
               codes++;seenCodes.add(b.code.padStart(14,"0"));
-              if(!shared.has(b.code))globalThis.scanLog?.shelf({shared},detail);
+              if(!shared.has(b.code))globalThis.scanLog?.shelf({shared},local);
             }else if(b.name)names++;
             const caption=detail?esc(detail.name)+'<br>'+esc(detail.status):b.name?(b.checked?'Possible · repeated view · ':'Possible · ')+esc(b.name):esc(b.quality||'');
             tags.push('<button type="button" aria-label="Select package '+b.id+'" data-track="'+b.id+'" class="'+(detail?.type||'review')+'" style="'+tileStyle(b)+'">'+caption+'</button>');
@@ -418,6 +458,23 @@ async function processShelf(s,t){
     if(n){Object.assign(b,codeInfo(n,italy?.prodotti),{done:true});if(b.warning){b.type='review';b.status=b.warning+' · Check barcode'}}
     else b.status='Comparing package…';
     if(n)globalThis.scanLog?.shelf(s,b);
+    if(n&&!b.warning&&!s.demo){
+      const check=s.check??=shelfReviews(),local=codeInfo(n,italy?.prodotti);
+      const result=check(local);
+      if(result.ready){
+        b.status=result.status;b.type='review';
+        result.ready.then(async()=>{
+          if(!validView()||s.boxes[i]!==b||b.code!==n||b.status!==result.status)return;
+          let fresh=check(local);
+          while(fresh.ready){
+            await fresh.ready;
+            if(!validView()||s.boxes[i]!==b||b.code!==n||b.status!==result.status)return;
+            fresh=check(local);
+          }
+          Object.assign(b,fresh);paintShelfItem(b,i);update();
+        });
+      }else Object.assign(b,result);
+    }
     paintShelfItem(b,i);update();
     await new Promise(r=>setTimeout(r,8));
     if(!validView())return;
