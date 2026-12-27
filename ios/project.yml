@@ -23,8 +23,7 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:
         Debug: { API_BASE_URL: "http://localhost:8099" }
-        # Replace with the Railway address before a device or App Store build.
-        Release: { API_BASE_URL: "https://REPLACE-ME.up.railway.app" }
+        Release: { API_BASE_URL: "https://api-production-f0b42f44.up.railway.app" }
     info:
       path: App/Info.plist
       properties:

@@ -342,7 +342,7 @@
 		4EBD7B86294BF7A86B7F69F9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				API_BASE_URL = "https://REPLACE-ME.up.railway.app";
+				API_BASE_URL = "https://api-production-f0b42f44.up.railway.app";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";

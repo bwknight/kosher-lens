@@ -54,7 +54,7 @@ Then, in the `api` service:
 
 ## Build the app
 `ios/project.yml` is the source for the Xcode project. After changing it, or adding files, run `xcodegen generate` in `ios/`.
-Set `API_BASE_URL` for Release to the Railway address, choose your team under Signing, then run on an iPhone. App Store uploads need Xcode 26 or later.
+Release builds use the Railway address in `API_BASE_URL`, and Debug builds use a local server. Choose your team under Signing, then run on an iPhone with the scheme set to Release. App Store uploads need Xcode 26 or later.
 
 ## List data
 - **Israel:** Chief Rabbinate register of approved imports, from data.gov.il (open licence). Imported products only.
