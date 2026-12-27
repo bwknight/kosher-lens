@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KosherLens · Review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1050px;padding:5vw 20px;background:#f3f6f3;color:#123831;font:16px system-ui}
+header,section,article{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}
+h1{letter-spacing:-1.5px}strong{font-size:24px;display:block}input,button,select,article,dialog,section div{border:1px solid #dae4dc;border-radius:14px;padding:14px;font:inherit;background:white;color:inherit}
+button{background:#125b4c;color:white;cursor:pointer}section div,article span,#search{flex:1;min-width:135px}
+section div{padding:20px}article{margin:9px 0}small{display:block;color:#637570;overflow-wrap:anywhere}
+b{color:#99600d}b[data-s="Kosher"]{color:#067554}b[data-s="Not kosher"]{color:#b33636}
+dialog{width:min(94%,490px);color:#123831;padding:24px}dialog::backdrop{background:#06241fb0}label,input,dialog select{display:block;width:100%;margin:7px 0 13px}
+#login{max-width:400px;margin:12vh auto}#error{color:#ae3434} [hidden]{display:none}
+</style>
+<header><strong>◎ KosherLens</strong>Catalog administration</header>
+<form id="login"><h1>Sign in</h1><label>Admin token<input required type="password" id="token"></label><button>Open dashboard</button></form>
+<p id="error" role="alert"></p>
+<main hidden><header><h1>Scan overview</h1><button id="logout">Sign out</button></header>
+<section id="stats"></section><h2>Product reviews</h2>
+<section><input id="search" placeholder="Find a name or barcode"><select id="filter"><option>All products</option><option>Unverified</option><option>Kosher</option><option>Not kosher</option></select><button id="refresh">Refresh</button><button id="add">+ Product</button></section>
+<div id="rows"></div></main>
+<dialog><form id="edit"><strong>Review product</strong>
+<label>Barcode<input name="code" required inputmode="numeric" pattern="[0-9]{8}|[0-9]{12,14}"></label>
+<label>Brand, product, variant and size<input required name="name" maxlength="150"></label>
+<label>Status<select name="status"><option>Unverified</option><option>Kosher</option><option>Not kosher</option></select></label>
+<label>Authority source<input name="source" type="url" placeholder="https://"></label>
+<label>Conditions, market or lot restrictions<input name="conditions"></label>
+<label>Valid through (UTC)<input name="expiry" type="date"></label>
+<small>All fields are public. Verify the exact package before publishing.</small>
+<p id="warning" role="alert"></p><button>Publish</button> <button type="button" id="cancel">Cancel</button></form></dialog>
+<script>
+const $=s=>document.querySelector(s),form=$('#edit'),modal=$('dialog')
+let products=[],updated=0
+async function api(path,p={}){
+ const r=await fetch('/'+path,{method:'POST',headers:{Authorization:'Bearer '+$('#token').value,'Content-Type':'application/json'},body:JSON.stringify(p)})
+ if(!r.ok)throw Error(({401:'Check your token.',409:'Record exists or changed. Refresh and reopen it.',400:'Check barcode, HTTPS source and expiry.',429:'Try again in a minute.'})[r.status]||'Server unavailable')
+ return r.json()
+}
+function node(parent,tag,value){
+ const el=document.createElement(tag);el.textContent=value;parent.append(el);return el
+}
+function draw(){
+ const rows=$('#rows');rows.replaceChildren()
+ for(const p of products){
+  if($('#filter').selectedIndex&&$('#filter').value!==p.status)continue
+  if(!(p.name+' '+p.code).toLowerCase().includes($('#search').value.toLowerCase()))continue
+  const row=node(rows,'article',''),title=node(row,'span',p.name||'Unknown product')
+  node(title,'small',p.code+' · '+p.scans+' scans')
+  node(row,'b',p.status).dataset.s=p.status
+  node(row,'button','Review').onclick=()=>edit(p)
+ }
+ if(!rows.children.length)rows.textContent='No matching products.'
+}
+async function load(){
+ try{
+  const data=await api('stats');products=data.products
+  $('#login').hidden=true;$('main').hidden=false;$('#error').textContent=''
+  const stats=$('#stats');stats.replaceChildren()
+  for(const [key,n] of Object.entries({'Total scans':products.reduce((s,p)=>s+p.scans,0),Unverified:products.filter(p=>p.status==='Unverified').length,...Object.fromEntries(['Barcode','Photo','Live'].map(m=>[m,data.totals.find(t=>t.mode===m)?.n||0]))}))
+   node(node(stats,'div',key),'strong',n)
+  draw()
+ }catch(e){$('#error').textContent=e.message}
+}
+function edit(p={}){
+ form.reset();updated=p.updated||0
+ for(const el of form.elements)if(el.name&&el.name in p)el.value=p[el.name]
+ form.elements.code.readOnly=!!p.code;$('#warning').textContent='';modal.showModal()
+}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ try{await api('review',{...Object.fromEntries(new FormData(form)),updated});modal.close();load()}
+ catch(e){$('#warning').textContent=e.message}
+}
+$('#login').onsubmit=e=>{e.preventDefault();load()}
+$('#add').onclick=()=>edit();$('#cancel').onclick=()=>modal.close()
+$('#logout').onclick=()=>{$('#token').value='';location.reload()}
+$('#refresh').onclick=load;$('#search').oninput=$('#filter').onchange=draw
+</script></html>
