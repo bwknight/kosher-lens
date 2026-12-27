@@ -28,6 +28,16 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: admin/package-lock.json }
       - run: npm ci
       - run: npm run build
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
   image:
     runs-on: ubuntu-latest
     steps:

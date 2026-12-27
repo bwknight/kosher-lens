@@ -262,3 +262,10 @@ it("does not stretch a verdict to a size it was not given for", async () => {
   const sized = (await upload("/photo", { country: "US" })).json();
   expect(plain.result.verdict).toBe("kosher"); expect(sized.product.id).not.toBe(plain.product.id); expect(sized.result.verdict).toBe("unverified");
 });
+
+it("sends security headers, and allows WebAssembly only outside the dashboard", async () => {
+  const csp = async (url: string) => String((await app.inject({ url })).headers["content-security-policy"]);
+  expect(await csp("/")).toContain("wasm-unsafe-eval");
+  expect(await csp("/admin/")).not.toContain("wasm-unsafe-eval");
+  expect((await app.inject({ url: "/no-such-page" })).statusCode).toBe(404);
+});

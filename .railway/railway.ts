@@ -6,7 +6,7 @@ export default defineRailway(() => {
   const photos = volume("photos", { region: "iad", sizeMB: 500 });
   const api = service("api", {
     source: github("bwknight/kosher-lens", { branch: "ver2" }),
-    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile", watchPatterns: ["server/**", "admin/**", "Dockerfile", ".dockerignore"] },
+    build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile", watchPatterns: ["server/**", "admin/**", "web/**", "Dockerfile", ".dockerignore"] },
     healthcheck: "/health",
     healthcheckTimeout: 120,
     env: {

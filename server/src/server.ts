@@ -36,17 +36,24 @@ export async function buildServer(deps: Deps, opts: { production: boolean; logge
   await app.register((a) => appRoutes(a, deps), { prefix: "/v1" });
   await app.register((a) => adminRoutes(a, { db: deps.db, store: deps.store, secureCookies: opts.production }), { prefix: "/admin/api" });
 
-  const dashboard = fileURLToPath(new URL("../../admin/dist", import.meta.url));
-  if (existsSync(dashboard)) {
+  const built = (name: string) => { const dir = fileURLToPath(new URL(`../../${name}/dist`, import.meta.url)); return existsSync(dir) ? dir : null; };
+  const dashboard = built("admin"), scanner = built("web");
+  if (dashboard) {
     await app.register(fastifyStatic, { root: dashboard, prefix: "/admin/" });
-    app.get("/", (_req, reply) => reply.redirect("/admin/"));
     app.get("/admin", (_req, reply) => reply.redirect("/admin/"));
-    app.addHook("onSend", async (req, reply) => {
-      if (!req.url.startsWith("/admin")) return;
-      reply.header("content-security-policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'");
-      reply.header("x-content-type-options", "nosniff");
-    });
   }
+  // The browser scanner. Its files are registered one by one, so unknown paths stay plain 404s.
+  if (scanner) await app.register(fastifyStatic, { root: scanner, prefix: "/", wildcard: false, decorateReply: !dashboard });
+  else if (dashboard) app.get("/", (_req, reply) => reply.redirect("/admin/"));
+
+  app.addHook("onSend", async (req, reply) => {
+    reply.header("x-content-type-options", "nosniff");
+    if (req.url.startsWith("/v1")) return;
+    // The scanner's barcode reader is WebAssembly, and it previews photos from memory. The dashboard needs neither.
+    const extra = req.url.startsWith("/admin") ? "" : " script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob:;";
+    reply.header("content-security-policy", `default-src 'self';${extra} style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`);
+    reply.header("referrer-policy", "same-origin");
+  });
   return app;
 }
 

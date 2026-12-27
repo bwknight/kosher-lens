@@ -1,11 +1,12 @@
 # KosherLens 2
 
-An iPhone app that checks whether a product is kosher by barcode, photo or live shelf view, with a server and an admin dashboard.
+An iPhone app and a browser app that check whether a product is kosher by barcode, photo or live shelf view, with a server and an admin dashboard.
 
-**[Open the admin dashboard](https://api-production-f0b42f44.up.railway.app/)** (sign-in required)
+**[Open the browser app](https://api-production-f0b42f44.up.railway.app/)** · [Admin dashboard](https://api-production-f0b42f44.up.railway.app/admin/) (sign-in required)
 
 - `server/`: TypeScript API (Fastify, Postgres). `src/rules/verdict.ts` is the only code that decides a verdict.
 - `admin/`: React dashboard, served by the server at `/admin`.
+- `web/`: React browser app, served by the server at `/`. It has the same three scanning modes as the iPhone app.
 - `ios/`: SwiftUI app for iOS 17 and later.
 
 ## How a verdict is made
@@ -22,9 +23,9 @@ You need Node 22 or later and Postgres.
 
 ```sh
 cp .env.example .env                     # fill in DATABASE_URL, ADMIN_EMAIL and ADMIN_PASSWORD
-npm ci --prefix server && npm ci --prefix admin
-npm run build --prefix admin
-npm run dev --prefix server              # dashboard at http://localhost:8099/admin
+for d in server admin web; do npm ci --prefix $d; done
+npm run build --prefix admin && npm run build --prefix web
+npm run dev --prefix server              # browser app at http://localhost:8099, dashboard at /admin
 ```
 
 To try everything without an API key, use an empty throwaway database. The demo has a scripted AI and sample scans:
