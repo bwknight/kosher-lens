@@ -236,3 +236,6 @@ html[dir=rtl] :is(h1,h2,h3,button){letter-spacing:normal}
 #basketPanel .basketChips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 #basketPanel .basketChips>*{min-height:40px;width:auto;margin:0;padding:9px 13px;background:white;border:1px solid #aacdbd;color:#07593c;text-decoration:none;border-radius:14px;font:650 .92rem/1.4 system-ui}
 #basketPanel .basketChips [aria-pressed=true]{color:white;background:#07593c}
+
+#liveBoxes button.negative{--tone:#ff8989;background:#80152ce6}
+#liveBoxes button.listed{background:#00533ee6}
