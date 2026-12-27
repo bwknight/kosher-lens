@@ -62,7 +62,7 @@ export async function verdictFor(db: Db, product: Product, country: string, now 
       ? db.select({ l: listings, source: sources.name, sourceDate: imports.sourceDate }).from(listings)
           .innerJoin(imports, eq(imports.id, listings.importId)).innerJoin(sources, eq(sources.id, imports.sourceId))
           .where(and(eq(imports.status, "published"), eq(sources.country, country), or(byCode, byName)))
-          .orderBy(desc(byCode ? sql`(${byCode})` : sql`false`), desc(shared)).limit(200)
+          .orderBy(...(byCode ? [desc(sql`coalesce(${byCode}, false)`)] : []), desc(shared)).limit(200)
       : [],
   ]);
 

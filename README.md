@@ -38,12 +38,19 @@ cd server && npm run typecheck && npm test   # TEST_DATABASE_URL must name a dat
 iOS: run the `KosherLens` scheme's tests in Xcode. The `KosherLensUITests` scheme needs the demo server running. In the simulator, live mode can play a video in place of the camera with the launch argument `-liveVideo /path/to/shelf.mp4`.
 
 ## Deploy to Railway
-1. Create a project from the GitHub repository. Railway uses the `Dockerfile`.
-2. Add a Postgres service, and set `DATABASE_URL` to `${{Postgres.DATABASE_URL}}`.
-3. Add a volume mounted at `/data`. It holds product photos. Keep one replica.
-4. Set `ANTHROPIC_API_KEY`, `AI_DAILY_BUDGET_USD`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more).
-5. Generate a public domain, then open `/admin`.
-6. In the dashboard, open **Published lists**, fetch the Israeli register, review it and publish.
+`.railway/railway.ts` describes the project: the `api` service built from the `ver2` branch, Postgres, and a volume at `/data` for product photos. A push to `ver2` deploys automatically.
+
+```sh
+npm ci --prefix .railway
+railway login && railway link
+railway config plan          # preview
+railway config apply
+```
+
+Then, in the `api` service:
+1. Under **Variables**, add `ANTHROPIC_API_KEY`. Without it, only barcode scanning works.
+2. Read the generated `ADMIN_PASSWORD` there and sign in at `/admin` with `ADMIN_EMAIL`.
+3. In the dashboard, open **Published lists**, fetch the Israeli register, review it and publish.
 
 ## Build the app
 `ios/project.yml` is the source for the Xcode project. After changing it, or adding files, run `xcodegen generate` in `ios/`.
