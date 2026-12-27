@@ -40,6 +40,11 @@ describe("badges", () => {
     b.move(-0.2, 0.1); b.apply([item("a")], sent);
     expect(b.visible()[0]!.rect.x).toBeCloseTo(0.2); expect(b.visible()[0]!.rect.y).toBeCloseTo(0.5);
   });
+  it("keeps only the newest answer on a pack that was read differently", () => {
+    const b = new Badges(); b.apply([item("old"), item("beside", 0.6)], b.offset);
+    b.move(-0.2, 0); b.apply([item("new", 0.21, 0.41)], b.offset);
+    expect(b.visible().map((v) => v.lookup.product.id)).toEqual(["beside", "new"]);
+  });
   it("drops a badge after two missed frames, but not while it is off screen", () => {
     const b = new Badges(); b.apply([item("a")], b.offset);
     b.move(-0.6, 0); b.apply([], b.offset); b.apply([], b.offset); expect(b.visible()).toHaveLength(0);

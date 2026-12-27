@@ -35,6 +35,14 @@ final class KosherLensTests: XCTestCase {
         b.apply([], frameOffset: b.offset); XCTAssertTrue(b.visible.isEmpty)
     }
 
+    func testNewReadingReplacesTheOldOneOnTheSamePack() throws {
+        var b = Badges()
+        let new = UUID(), beside = UUID()
+        b.apply([try item(), try item(beside, x: 0.7)], frameOffset: b.offset)
+        b.apply([try item(new, x: 0.42)], frameOffset: b.offset)
+        XCTAssertEqual(Set(b.all.keys), [new, beside])
+    }
+
     func testDistantBadgesAreDropped() throws {
         var b = Badges()
         b.apply([try item()], frameOffset: b.offset)

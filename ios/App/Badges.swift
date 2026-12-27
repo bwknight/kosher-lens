@@ -31,12 +31,20 @@ struct Badges {
         let ids = Set(items.map(\.product.id))
         for (id, b) in all where !ids.contains(id) {
             let then = b.box.offsetBy(dx: frameOffset.x - b.seenAt.x, dy: frameOffset.y - b.seenAt.y)
+            // The same pack was read differently this time. Only the newest answer may stay on it.
+            if items.contains(where: { Self.samePlace($0.box.rect, then) }) { all[id] = nil; continue }
             guard CGRect(x: 0.1, y: 0.1, width: 0.8, height: 0.8).contains(then) else { continue }
             // It should have been in that frame. One miss can be a blurred frame; two means it's gone.
             all[id]!.misses += 1
             if all[id]!.misses >= 2 { all[id] = nil }
         }
         for i in items { all[i.product.id] = Badge(id: i.product.id, product: i.product, result: i.result, checking: i.checking, box: i.box.rect, seenAt: frameOffset) }
+    }
+
+    /// True when two boxes cover mostly the same area, so they are the same pack.
+    private static func samePlace(_ a: CGRect, _ b: CGRect) -> Bool {
+        let shared = a.intersection(b)
+        return !shared.isNull && shared.width * shared.height > 0.5 * min(a.width * a.height, b.width * b.height)
     }
 
     mutating func add(_ l: Lookup, box: CGRect, frameOffset: CGPoint) {

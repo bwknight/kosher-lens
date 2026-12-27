@@ -167,16 +167,22 @@ export function LiveMode({ country, paused, show, remember }: ModeProps) {
   // The video fills the view and is cropped, so frame positions are mapped the same way.
   const place = (r: Rect) => {
     const v = video.current, box = view.current;
-    if (!v?.videoWidth || !box) return { left: 0, top: 0 };
+    if (!v?.videoWidth || !box) return null;
     const k = Math.max(box.clientWidth / v.videoWidth, box.clientHeight / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
-    return { left: (box.clientWidth - w) / 2 + (r.x + r.width / 2) * w, top: (box.clientHeight - h) / 2 + (r.y + r.height / 2) * h };
+    const x = (box.clientWidth - w) / 2 + (r.x + r.width / 2) * w, y = (box.clientHeight - h) / 2 + (r.y + r.height / 2) * h;
+    if (x < 0 || y < 0 || x > box.clientWidth || y > box.clientHeight) return null;
+    // Near an edge, the badge moves inwards so that all of it can be read.
+    return { left: Math.max(88, Math.min(box.clientWidth - 88, x)), top: Math.max(44, Math.min(box.clientHeight - 44, y)) };
   };
   return (
     <main className="scan">
       <div className="camera" ref={view}>
         <video ref={video} playsInline muted aria-label={t("Live shelf")} />
-        {shown.map(({ lookup: l, rect }) => <button key={l.product.id} className="badge" style={place(rect)} onClick={() => show(l)}>
-          <VerdictTag verdict={l.result.verdict} checking={l.checking} /><span className="name" dir="auto">{titleOf(l.product)}</span></button>)}
+        {shown.map(({ lookup: l, rect }) => {
+          const at = place(rect);
+          return at && <button key={l.product.id} className="badge" style={at} onClick={() => show(l)}>
+            <VerdictTag verdict={l.result.verdict} checking={l.checking} /><span className="name" dir="auto">{titleOf(l.product)}</span></button>;
+        })}
         {state === "ready" && <p className="hint" role="status">{error || t(shown.length ? "Move closer to read small symbols" : "Move slowly along the shelf")}{busy && <i className="pulse" />}</p>}
         <CameraProblem state={state} retry={retry} />
       </div>

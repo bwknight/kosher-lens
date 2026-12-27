@@ -4,6 +4,11 @@ export interface Point { x: number; y: number }
 interface Badge { lookup: Lookup; box: Rect; seenAt: Point; misses: number }
 
 const shift = (b: Rect, dx: number, dy: number): Rect => ({ ...b, x: b.x + dx, y: b.y + dy });
+/** True when two boxes cover mostly the same area, so they are the same pack. */
+const samePlace = (a: Rect, b: Rect) => {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 && w * h > 0.5 * Math.min(a.width * a.height, b.width * b.height);
+};
 const inside = (b: Rect, m: number) => b.x >= m && b.y >= m && b.x + b.width <= 1 - m && b.y + b.height <= 1 - m;
 
 /**
@@ -36,7 +41,11 @@ export class Badges {
   apply(items: LiveItem[], frameOffset: Point) {
     const ids = new Set(items.map((i) => i.product.id));
     for (const [id, b] of this.all) {
-      if (ids.has(id) || !inside(this.position(b, frameOffset), 0.1)) continue;
+      if (ids.has(id)) continue;
+      const then = this.position(b, frameOffset);
+      // The same pack was read differently this time. Only the newest answer may stay on it.
+      if (items.some((i) => samePlace(i.box, then))) { this.all.delete(id); continue; }
+      if (!inside(then, 0.1)) continue;
       // It should have been in that frame. One miss can be a blurred frame; two means it's gone.
       if (++b.misses >= 2) this.all.delete(id);
     }
