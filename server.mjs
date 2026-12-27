@@ -59,7 +59,7 @@ export const server=createServer(async(req,res)=>{
   if(req.method==='GET'){
    if(path==='/health')return send(200,{ok:true})
    if(files.has(path)){
-    const type=path==='/'?'text/html;charset=utf-8':({js:'text/javascript',css:'text/css',txt:'text/plain',woff2:'font/woff2',gz:'application/gzip'})[path.split('.').pop()]
+    const type=path==='/'?'text/html;charset=utf-8':({svg:'image/svg+xml',js:'text/javascript',css:'text/css',txt:'text/plain',woff2:'font/woff2',gz:'application/gzip'})[path.split('.').pop()]
     res.writeHead(200,{'Content-Type':type,'Permissions-Policy':'camera=(self)',
      'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"})
     return res.end(files.get(path))

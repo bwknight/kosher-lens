@@ -10,7 +10,6 @@ let mode=0,epoch=0,stream,reader,detector,ocr,loading
 const seen=new Map()
 function say(message){
  $('#notice').textContent=message
- $('#hint').textContent=message=== 'Your results will appear here.'?hints[mode]:message
 }
 function add(parent,tag,text,style=''){
  const el=document.createElement(tag)
@@ -26,21 +25,10 @@ function stop(){
  stream=null
  video.srcObject=null
  video.hidden=canvas.hidden=true
- $('#art').removeAttribute('hidden')
  tags.replaceChildren()
  start.textContent=mode===1?'Choose or take photo':'Start camera'
  seen.clear()
 }
-function select(i){
- mode=i
- stop()
- document.querySelectorAll('nav button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===mode)))
- $('h1').textContent=titles[i]
- $('#hint').textContent=hints[i]
- say('Your results will appear here.')
-}
-document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>select(i))
-$('#clear').onclick=()=>{stop();results.replaceChildren();$('#digits').value='';say('Your results will appear here.')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stop()})
 window.addEventListener('pagehide',stop)
 function valid(n){
@@ -55,6 +43,9 @@ async function lookup(code,ticket){
   const p=await response.json()
   if(ticket!==epoch)return
   const card=document.createElement('article')
+  remember(p)
+  const warning=marketWarning(p)
+  if(warning)add(card,'p',warning)
   add(card,'span',p.status,colors[p.status])
   add(card,'h3',p.name||'Unknown product')
   add(card,'small',code)
@@ -64,6 +55,7 @@ async function lookup(code,ticket){
    if(p.expiry)add(card,'p','Valid through '+p.expiry+' UTC')
    if(p.source.startsWith('https://'))Object.assign(add(card,'a','Check source ↗'),{href:p.source,target:'_blank',rel:'noopener'})
   }else add(card,'p','No current verdict. This barcode is available for admin review.')
+  shoppingButton(card,p)
   results.prepend(card)
   results.scrollTop=0
   say('Check the exact variant, market and package markings.')
@@ -75,7 +67,7 @@ async function lookup(code,ticket){
   if(ticket===epoch){say(e.message);seen.delete(code)}
  }
 }
-$('form').onsubmit=e=>{
+$('#manual').onsubmit=e=>{
  e.preventDefault()
  stop()
  const code=$('#digits').value.replace(/[ -]/g,'')
@@ -152,7 +144,6 @@ start.onclick=async()=>{
   stream=media
   video.srcObject=media
   video.hidden=false
-  $('#art').setAttribute('hidden','')
   await video.play()
   if(ticket===epoch){say('Looking for barcodes…');frame(ticket)}
  }catch{if(ticket===epoch){stop();say('Camera unavailable. Allow camera access or choose Photo.')}}
@@ -198,7 +189,6 @@ $('#file').onchange=async e=>{
   if(ticket!==epoch)return
   draw(image)
   canvas.hidden=false
-  $('#art').setAttribute('hidden','')
   const hits=await detect()
   if(ticket!==epoch)return
   if(!hits.length)await readLabel(ticket)

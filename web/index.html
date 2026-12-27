@@ -1,48 +1,35 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KosherLens · Product scanner</title>
-<link rel="stylesheet" href="/style.css">
-<script defer src="/z.js"></script><script defer src="/scanner.js"></script>
-<header><strong><svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M4 13V8Q4 4 8 4H13M27 4H32Q36 4 36 8V13M36 27V32Q36 36 32 36H27M13 36H8Q4 36 4 32V27M12 20L18 26L29 14"/></svg>KosherLens</strong><a href="/admin">Admin ↗</a></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KosherLens • Product checker</title><link rel="stylesheet" href="/style.css"><script defer src="/icons.js"></script><script defer src="/z.js"></script><script defer src="/scanner.js"></script><script defer src="/home.js"></script></head><body><header><nav><strong><i data-lucide="scan"></i>Kosher<span>Lens</span></strong>
+<label class="language" dir="ltr"><i data-lucide="globe" aria-hidden="true"></i><select id="language" aria-label="Language">
+<option value="en" lang="en">English</option><option value="he" lang="he">עברית</option><option value="es" lang="es">Español</option>
+</select></label><button data-action="historyList" aria-label="History"><i data-lucide="history"></i></button><button data-action="help" aria-label="How it works"><i data-lucide="circle-help"></i></button></nav></header>
 <main>
-<section>
-<nav aria-label="Scan mode"><button aria-pressed="true">Barcode</button><button aria-pressed="false">Photo</button><button aria-pressed="false">Live shelf</button></nav>
-<div id="stage">
-<video autoplay muted playsinline hidden></video><canvas hidden></canvas>
-<svg id="art" viewBox="0 0 400 250" aria-hidden="true">
-<defs>
-<linearGradient id="jar"><stop stop-color="#c8dabe"/><stop offset=".38" stop-color="#fffde0"/><stop offset="1" stop-color="#c0cda8"/></linearGradient>
-<linearGradient id="box"><stop stop-color="#2ba28c"/><stop offset="1" stop-color="#137165"/></linearGradient>
-<pattern id="bars" width="21" height="45" patternUnits="userSpaceOnUse"><path stroke="#0c302e" d="M1 0V45M5 0V45M16 0V45"/><path stroke="#0c302e" stroke-width="3" d="M10 0V45M19 0V45"/></pattern>
-</defs>
-<ellipse cx="201" cy="214" rx="144" ry="12" fill="#051f20" opacity=".45"/>
-<g transform="rotate(9 255 160)"><path fill="#e3ad5b" d="M220 42H311L328 58V207L311 215H220Z"/><path fill="#ffc977" d="M220 42H311V215H220Z"/><path fill="#ffe2a4" d="M220 42L235 31H312L328 58L311 42Z"/><circle cx="265" cy="110" r="34" fill="#ffeecc"/><path fill="#d9804b" d="M265 136Q231 113 265 81Q299 113 265 136"/></g>
-<path fill="url(#box)" d="M128 39H232L249 66V211H111V66Z"/><path fill="#6ed7ac" d="M128 39H232L249 66H111Z"/><rect x="128" y="28" width="104" height="12" rx="4" fill="#a9ebbe"/>
-<path fill="#b7efab" d="M179 111Q148 113 146 82Q177 80 179 111M181 111Q181 83 212 80Q213 108 181 111"/>
-<rect x="126" y="123" width="108" height="70" rx="5" fill="#fffef3"/><rect x="136" y="133" width="88" height="40" fill="url(#bars)"/>
-<path stroke="#59736a" stroke-dasharray="4 3" stroke-width="5" d="M136 181H224"/>
-<rect x="54" y="130" width="68" height="85" rx="15" fill="url(#jar)"/><rect x="56" y="123" width="64" height="16" rx="4" fill="#ef8869"/><path fill="#eaa46c" d="M54 152H122V202H54Z"/><circle cx="88" cy="177" r="15" fill="#fff3ca"/>
-<path d="M28 65V43Q28 26 45 26H70M330 26H355Q372 26 372 43V65M372 185V207Q372 224 355 224H330M70 224H45Q28 224 28 207V185" fill="none" stroke="#9af0c7" stroke-width="4" stroke-linecap="round"/>
-</svg>
-<div id="tags"></div>
+<label class="country" for="country"><span id="flag" aria-hidden="true"></span><select id="country" aria-label="Country of purchase"><option value="" disabled selected>Choose a country</option></select><i data-lucide="chevron-down"></i></label><p id="source" aria-live="polite"></p>
+
+<div class="marketHero"><h1>Is it<br>kosher?</h1><img src="basket.svg" alt="" width="300" height="300"></div>
+<div class="actions">
+<button class="primary" data-action="scan"><i data-lucide="barcode"></i>Scan barcode</button>
+<button class="photoTile" data-action="photo"><i data-lucide="camera"></i>Take photo</button>
+<button class="shelfTile" data-action="startShelf"><i data-lucide="layout-grid"></i>Shelf mode</button>
 </div>
-<h1>Scan a barcode</h1>
-<p id="hint">Center the barcode in the camera view.</p>
-<button id="start">Start camera</button>
-<input id="file" type="file" accept="image/*" hidden>
-<form><input id="digits" aria-label="Barcode number" inputmode="numeric" placeholder="Enter barcode digits" required maxlength="20"><button>Check</button></form>
-</section>
-<aside>
-<div class="head"><h2>Scan results</h2><button id="clear">Clear</button></div>
-<p role="status" id="notice">Your results will appear here.</p>
-<div id="results"></div>
-<div class="key"><b>Reading your results</b>
-<p><i></i> Kosher · Reviewed approval</p>
-<p><i class="red"></i> Not kosher · Reviewed exclusion</p>
-<p><i class="amber"></i> Listed · Check regional restrictions</p>
-<p><i class="gray"></i> Unverified · No current decision</p>
-</div>
-</aside>
-</main>
-<footer>Images stay on your device. Lookups send the barcode and scan mode. <a href="/licenses.txt">Licenses</a></footer>
-</html>
+<button class="marketRow" id="basketOpen" data-action="shoppingBasket.open"><i data-lucide="shopping-basket"></i>Shopping list<i data-lucide="chevron-right"></i></button>
+<button class="manual marketRow" data-action="manual"><i data-lucide="grip"></i>Enter barcode manually<i data-lucide="chevron-right"></i></button>
+<button class="marketRow" data-action="guide"><i data-lucide="shield-check"></i>Symbol guide<i data-lucide="chevron-right"></i></button>
+<form id="productSearch" role="search">
+<label for="productName">Product name or brand</label>
+<div><input id="productName" type="search" dir="auto" placeholder="Search products" enterkeyhint="search" maxlength="150" required>
+<button type="submit" class="primary">Search</button></div>
+<small id="nameHint" role="status"></small> </form>
+<small class="syncNotice">Barcode lookups are sent to the dashboard. <button data-action="scanLog.panel">Details</button></small>
+<div class="grid"><button data-action="search"><span id="browse"></span><i data-lucide="external-link"></i></button></div>
+<button class="shelfStart" data-action="openStandards">My kosher preferences</button>
+<button class="shelfStart" id="shareControl" data-action="scanLog.panel">Dashboard sync</button><footer><span>v3</span> <i data-lucide="shield-check"></i> Photos stay on your device. <button data-action="help">Sources & privacy</button> <a href="/admin">Admin</a></footer></main>
+<dialog aria-labelledby="heading">
+<button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+<h2 id="heading"></h2><div id="panel"></div>
+<div id="scanner">
+<div id="stage"><video autoplay muted playsinline hidden></video><canvas hidden></canvas><div id="tags"></div></div>
+<button class="primary" id="start">Start camera</button>
+<input type="file" id="file" accept="image/*" hidden>
+<form id="manual"><input id="digits" aria-label="Barcode number" inputmode="numeric" placeholder="Enter barcode digits" required maxlength="20"><button class="primary">Check</button></form>
+<p id="notice" role="status"></p><div id="results"></div>
+</div></dialog></body></html>

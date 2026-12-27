@@ -35,7 +35,7 @@ try {
 } finally {server.close()}
 
 // Exercise browser assets without binding a socket.
-for(const [url,pattern] of [['/',/Scan a barcode/],['/admin',/Catalog administration/],['/scanner.js',/getUserMedia/],['/style.css',/Manrope/]]){
+for(const [url,pattern] of [['/',/Scan barcode/],['/admin',/Catalog administration/],['/scanner.js',/getUserMedia/],['/style.css',/Manrope/],['/basket.svg',/webp;base64/],['/home.js',/launch/],['/icons.js',/lucide/]]){
  const page=await new Promise(resolve=>server.emit('request',{method:'GET',url},{
   writeHead(status){assert.equal(status,200)},end(data){resolve(data.toString())}
  }))
