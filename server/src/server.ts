@@ -16,8 +16,7 @@ import { adminRoutes } from "./routes/admin.js";
 import { appRoutes, type Deps } from "./routes/app.js";
 
 export async function buildServer(deps: Deps, opts: { production: boolean; logger?: boolean }) {
-  // Railway adds exactly one proxy hop, so only the last forwarded address is trusted.
-  const app = Fastify({ logger: opts.logger ?? true, trustProxy: opts.production ? (_addr, hop) => hop < 1 : false, bodyLimit: 20_000_000 });
+  const app = Fastify({ logger: opts.logger ?? true, bodyLimit: 20_000_000 });
   app.setErrorHandler((err: Error & { statusCode?: number }, req, reply) => {
     if (err instanceof z.ZodError) return reply.code(400).send({ error: "bad_request", detail: z.prettifyError(err) });
     if (err instanceof BadImage) return reply.code(422).send({ error: "bad_image" });
@@ -27,7 +26,11 @@ export async function buildServer(deps: Deps, opts: { production: boolean; logge
   });
   await app.register(cookie);
   await app.register(multipart);
-  await app.register(rateLimit, { global: false });
+  await app.register(rateLimit, {
+    global: false,
+    // Railway's edge sets X-Real-IP to the visitor's address. The socket address is only an edge server.
+    keyGenerator: (req) => (opts.production && req.headers["x-real-ip"]?.toString()) || req.ip,
+  });
 
   app.get("/health", async () => { await deps.db.execute(sql`select 1`); return { ok: true }; });
   await app.register((a) => appRoutes(a, deps), { prefix: "/v1" });

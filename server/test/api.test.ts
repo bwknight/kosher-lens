@@ -7,13 +7,14 @@ import pg from "pg";
 import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { VisionUnavailable, type FrameReading, type PhotoReading, type SymbolReading, type Vision } from "../src/ai/vision.js";
-import { openDb } from "../src/db/index.js";
+import { openDb, type Db } from "../src/db/index.js";
 import { ImageStore } from "../src/images.js";
 import type { OffProduct } from "../src/openfoodfacts.js";
 import { buildServer, ensureAdmin } from "../src/server.js";
 
 const url = process.env.TEST_DATABASE_URL ?? "postgres://kosher@127.0.0.1:54329/kosher_test";
 const BAMBA = "7290000066318";
+let db: Db;
 let app: FastifyInstance, close: () => Promise<unknown>, dir: string, jpeg: Buffer, token: string, cookie: string;
 
 // Stand-ins for the AI and Open Food Facts. Each test sets what they return.
@@ -29,7 +30,7 @@ beforeAll(async () => {
   if (!/_test$/.test(new URL(url).pathname)) throw new Error("Refusing to reset a database whose name does not end in _test");
   const c = new pg.Client(url); await c.connect();
   await c.query("drop schema if exists drizzle cascade; drop schema public cascade; create schema public"); await c.end();
-  const opened = await openDb(url); close = opened.close;
+  const opened = await openDb(url); close = opened.close; db = opened.db;
   dir = await mkdtemp(join(tmpdir(), "kl-"));
   app = await buildServer({ db: opened.db, vision, lookup: () => give(off), store: new ImageStore(dir) }, { production: false, logger: false });
   await ensureAdmin(opened.db, { ADMIN_EMAIL: "Boss@example.com", ADMIN_PASSWORD: "correct horse battery" });
@@ -227,4 +228,13 @@ it("limits login attempts", async () => {
   const codes = [];
   for (let i = 0; i < 6; i++) codes.push((await app.inject({ method: "POST", url: "/admin/api/login", payload: { email: "x@example.com", password: "nope" } })).statusCode);
   expect(codes).toContain(429);
+});
+
+it("limits logins by visitor address behind Railway's edge", async () => {
+  const live = await buildServer({ db, vision, lookup: () => give(off), store: new ImageStore(dir) }, { production: true, logger: false });
+  const login = async (visitor: string, edge: string) => (await live.inject({ method: "POST", url: "/admin/api/login", remoteAddress: edge, headers: { "x-real-ip": visitor }, payload: { email: "x@example.com", password: "nope" } })).statusCode;
+  for (let i = 0; i < 5; i++) expect(await login("203.0.113.5", `100.64.0.${i}`)).toBe(401);
+  expect(await login("203.0.113.5", "100.64.0.99")).toBe(429);
+  expect(await login("203.0.113.6", "100.64.0.99")).toBe(401);
+  await live.close();
 });
