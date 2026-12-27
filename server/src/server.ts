@@ -39,6 +39,7 @@ export async function buildServer(deps: Deps, opts: { production: boolean; logge
   const dashboard = fileURLToPath(new URL("../../admin/dist", import.meta.url));
   if (existsSync(dashboard)) {
     await app.register(fastifyStatic, { root: dashboard, prefix: "/admin/" });
+    app.get("/", (_req, reply) => reply.redirect("/admin/"));
     app.get("/admin", (_req, reply) => reply.redirect("/admin/"));
     app.addHook("onSend", async (req, reply) => {
       if (!req.url.startsWith("/admin")) return;

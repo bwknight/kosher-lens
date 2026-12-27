@@ -238,3 +238,27 @@ it("limits logins by visitor address behind Railway's edge", async () => {
   expect(await login("203.0.113.6", "100.64.0.99")).toBe(401);
   await live.close();
 });
+
+it("carries a photo result over to live mode, but never to another variety", async () => {
+  const box = { x: 20, y: 20, width: 300, height: 400 };
+  const seen = (name: string, size: string | null) => ({ box, brand: "General Mills", name, nameEnglish: null, size, nameLegibility: "clear" as const, symbol: null });
+  const live = async (name: string, size: string | null) => { frame = { products: [seen(name, size)] }; return (await upload(`/live/frame?country=US&scan=${randomUUID()}`)).json().items[0]; };
+  // Seen on a shelf first, with no readable size, then photographed.
+  const first = await live("Cheerios", null);
+  expect(first.result.verdict).toBe("unverified");
+  photo = reading({ brand: "General Mills", name: "Cheerios", size: "NET WT 1 LB 2 OZ (18 OZ) (510g)", symbols: [clear] });
+  const shot = (await upload("/photo", { country: "US" })).json();
+  expect(shot.product.id).toBe(first.product.id);
+  expect((await live("Cheerios", "18 oz")).result.verdict).toBe("kosher");
+  expect((await live("Cheerios", null)).result.verdict).toBe("kosher");
+  expect((await live("Cheerios Honey Nut", "18 oz")).result.verdict).toBe("unverified");
+  expect((await live("Cheerios", "12 oz")).result.verdict).toBe("unverified");
+});
+
+it("does not stretch a verdict to a size it was not given for", async () => {
+  photo = reading({ brand: "Acme", name: "Crackers", size: null, symbols: [clear] });
+  const plain = (await upload("/photo", { country: "US" })).json();
+  photo = reading({ brand: "Acme", name: "Crackers", size: "200 g" });
+  const sized = (await upload("/photo", { country: "US" })).json();
+  expect(plain.result.verdict).toBe("kosher"); expect(sized.product.id).not.toBe(plain.product.id); expect(sized.result.verdict).toBe("unverified");
+});

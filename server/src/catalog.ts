@@ -1,4 +1,4 @@
-import { and, arrayOverlaps, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, arrayOverlaps, desc, eq, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 import type { Db } from "./db/index.js";
 import { barcodes, certifiers, decisions, imports, listings, products, scanItems, scans, sources, symbolSightings } from "./db/schema.js";
 import { identityKey, matchNames, sizeKey, tokens } from "./rules/match.js";
@@ -26,7 +26,17 @@ export async function productByIdentity(db: Db, i: Identity): Promise<Product | 
   if (!key) return null;
   const size = sizeKey(i.size, i.name, i.nameAlt);
   const rows = await db.select().from(products).where(eq(products.identityKey, key)).orderBy(desc(products.scanCount)).limit(20);
-  if (size) return rows.find((r) => r.sizeKey === size) ?? null;
+  if (size) {
+    const exact = rows.find((r) => r.sizeKey === size);
+    if (exact || rows.length !== 1 || rows[0]!.sizeKey) return exact ?? null;
+    // The only match was seen before without a size. Fill it in, unless a verdict already rests on it.
+    const [adopted] = await db.update(products).set({ size: i.size, sizeKey: size }).where(and(
+      eq(products.id, rows[0]!.id), isNull(products.sizeKey),
+      notExists(db.select().from(decisions).where(eq(decisions.productId, products.id))),
+      notExists(db.select().from(symbolSightings).where(eq(symbolSightings.productId, products.id))),
+    )).returning();
+    return adopted ?? null;
+  }
   return rows.find((r) => !r.sizeKey) ?? (rows.length === 1 ? rows[0]! : null);
 }
 

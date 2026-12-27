@@ -17,24 +17,30 @@ const Category = z.enum(["meat", "dairy", "pareve", "unknown"]);
 const SymbolSeen = z.object({
   certifier: z.string().nullable(), description: z.string(), legibility: Legibility, category: Category,
 });
+/** The model fills these separately, which keeps descriptive lines out of the name used for matching. */
+const Naming = { brand: z.string().nullable(), title: z.string().nullable(), variant: z.string().nullable(), description: z.string().nullable(), nameEnglish: z.string().nullable(), size: z.string().nullable() };
+type Named<T> = Omit<T, "title" | "variant" | "description"> & { name: string | null };
+function named<T extends { title: string | null; variant: string | null; description: string | null }>({ title, variant, description: _, ...rest }: T): Named<T> {
+  return { ...rest, name: title && [title, variant].filter(Boolean).join(" ") } as Named<T>;
+}
+
 const PhotoReading = z.object({
-  brand: z.string().nullable(), name: z.string().nullable(), nameEnglish: z.string().nullable(),
-  size: z.string().nullable(), barcode: z.string().nullable(), ingredients: z.string().nullable(),
+  ...Naming, barcode: z.string().nullable(), ingredients: z.string().nullable(),
   symbols: z.array(SymbolSeen),
   concerns: z.array(z.object({ ingredient: z.string(), severity: z.enum(["forbidden", "uncertain"]) })),
   symbolSideVisible: z.boolean(), summary: z.string(),
 });
-export type PhotoReading = z.infer<typeof PhotoReading>;
+export type PhotoReading = Named<z.infer<typeof PhotoReading>>;
 
 const PixelBox = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 const FrameReading = z.object({
   products: z.array(z.object({
-    box: PixelBox, brand: z.string().nullable(), name: z.string().nullable(), nameEnglish: z.string().nullable(), size: z.string().nullable(),
+    box: PixelBox, ...Naming,
     nameLegibility: Legibility,
     symbol: z.object({ certifier: z.string().nullable(), legibility: Legibility, box: PixelBox }).nullable(),
   })),
 });
-export type FrameReading = z.infer<typeof FrameReading>;
+export type FrameReading = { products: Named<z.infer<typeof FrameReading>["products"][number]>[] };
 
 const SymbolReading = z.object({ certifier: z.string().nullable(), legibility: Legibility, category: Category });
 export type SymbolReading = z.infer<typeof SymbolReading>;
@@ -65,13 +71,20 @@ Kosher symbols:
 
 const agencyList = (agencies: Agency[]) => `Agency list:\n${agencies.map((a) => `- ${a.slug}: ${a.name}. ${a.symbolDescription}`).join("\n")}`;
 
-const PHOTO = `All photos show one product. Transcribe the brand, the product name in its original language, an English version of the name, the net size, and the ingredient list. Include barcode digits only if all of them are readable. Use null for anything not visible.
+const NAMING = `Naming, so that the same product always gets the same words:
+- brand: the maker's or brand logo as printed, for example "General Mills".
+- title: only the product's main title in its original language, for example "Cheerios".
+- variant: the printed words that tell this product apart from others with the same title: flavour, variety, type, strength, percentage, "zero", "light", "gluten free". Example: "Honey Nut". Null if the pack shows none.
+- description: a line saying what kind of food it is, for example "toasted whole grain oat cereal" or "chocolate sandwich cookies". If unsure whether words are a variant or a description, use variant. Leave slogans and health claims out of every field.
+- nameEnglish: title and variant in English if they are printed in another language. Otherwise null.`;
+
+const PHOTO = `All photos show one product. Transcribe the names, the net size, and the ingredient list. Include barcode digits only if all of them are readable. Use null for anything not visible.
 In concerns, list visible ingredients that matter for kosher: "forbidden" for pork, lard, shellfish, blood, carmine/E120, insects or non-kosher meat species; "uncertain" for gelatin, glycerin, enzymes, rennet, wine or grape products, animal fat, mono- and diglycerides, unspecified flavourings and unsupervised cheese.
 symbolSideVisible is true if the photos show the part of the pack where a certification symbol would be. Keep summary to one short factual sentence.`;
 
-const FRAME = `The picture is one frame from a moving phone camera pointed at a shop shelf. List each distinct packaged food product whose front can be read, at most 12, largest first. Several identical packs side by side are one entry.
+const FRAME = `The picture is one frame from a moving phone camera pointed at a shop shelf. List each distinct packaged food product whose front can be read, at most 12, largest first. Several identical packs side by side are one entry. Packs may lie sideways or upside down.
 Give each product a tight bounding box in absolute pixels of this picture: x and y of the top left corner, then width and height. Use the same units for a symbol's box.
-Do not guess a name from colours or shape: use null and "unclear" if the words cannot be read. Give the size only if printed on the pack; ignore shelf price labels.`;
+Do not guess a name from colours or shape: use null and "unclear" if the words cannot be read. nameLegibility covers the variant too: use "partial" if there may be a variety name that you cannot read. Give the size only if printed on the pack; ignore shelf price labels.`;
 
 const CONFIRM = `The first picture is a product and the second is an enlargement of a possible kosher symbol on it. Identify that symbol.`;
 
@@ -81,8 +94,8 @@ export class ClaudeVision implements Vision {
     this.client = apiKey ? new Anthropic({ apiKey }) : null;
   }
 
-  readPhoto = (p: Picture[], a: Agency[]) => this.ask("photo", PHOTO_MODEL, PhotoReading, `${PHOTO}\n\n${agencyList(a)}`, p, 60_000, 8000);
-  readFrame = (p: Picture, a: Agency[]) => this.ask("live", LIVE_MODEL, FrameReading, `${FRAME}\nThe picture is ${p.width} by ${p.height} pixels.\n\n${agencyList(a)}`, [p], 15_000, 6000);
+  readPhoto = (p: Picture[], a: Agency[]) => this.ask("photo", PHOTO_MODEL, PhotoReading, `${PHOTO}\n\n${NAMING}\n\n${agencyList(a)}`, p, 60_000, 8000).then(named);
+  readFrame = (p: Picture, a: Agency[]) => this.ask("live", LIVE_MODEL, FrameReading, `${FRAME}\nThe picture is ${p.width} by ${p.height} pixels.\n\n${NAMING}\n\n${agencyList(a)}`, [p], 15_000, 6000).then((r) => ({ products: r.products.map(named) }));
   confirmSymbol = (product: Picture, symbol: Picture, a: Agency[]) => this.ask("confirm", PHOTO_MODEL, SymbolReading, `${CONFIRM}\n\n${agencyList(a)}`, [product, symbol], 30_000, 4000);
 
   private async ask<T extends z.ZodType>(purpose: string, model: Model, schema: T, text: string, pictures: Picture[], timeout: number, maxTokens: number): Promise<z.infer<T>> {
@@ -92,6 +105,8 @@ export class ClaudeVision implements Vision {
     try {
       const res = await this.client.messages.create({
         model, max_tokens: maxTokens, system: SHARED,
+        // Thinking triples the wait for a live frame. Opus still confirms every symbol before a badge turns green.
+        ...(purpose === "live" ? { thinking: { type: "disabled" as const } } : {}),
         output_config: { effort: "low", format: zodOutputFormat(schema) },
         messages: [{
           role: "user",

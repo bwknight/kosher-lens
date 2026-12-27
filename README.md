@@ -2,6 +2,8 @@
 
 An iPhone app that checks whether a product is kosher by barcode, photo or live shelf view, with a server and an admin dashboard.
 
+**[Open the admin dashboard](https://api-production-f0b42f44.up.railway.app/)** (sign-in required)
+
 - `server/`: TypeScript API (Fastify, Postgres). `src/rules/verdict.ts` is the only code that decides a verdict.
 - `admin/`: React dashboard, served by the server at `/admin`.
 - `ios/`: SwiftUI app for iOS 17 and later.

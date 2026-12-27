@@ -61,6 +61,10 @@ describe("matching", () => {
     expect(identityKey("Osem", "Bamba")).toBe(identityKey("OSEM", "osem bamba"));
   });
   const jacobs = n("ג'ייקובס קפה נמס אינטנס 190ג", "JACOBS DOUWE EGBERTS", null, "Jacobs Monarch Intense 190g");
+  it("reads pounds and ounces as one size", () => {
+    expect(sizeKey("NET WT 1 LB 2 OZ (18 OZ) (510g)")).toBe("510g"); expect(sizeKey("18 oz")).toBe("510g"); expect(sizeKey("2 lb")).toBe("907g");
+  });
+
   it("matches strictly on brand, words and size", () => {
     expect(matchNames(n("Monarch Intense", "Jacobs", "190 g"), jacobs)).toBe("strict");
     expect(matchNames(n("Monarch Intense", "Jacobs", "95 g"), jacobs)).toBe("near");

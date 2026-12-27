@@ -17,11 +17,15 @@ export function clean(text: string): string {
     .toLowerCase();
 }
 
+const POUNDS_OUNCES = /(\d+)\s*lbs?\.?\s*(\d+(?:\.\d+)?)\s*oz/gu;
+
 /** A normalised size such as "190g" or "4x100g"; null when absent. */
 export function sizeKey(...texts: (string | null | undefined)[]): string | null {
   for (const text of texts) {
     if (!text) continue;
-    for (const m of clean(text).matchAll(SIZE)) {
+    // "1 lb 2 oz" is one size, not two.
+    const joined = clean(text).replace(POUNDS_OUNCES, (_, lb, oz) => `${Number(lb) * 16 + Number(oz)} oz`);
+    for (const m of joined.matchAll(SIZE)) {
       const [unit, factor] = UNITS[m[3]!]!;
       const value = Number(m[2]!.replace(",", ".")) * factor;
       if (value > 0) return `${m[1] && m[1] !== "1" ? `${Number(m[1])}x` : ""}${Math.round(value)}${unit}`;
