@@ -1,0 +1,555 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0F6458EBC731275B859B5B1B /* Badges.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF58C9318CB889EEE7EFFB0B /* Badges.swift */; };
+		39A88EE9FA0164D8D4FC0CB4 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C93C20B2C7E75B8B0C88833A /* InfoPlist.xcstrings */; };
+		3E08D55D3681BA6EAF39DE3A /* KosherLensApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3151D9127C46D67ABEAC1B8 /* KosherLensApp.swift */; };
+		6D3D169577FA026F4B10BEA2 /* BarcodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222DD6FA78E1AEDE0601C0FC /* BarcodeView.swift */; };
+		73A4A7D05412691902384E80 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD12D2DCEEE201675DE00DCA /* API.swift */; };
+		79BBFB64F37D16E02A47D4E8 /* KosherLensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 304FBE60C3663A5E439F9314 /* KosherLensTests.swift */; };
+		7D0DC0B05C085AD64848464B /* BarcodeFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04CB5E4A32F0CC60C6098FC4 /* BarcodeFlowTests.swift */; };
+		888B77FE4D2EA4399DCA5608 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FCF687E7877DDEF0A71103DE /* PrivacyInfo.xcprivacy */; };
+		AC2ED7A8871E62BDCE27C42B /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 445DEB7299620826ABACF4F3 /* Models.swift */; };
+		B6438D7958A29C64C719EC67 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC82A1ADF29BEE839DC7AD7E /* Assets.xcassets */; };
+		C64C6577894E5092050BCADA /* FrameAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CC90C16F8444D281C20F5FB /* FrameAnalyzer.swift */; };
+		CB9631DCD1767A24EBC73A59 /* PhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 454F9B9510D3DEBC28C5895C /* PhotoView.swift */; };
+		CE7DAED94402105039BEB38A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 075A15B0A40CBE100C81E647 /* Localizable.xcstrings */; };
+		D5FC332DD44144B27869A25F /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F05046ABEC3CD057DF635A23 /* LiveView.swift */; };
+		FFE7002028BA24B1B70720F5 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A840883A39493AFAF257EDB4 /* ResultView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		8833B17BD39D5DC2387853BB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 301ED13FF09F581693B877EB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0FA1492CA7D7140C8D3C1D68;
+			remoteInfo = KosherLens;
+		};
+		D589A869CEFDE99CBD1D0068 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 301ED13FF09F581693B877EB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0FA1492CA7D7140C8D3C1D68;
+			remoteInfo = KosherLens;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		01561FCB44E6034EBF77FF4C /* KosherLens.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KosherLens.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		04CB5E4A32F0CC60C6098FC4 /* BarcodeFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeFlowTests.swift; sourceTree = "<group>"; };
+		075A15B0A40CBE100C81E647 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		0D2EE780287C3371EB547985 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		222DD6FA78E1AEDE0601C0FC /* BarcodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeView.swift; sourceTree = "<group>"; };
+		304FBE60C3663A5E439F9314 /* KosherLensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KosherLensTests.swift; sourceTree = "<group>"; };
+		445DEB7299620826ABACF4F3 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		454F9B9510D3DEBC28C5895C /* PhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoView.swift; sourceTree = "<group>"; };
+		55934B8283A2940A9015B9F0 /* KosherLensUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KosherLensUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5CC90C16F8444D281C20F5FB /* FrameAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameAnalyzer.swift; sourceTree = "<group>"; };
+		663DD55D317C89E5D75FF559 /* KosherLensTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KosherLensTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3151D9127C46D67ABEAC1B8 /* KosherLensApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KosherLensApp.swift; sourceTree = "<group>"; };
+		A840883A39493AFAF257EDB4 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		BF58C9318CB889EEE7EFFB0B /* Badges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Badges.swift; sourceTree = "<group>"; };
+		C93C20B2C7E75B8B0C88833A /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		CD12D2DCEEE201675DE00DCA /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+		DC82A1ADF29BEE839DC7AD7E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F05046ABEC3CD057DF635A23 /* LiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveView.swift; sourceTree = "<group>"; };
+		FCF687E7877DDEF0A71103DE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		45614F6BB0ACBE2725BF7D3C /* App */ = {
+			isa = PBXGroup;
+			children = (
+				CD12D2DCEEE201675DE00DCA /* API.swift */,
+				DC82A1ADF29BEE839DC7AD7E /* Assets.xcassets */,
+				BF58C9318CB889EEE7EFFB0B /* Badges.swift */,
+				222DD6FA78E1AEDE0601C0FC /* BarcodeView.swift */,
+				5CC90C16F8444D281C20F5FB /* FrameAnalyzer.swift */,
+				0D2EE780287C3371EB547985 /* Info.plist */,
+				C93C20B2C7E75B8B0C88833A /* InfoPlist.xcstrings */,
+				A3151D9127C46D67ABEAC1B8 /* KosherLensApp.swift */,
+				F05046ABEC3CD057DF635A23 /* LiveView.swift */,
+				075A15B0A40CBE100C81E647 /* Localizable.xcstrings */,
+				445DEB7299620826ABACF4F3 /* Models.swift */,
+				454F9B9510D3DEBC28C5895C /* PhotoView.swift */,
+				FCF687E7877DDEF0A71103DE /* PrivacyInfo.xcprivacy */,
+				A840883A39493AFAF257EDB4 /* ResultView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		8899DD877474ED62320A592D /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				04CB5E4A32F0CC60C6098FC4 /* BarcodeFlowTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		9022BDD08B32CED72A057916 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				01561FCB44E6034EBF77FF4C /* KosherLens.app */,
+				663DD55D317C89E5D75FF559 /* KosherLensTests.xctest */,
+				55934B8283A2940A9015B9F0 /* KosherLensUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D991B4656F9E8547BE7B0FD9 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				304FBE60C3663A5E439F9314 /* KosherLensTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		FEB3C8B99A636AF10EE136D8 = {
+			isa = PBXGroup;
+			children = (
+				45614F6BB0ACBE2725BF7D3C /* App */,
+				D991B4656F9E8547BE7B0FD9 /* Tests */,
+				8899DD877474ED62320A592D /* UITests */,
+				9022BDD08B32CED72A057916 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0FA1492CA7D7140C8D3C1D68 /* KosherLens */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD3A5F496280C60F5BF07F2E /* Build configuration list for PBXNativeTarget "KosherLens" */;
+			buildPhases = (
+				9B5A8FD55CFDA78465D14621 /* Sources */,
+				5CFC1C3148222345E6568ECC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KosherLens;
+			productName = KosherLens;
+			productReference = 01561FCB44E6034EBF77FF4C /* KosherLens.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7FDC0D365A923D0869791C3C /* KosherLensTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A603849984D142F5E88DF3D6 /* Build configuration list for PBXNativeTarget "KosherLensTests" */;
+			buildPhases = (
+				E84AE14A403563A497EC5C61 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0A16D60F9BD666869B8C7656 /* PBXTargetDependency */,
+			);
+			name = KosherLensTests;
+			productName = KosherLensTests;
+			productReference = 663DD55D317C89E5D75FF559 /* KosherLensTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		8F036CA1992BEE1813CE7A41 /* KosherLensUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B99DD4970F81D592AC7B2004 /* Build configuration list for PBXNativeTarget "KosherLensUITests" */;
+			buildPhases = (
+				D8AE66A1FA632C5752A86339 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1D3E2676A48BC8AB3523D6FC /* PBXTargetDependency */,
+			);
+			name = KosherLensUITests;
+			productName = KosherLensUITests;
+			productReference = 55934B8283A2940A9015B9F0 /* KosherLensUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		301ED13FF09F581693B877EB /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					0FA1492CA7D7140C8D3C1D68 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					7FDC0D365A923D0869791C3C = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					8F036CA1992BEE1813CE7A41 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+						TestTargetID = 0FA1492CA7D7140C8D3C1D68;
+					};
+				};
+			};
+			buildConfigurationList = 38CEB820F81A45659CA7E84E /* Build configuration list for PBXProject "KosherLens" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				he,
+			);
+			mainGroup = FEB3C8B99A636AF10EE136D8;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0FA1492CA7D7140C8D3C1D68 /* KosherLens */,
+				7FDC0D365A923D0869791C3C /* KosherLensTests */,
+				8F036CA1992BEE1813CE7A41 /* KosherLensUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5CFC1C3148222345E6568ECC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B6438D7958A29C64C719EC67 /* Assets.xcassets in Resources */,
+				39A88EE9FA0164D8D4FC0CB4 /* InfoPlist.xcstrings in Resources */,
+				CE7DAED94402105039BEB38A /* Localizable.xcstrings in Resources */,
+				888B77FE4D2EA4399DCA5608 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9B5A8FD55CFDA78465D14621 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				73A4A7D05412691902384E80 /* API.swift in Sources */,
+				0F6458EBC731275B859B5B1B /* Badges.swift in Sources */,
+				6D3D169577FA026F4B10BEA2 /* BarcodeView.swift in Sources */,
+				C64C6577894E5092050BCADA /* FrameAnalyzer.swift in Sources */,
+				3E08D55D3681BA6EAF39DE3A /* KosherLensApp.swift in Sources */,
+				D5FC332DD44144B27869A25F /* LiveView.swift in Sources */,
+				AC2ED7A8871E62BDCE27C42B /* Models.swift in Sources */,
+				CB9631DCD1767A24EBC73A59 /* PhotoView.swift in Sources */,
+				FFE7002028BA24B1B70720F5 /* ResultView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D8AE66A1FA632C5752A86339 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D0DC0B05C085AD64848464B /* BarcodeFlowTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E84AE14A403563A497EC5C61 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				79BBFB64F37D16E02A47D4E8 /* KosherLensTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0A16D60F9BD666869B8C7656 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0FA1492CA7D7140C8D3C1D68 /* KosherLens */;
+			targetProxy = 8833B17BD39D5DC2387853BB /* PBXContainerItemProxy */;
+		};
+		1D3E2676A48BC8AB3523D6FC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0FA1492CA7D7140C8D3C1D68 /* KosherLens */;
+			targetProxy = D589A869CEFDE99CBD1D0068 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2907C8471425F704925C1D5A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		4EBD7B86294BF7A86B7F69F9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				API_BASE_URL = "https://REPLACE-ME.up.railway.app";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kosherlens.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		80ECC8E483F25CDCB51CDE44 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				API_BASE_URL = "http://localhost:8099";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kosherlens.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		90A10F32D68DED79BCFA5049 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kosherlens.KosherLensUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = KosherLens;
+			};
+			name = Release;
+		};
+		91A96B012C18BCA392948EB1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kosherlens.KosherLensTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KosherLens.app/KosherLens";
+			};
+			name = Debug;
+		};
+		A52CEF25E8AD0948B3916439 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kosherlens.KosherLensUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = KosherLens;
+			};
+			name = Debug;
+		};
+		BD09736801FE1E76B63DC3D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.kosherlens.KosherLensTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KosherLens.app/KosherLens";
+			};
+			name = Release;
+		};
+		EEB343E994E4FECBBF27CB4E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		38CEB820F81A45659CA7E84E /* Build configuration list for PBXProject "KosherLens" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EEB343E994E4FECBBF27CB4E /* Debug */,
+				2907C8471425F704925C1D5A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A603849984D142F5E88DF3D6 /* Build configuration list for PBXNativeTarget "KosherLensTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				91A96B012C18BCA392948EB1 /* Debug */,
+				BD09736801FE1E76B63DC3D9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AD3A5F496280C60F5BF07F2E /* Build configuration list for PBXNativeTarget "KosherLens" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				80ECC8E483F25CDCB51CDE44 /* Debug */,
+				4EBD7B86294BF7A86B7F69F9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B99DD4970F81D592AC7B2004 /* Build configuration list for PBXNativeTarget "KosherLensUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A52CEF25E8AD0948B3916439 /* Debug */,
+				90A10F32D68DED79BCFA5049 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 301ED13FF09F581693B877EB /* Project object */;
+}

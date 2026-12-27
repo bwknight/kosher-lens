@@ -1,0 +1,846 @@
+{
+ "sourceLanguage": "en",
+ "version": "1.0",
+ "strings": {
+  "Kosher": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "כשר"
+     }
+    }
+   }
+  },
+  "Not kosher": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "לא כשר"
+     }
+    }
+   }
+  },
+  "Unverified": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "לא מאומת"
+     }
+    }
+   }
+  },
+  "Checked by our team.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "נבדק על ידי הצוות שלנו."
+     }
+    }
+   }
+  },
+  "Our team looked at this product and couldn't confirm it.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "הצוות שלנו בדק את המוצר ולא הצליח לאשר אותו."
+     }
+    }
+   }
+  },
+  "Listed as kosher by a kashrut organization.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מופיע כמוצר כשר ברשימה של גוף כשרות."
+     }
+    }
+   }
+  },
+  "Listed as not kosher by a kashrut organization.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מופיע כמוצר לא כשר ברשימה של גוף כשרות."
+     }
+    }
+   }
+  },
+  "A recognized kosher symbol was read on the package.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "זוהה על האריזה סמל כשרות מוכר."
+     }
+    }
+   }
+  },
+  "Our sources disagree about this product.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "המקורות שלנו חלוקים לגבי המוצר הזה."
+     }
+    }
+   }
+  },
+  "A non-kosher ingredient was read on this package, despite other signs that it's kosher.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "על האריזה זוהה רכיב לא כשר, למרות סימנים אחרים לכשרות."
+     }
+    }
+   }
+  },
+  "Only certain lots of this product are listed. Check the lot details below.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "רק אצוות מסוימות של המוצר מופיעות ברשימה. בדקו את פרטי האצווה למטה."
+     }
+    }
+   }
+  },
+  "This product was listed, but the listing has expired.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "המוצר הופיע ברשימה, אבל תוקף הרישום פג."
+     }
+    }
+   }
+  },
+  "A non-kosher ingredient was read on this package.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "על האריזה זוהה רכיב לא כשר."
+     }
+    }
+   }
+  },
+  "We found no certification for this product. It has been sent for review.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "לא מצאנו אישור כשרות למוצר הזה. הוא הועבר לבדיקה."
+     }
+    }
+   }
+  },
+  "Can't reach KosherLens. Check your connection and try again.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "אין חיבור ל-KosherLens. בדקו את החיבור לרשת ונסו שוב."
+     }
+    }
+   }
+  },
+  "That barcode wasn't read correctly. Try again.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "הברקוד לא נקרא כראוי. נסו שוב."
+     }
+    }
+   }
+  },
+  "This barcode was printed by the store, so it can't identify the product. Take a photo instead.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "הברקוד הזה הודפס בחנות ואינו מזהה את המוצר. צלמו את המוצר במקום זאת."
+     }
+    }
+   }
+  },
+  "Photo reading has reached its daily limit. Barcode scanning still works.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "זיהוי התמונות הגיע למגבלה היומית. סריקת ברקוד עדיין פועלת."
+     }
+    }
+   }
+  },
+  "Photo reading isn't available right now. Barcode scanning still works.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "זיהוי תמונות אינו זמין כרגע. סריקת ברקוד עדיין פועלת."
+     }
+    }
+   }
+  },
+  "That photo couldn't be read. Try another one.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "לא ניתן לקרוא את התמונה. נסו תמונה אחרת."
+     }
+    }
+   }
+  },
+  "Too many scans at once. Wait a minute and try again.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "יותר מדי סריקות בבת אחת. המתינו דקה ונסו שוב."
+     }
+    }
+   }
+  },
+  "Something went wrong. Try again.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "משהו השתבש. נסו שוב."
+     }
+    }
+   }
+  },
+  "Barcode": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ברקוד"
+     }
+    }
+   }
+  },
+  "Photo": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "תמונה"
+     }
+    }
+   }
+  },
+  "Live shelf": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מדף חי"
+     }
+    }
+   }
+  },
+  "History": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "היסטוריה"
+     }
+    }
+   }
+  },
+  "Settings": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "הגדרות"
+     }
+    }
+   }
+  },
+  "Before you use the camera": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "לפני השימוש במצלמה"
+     }
+    }
+   }
+  },
+  "Agree and continue": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "אישור והמשך"
+     }
+    }
+   }
+  },
+  "Barcode scanning works without this.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "סריקת ברקוד פועלת גם בלי האישור."
+     }
+    }
+   }
+  },
+  "Photos and live camera frames are sent to our server and to Anthropic, an AI company, to read product names, ingredients and kosher symbols.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "תמונות ופריימים מהמצלמה נשלחים לשרת שלנו ול-Anthropic, חברת בינה מלאכותית, כדי לקרוא שמות מוצרים, רכיבים וסמלי כשרות."
+     }
+    }
+   }
+  },
+  "Product photos are kept on our server for review. Anthropic may keep them for up to 30 days. Location data is removed.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "תמונות מוצרים נשמרות בשרת שלנו לצורך בדיקה. Anthropic עשויה לשמור אותן עד 30 יום. נתוני מיקום מוסרים."
+     }
+    }
+   }
+  },
+  "You don't need an account. Scans are linked only to a random ID for this phone. Avoid photographing people.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "אין צורך בחשבון. הסריקות מקושרות רק למזהה אקראי של הטלפון. הימנעו מצילום אנשים."
+     }
+    }
+   }
+  },
+  "Unknown product": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מוצר לא מוכר"
+     }
+    }
+   }
+  },
+  "Add a photo of the side with the kosher symbol for a better answer.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "הוסיפו תמונה של הצד שבו מופיע סמל הכשרות לקבלת תשובה טובה יותר."
+     }
+    }
+   }
+  },
+  "Take a photo of the package": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "צילום האריזה"
+     }
+    }
+   }
+  },
+  "Report a wrong result": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "דיווח על תוצאה שגויה"
+     }
+    }
+   }
+  },
+  "Always check the symbol on the package yourself. Certification can change.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "בדקו תמיד בעצמכם את הסמל על האריזה. הכשרות עשויה להשתנות."
+     }
+    }
+   }
+  },
+  "Done": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "סיום"
+     }
+    }
+   }
+  },
+  "Certified by": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "בהשגחת"
+     }
+    }
+   }
+  },
+  "Category": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "סוג"
+     }
+    }
+   }
+  },
+  "Source": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מקור"
+     }
+    }
+   }
+  },
+  "Date": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "תאריך"
+     }
+    }
+   }
+  },
+  "Conditions": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "תנאים"
+     }
+    }
+   }
+  },
+  "Ingredients to check": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "רכיבים לבדיקה"
+     }
+    }
+   }
+  },
+  "Similar products on kosher lists (not a match)": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מוצרים דומים ברשימות כשרות (לא התאמה)"
+     }
+    }
+   }
+  },
+  "Meat": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "בשרי"
+     }
+    }
+   }
+  },
+  "Dairy": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "חלבי"
+     }
+    }
+   }
+  },
+  "Pareve": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "פרווה"
+     }
+    }
+   }
+  },
+  "Fish": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "דגים"
+     }
+    }
+   }
+  },
+  "Kosher for Passover": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "כשר לפסח"
+     }
+    }
+   }
+  },
+  "Kosher for Passover (kitniyot)": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "כשר לפסח לאוכלי קטניות"
+     }
+    }
+   }
+  },
+  "What is wrong?": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מה שגוי?"
+     }
+    }
+   }
+  },
+  "Cancel": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ביטול"
+     }
+    }
+   }
+  },
+  "Send": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "שליחה"
+     }
+    }
+   }
+  },
+  "No scans yet": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "אין עדיין סריקות"
+     }
+    }
+   }
+  },
+  "Products you scan appear here.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מוצרים שתסרקו יופיעו כאן."
+     }
+    }
+   }
+  },
+  "Clear": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ניקוי"
+     }
+    }
+   }
+  },
+  "Country": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מדינה"
+     }
+    }
+   }
+  },
+  "Published kosher lists apply only in their own country, so choose where you are shopping.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "רשימות כשרות תקפות רק במדינה שלהן, לכן בחרו היכן אתם קונים."
+     }
+    }
+   }
+  },
+  "Privacy": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "פרטיות"
+     }
+    }
+   }
+  },
+  "Allow photo and live scanning": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "אישור סריקת תמונות ומדף חי"
+     }
+    }
+   }
+  },
+  "Sources": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מקורות"
+     }
+    }
+   }
+  },
+  "Product names: Open Food Facts (ODbL)": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "שמות מוצרים: Open Food Facts (ODbL)"
+     }
+    }
+   }
+  },
+  "Israel: Chief Rabbinate open data": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ישראל: נתונים פתוחים של הרבנות הראשית"
+     }
+    }
+   }
+  },
+  "Camera not available": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "המצלמה אינה זמינה"
+     }
+    }
+   }
+  },
+  "Allow camera access in Settings, or type the barcode below.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "אשרו גישה למצלמה בהגדרות, או הקלידו את הברקוד למטה."
+     }
+    }
+   }
+  },
+  "Type a barcode": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "הקלדת ברקוד"
+     }
+    }
+   }
+  },
+  "Look up": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "חיפוש"
+     }
+    }
+   }
+  },
+  "1. Photograph the front of the package.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "1. צלמו את חזית האריזה."
+     }
+    }
+   }
+  },
+  "2. Photograph the kosher symbol up close.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "2. צלמו את סמל הכשרות מקרוב."
+     }
+    }
+   }
+  },
+  "3. Photograph the ingredients (optional).": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "3. צלמו את רשימת הרכיבים (לא חובה)."
+     }
+    }
+   }
+  },
+  "Ready to check.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "מוכן לבדיקה."
+     }
+    }
+   }
+  },
+  "Remove photo": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "הסרת תמונה"
+     }
+    }
+   }
+  },
+  "Take photo": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "צילום"
+     }
+    }
+   }
+  },
+  "Choose photos": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "בחירת תמונות"
+     }
+    }
+   }
+  },
+  "Check product": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "בדיקת המוצר"
+     }
+    }
+   }
+  },
+  "Product photo": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "צילום מוצר"
+     }
+    }
+   }
+  },
+  "Live scanning isn't available": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "סריקה חיה אינה זמינה"
+     }
+    }
+   }
+  },
+  "Move slowly along the shelf": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "התקדמו לאט לאורך המדף"
+     }
+    }
+   }
+  },
+  "Move closer to read small symbols": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "התקרבו כדי לקרוא סמלים קטנים"
+     }
+    }
+   }
+  },
+  "Checking symbol": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "בודק סמל"
+     }
+    }
+   }
+  },
+  "Allow camera access for KosherLens in the Settings app.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "אשרו ל-KosherLens גישה למצלמה באפליקציית ההגדרות."
+     }
+    }
+   }
+  },
+  "This device has no camera that KosherLens can use.": {
+   "localizations": {
+    "he": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "אין במכשיר הזה מצלמה ש-KosherLens יכול להשתמש בה."
+     }
+    }
+   }
+  }
+ }
+}

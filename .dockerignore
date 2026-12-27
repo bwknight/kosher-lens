@@ -1,0 +1,7 @@
+**
+!server
+!admin
+**/node_modules
+**/dist
+**/data
+**/.env*
