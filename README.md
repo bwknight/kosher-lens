@@ -38,7 +38,7 @@ cd server && npm run typecheck && npm test   # TEST_DATABASE_URL must name a dat
 iOS: run the `KosherLens` scheme's tests in Xcode. The `KosherLensUITests` scheme needs the demo server running. In the simulator, live mode can play a video in place of the camera with the launch argument `-liveVideo /path/to/shelf.mp4`.
 
 ## Deploy to Railway
-`.railway/railway.ts` describes the project: the `api` service built from the `ver2` branch, Postgres, and a volume at `/data` for product photos. A push to `ver2` deploys automatically.
+`.railway/railway.ts` describes the project: the `api` service built from the `ver2` branch, Postgres, and a volume at `/data` for product photos. Pushes to `ver2` deploy automatically only if a Railway project member has connected a GitHub account with access to this repository. Otherwise run `railway redeploy --service api --from-source`.
 
 ```sh
 npm ci --prefix .railway

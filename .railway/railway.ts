@@ -2,7 +2,8 @@ import { defineRailway, github, postgres, project, service, volume } from "railw
 
 export default defineRailway(() => {
   const db = postgres("postgres");
-  const photos = volume("photos");
+  // Keep these as they are: changing the region or shrinking the volume can lose photos.
+  const photos = volume("photos", { region: "iad", sizeMB: 500 });
   const api = service("api", {
     source: github("bwknight/kosher-lens", { branch: "ver2" }),
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile", watchPatterns: ["server/**", "admin/**", "Dockerfile", ".dockerignore"] },
