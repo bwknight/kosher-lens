@@ -221,7 +221,7 @@ async function scan(samePackage=false) {
         );
         let n = wide ? decode(turn(c)) || decode(c) : decode(c);
         if(!n && wide && attempts%9===0 && typeof photoBarcode==="function")n=photoBarcode(c).code;
-        if (n) return lookup(n,false,"","",previous);
+        if (n) return lookup(n,!!previous?.fromPhoto,previous?.q||"",previous?.text||"",previous);
       }
       setTimeout(frame, 230);
     }
@@ -898,7 +898,7 @@ function openSnack(index,pack=null){
   show("Check your Bamba",
     '<div class="status yes registryVerdict"><div>Kosher listing'+(classic80?' · Pareve':'')+
     '<small>Badatz Edah HaChareidis Jerusalem</small><small>Check the seal on your bag</small></div></div>'+
-    '<h3>'+esc(name)+'</h3><small dir="rtl">אסם · במבה '+s.he+'</small>'+
+    markReport(context.marks||[])+'<h3>'+esc(name)+'</h3><small dir="rtl">אסם · במבה '+s.he+'</small>'+
     (pack?'<p>Matched by barcode · '+esc(n)+'</p>':'<p>Selected by name · Package not verified</p>')+
     '<p>Check the variety and the בד״ץ העדה החרדית ירושלים mark. Follow the package for dairy or pareve status and Passover restrictions.</p>'+
     context.localSource+'<small>Manufacturer listing checked 2026-12-21</small>'+
@@ -937,10 +937,10 @@ function domesticPackage(n){
     source:"https://www.badatz.biz/biz/שוקולד-אופנהיימר/",
     identitySource:"https://wizstore.co.il/p/7290002564928"};
 }
-async function checkSugatSugar(n,product){
-  context={n,q:product.name,exact:false};
+async function checkSugatSugar(n,product,photo={}){
+  context={...photo,n,q:product.name,exact:false};
   save(product.name,product.shelfStatus,n,product.name);
-  show("Product identified",(globalThis.scanLog?.resultStatus(product.name,n)||"")+'<h3>'+esc(product.name)+'</h3><p dir="rtl" lang="he">'+esc(product.hebrew)+'</p><small>'+esc(n)+' · '+link(product.identitySource,"Sugat product page")+'</small>'+
+  show("Product identified",(globalThis.scanLog?.resultStatus(product.name,n)||"")+markReport(photo.marks||[])+'<h3>'+esc(product.name)+'</h3><p dir="rtl" lang="he">'+esc(product.hebrew)+'</p><small>'+esc(n)+' · '+link(product.identitySource,"Sugat product page")+'</small>'+
     '<p>Sugat is the importer on these records. Compare the manufacturer and country of origin on your package, then check the conditions in that record.</p><div id="sugarRecords" aria-live="polite">Checking the import register…</div>');
   const ticket=run;
   try{
@@ -958,14 +958,18 @@ async function checkSugatSugar(n,product){
     $("#sugarRecords").innerHTML=matches.length?'<strong>Which manufacturer and origin are printed on your package?</strong>'+matches.join("")+'<p>Different or missing details? Kosher status remains unverified.</p>':'<p>No current Sugat white sugar record found in this snapshot. Check the package and the authority.</p>';
   }catch{if(run===ticket)$("#sugarRecords").textContent="Certification lookup unavailable. Check the package and the authority."}
 }
-function checkDomesticPackage(n,product){
-  context={n,q:product.name,exact:false};
-  const label='Product identified · Check package seal';
+function checkDomesticPackage(n,product,photo={}){
+  context={...photo,n,q:product.name,exact:false};
+  const marks=photo.marks||[],seal=marks.length===1&&marks[0];
+  const matched=photo.fromPhoto && seal && seal.name===product.authority &&
+    seal.score>=.85 && (!seal.designation||seal.designation==='Pareve') &&
+    !/חלבי|בשרי|לא\s+כשר|\b(?:dairy|meat|not kosher)\b/i.test(photo.text||'');
+  const label=matched?'Kosher listing · Matching seal detected · Check sealed package':'Product identified · Check package seal';
   save(product.name,label,n,product.name);
   const details='<h3>'+esc(product.name)+'</h3><small>'+esc(n)+' · '+link(product.identitySource,'Product identification')+'</small>'+
     '<p>Badatz Beit Yosef lists Oppenheimer Chocolate as <strong>mehadrin pareve</strong>. Its supervision covers sealed packages bearing its own seal (בד״ץ בית יוסף).</p>'+
     '<p>'+link(product.source,'Read the manufacturer listing and seal requirement')+'</p>';
-  show("Check the sealed package",'<div class="status">'+label+'</div>'+(globalThis.scanLog?.resultStatus(product.name,n)||'')+details+
+  show("Check the sealed package",'<div class="status'+(matched?' yes registryVerdict':'')+'">'+label+'</div>'+markReport(marks)+(globalThis.scanLog?.resultStatus(product.name,n)||'')+details+
     '<p>Is this the sealed 250 g package with the Badatz Beit Yosef seal?</p>'+
     '<button id="packageYes" class="primary">Yes, I see the seal</button><button id="packageUnsure" class="white">No or unsure</button>',product.authority);
   const resolve=confirmed=>{
@@ -1026,20 +1030,21 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       '<p>Verify the seal, lot and expiry on this package. Check the official list for restrictions.</p>'+
       button("Check official list","openCatalogResult()")+again);
   }
+  const photo={fromPhoto,marks,evidence,text:raw};
   if(domestic?.identityOnly){
     const note=domestic.identityProvider==="Top Pharm"?ilLocal.saltNote():"Check the original package";
     return checkName(domestic.hebrew,n,raw,domestic.name,note,fromPhoto,false,false,marks,evidence,domestic.identityProvider||"Pricez");
   }
   if(domestic?.ilRow){
-    context={n,q:domestic.ilRow.name,fromPhoto,marks,evidence};
+    context={...photo,n,q:domestic.ilRow.name};
     return ilLocal.open(domestic.ilRow.id);
   }
   if(domestic?.snack){
-    context={n,q:domestic.name,fromPhoto,marks,evidence};
+    context={...photo,n,q:domestic.name};
     return openSnack(osemSnacks.indexOf(domestic.snack),domestic);
   }
-  if(domestic?.importer)return checkSugatSugar(n,domestic);
-  if(domestic)return checkDomesticPackage(n,domestic);
+  if(domestic?.importer)return checkSugatSugar(n,domestic,photo);
+  if(domestic)return checkDomesticPackage(n,domestic,photo);
   const local=typeof regional==="function"&&regional(n);
   if(local?.row!=null){
     show("Checking import record…","");const ticket=run;
@@ -1124,10 +1129,13 @@ async function checkName(
   context = { q, n, text, label, reason, fromPhoto, familyOnly, marks, evidence, identificationSource };
   let { kind } = area(),
     intro = n || text;
-  if (intro || fromPhoto) save(label || q || n || "Photo", "Unverified", n, q, label || "");
+  const claim=fromPhoto&&typeof printedKosher==='function'?printedKosher(context):'';
+  if (intro || fromPhoto) save(label || q || n || "Photo", claim?"Label claim · Check package":"Unverified", n, q, label || "");
   show(
     saltHint ? "Possible product" : retailID ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
-    (saltHint ? verdict(saltHint+(document.documentElement?.lang==="he"?" · 50% · 250 גרם":" · 50% · 250 g"),ilLocal.saltNote()) : retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified")+signalSummary() : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") + signalSummary() : "") +
+    '<div id="packageClaim">'+claim+'</div><div id="initialResult"'+(claim?' hidden':'')+'>'+
+    (saltHint ? verdict(saltHint+(document.documentElement?.lang==="he"?" · 50% · 250 גרם":" · 50% · 250 g"),ilLocal.saltNote()) : retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified") : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") : "") +
+      '</div>'+((intro||fromPhoto)&&(!saltHint||marks.length)?signalSummary():'') +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +

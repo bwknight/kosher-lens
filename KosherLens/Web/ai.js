@@ -14,8 +14,10 @@ async function attachAI(input,n,photo,ticket){
   area.dir=lang==='he'?'rtl':'ltr';
   area.className='aiCheck';
   area.setAttribute('aria-live','polite');
-  const target=box.querySelector('.verdict');
-  if(target)target.after(area);else input.before(area);
+  const target=box.querySelector('#initialResult .verdict')||box.querySelector('.verdict');
+  const claim=box.querySelector('#packageClaim');
+  const result=box.querySelector('#initialResult');
+  if(result)result.after(area);else if(target)target.after(area);else input.before(area);
   function add(tag,text,cls=''){
     const el=document.createElement(tag);el.textContent=text;el.className=cls;area.append(el);return el;
   }
@@ -96,10 +98,17 @@ async function attachAI(input,n,photo,ticket){
         picker();return;
       }
       const listed=data.finding==='listed',maker=data.finding==='manufacturer';
+      if((listed||maker||data.finding==='warning')&&claim)claim.replaceChildren();
+      if(result)result.hidden=!!claim?.textContent;
       if((listed||maker)&&target?.classList.contains('unknown'))target.style.display='none';
+      if(listed||maker){
+        context.sourceListing=true;
+        const name=context.label||context.q||n||"Photo";
+        save(name,listed?'Kosher listing · Check package':'Manufacturer states kosher · Check package',n,context.q,context.label||'');
+      }
       const headline=listed?tr('Kosher · Certifier listing','כשר · רישום גוף כשרות','Kosher · Lista del certificador'):
         maker?tr('Manufacturer states kosher','כשר לפי היצרן','Kosher según el fabricante'):unknown;
-      add('strong','AI · '+headline,listed?'verdict yes':'');
+      add('strong','AI · '+headline,listed||maker?'verdict yes':'');
       if(listed||maker){
         add('p',tr('Check the package and the conditions below.','בדקו את האריזה ואת התנאים שלהלן.','Comprueba el envase y las condiciones indicadas.'));
         if(data.conditions)add('p',data.conditions).dir='auto';
@@ -120,6 +129,7 @@ async function attachAI(input,n,photo,ticket){
       if(data.mark)add('p',tr('Possible mark','סמל אפשרי','Posible símbolo')+' · '+data.mark);
       if(!n&&data.code)button(tr('Check printed number','בדיקת המספר המודפס','Comprobar número')+' '+data.code,()=>lookup(data.code));
       if(listed||maker||data.mark)conflict=true;
+      if(data.finding==='warning'){context.warning=true;conflict=true}
       if(data.finding==='warning')add('p',tr('Possible alert. Review the source.','התראה אפשרית. בדקו את המקור.','Posible alerta. Consulta la fuente.'));
       for(const url of data.links||[]){
         const a=add('a',new URL(url).hostname);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.display='block';

@@ -389,8 +389,8 @@ function drawShelfBox(){
 function openShelfItem(i){
   const s=shelfSession,b=s.boxes[i];s.active=i;globalThis.scanLog?.resume(b.scanEvent);
   const c=shelfCrop(s.src,b,2200);
-  original=photoSource=c;packageMarks=[];context=null;
-  if(b.code)return lookup(b.code,true,'','',{marks:safeDetect(c)},'shelf');
+  original=photoSource=c;packageMarks=safeDetect(c);context={fromPhoto:true,marks:packageMarks};
+  if(b.code)return lookup(b.code,true,'','',{marks:packageMarks},'shelf');
   if(b.needsRescan)return show("Barcode incomplete or unclear",
     "<p>Step back until both ends of one barcode are visible. If another package covers it, move the package or type all digits.</p>"+
     button("Scan again","scan(true)","primary")+button("Type barcode","manual()")+button("Read package label","readShelfLabel("+i+")"));
@@ -408,7 +408,7 @@ function readShelfLabel(i){
 function checkShelfSuggestion(i,j){
   const s=shelfSession,item=s?.boxes[i],name=item?.candidates?.[j];
   if(!name||s.active!==i)return;
-  return checkName(name,"","","","Check the exact product in the selected country’s list.",true,false,false,[],name);
+  return checkName(name,"","","","Check the exact product in the selected country’s list.",true,false,false,packageMarks,name);
 }
 function shelfReturn(){
   if(!shelfSession)return;

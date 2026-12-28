@@ -84,6 +84,20 @@ for(const query of ["Sugat White Sugar","סוגת סוכר לבן","Sugat White 
 market="CA";assert(!visualNames([{i:0,score:.86}],[{marca:"Foreign"}]).length);market="IL";
 await lookup("7290002564928");assert(box.innerHTML.includes("Badatz Beit Yosef"));assert(!box.innerHTML.includes("suggestions"));assert(!box.innerHTML.includes('class="status yes'));
 $("#packageUnsure").onclick();assert(box.innerHTML.includes("Unverified"));await lookup("07290002564928");$("#packageYes").onclick();assert(box.innerHTML.includes("Kosher · Pareve · Seal confirmed by you"));assert.equal(codeInfo("7290002564928",data).type,"review");
+const sealFixture={name:'Badatz Beit Yosef',score:.96,designation:'Pareve'};
+await lookup('7290002564928',true,'','',{marks:[sealFixture]});
+assert(box.innerHTML.includes('Matching seal detected'));
+assert(box.innerHTML.includes('packageYes'));
+assert.equal(context.marks[0].name,sealFixture.name);
+for(const wrong of [{designation:'D'},{score:.60},{name:'OU'}]){
+  await lookup('7290002564928',true,'','',{marks:[{...sealFixture,...wrong}]});
+  assert(!box.innerHTML.includes('Matching seal detected'));
+}
+const labelFixture={fromPhoto:true,q:'Example 250 g',text:'Kosher Dairy',marks:[{name:'OU',designation:'D',score:.92}]};
+assert(printedKosher(labelFixture).includes('Kosher according to label'));
+assert(printedKosher({...labelFixture,text:'כשר חלבי'}));
+for(const change of [{text:'Not kosher dairy'},{text:'Kosher Pareve'},{text:'Kosher Dairy\\nKosher Pareve'},{familyOnly:true},{warning:true},{q:''},{marks:[]},{marks:[...labelFixture.marks,sealFixture]}])
+  assert(!printedKosher({...labelFixture,...change}));
 market="US";assert(!domesticPackage("7290002564928"));market="IL";assert(!domesticPackage("7290002564929"));
 picker.value='CO';change();$('#term').value='Alpina Papilla Trigo Miel';await checkName('Alpina Papilla Trigo Miel');console.log($('#matches').innerHTML.slice(0,130));
 market="IT";italy=it;
