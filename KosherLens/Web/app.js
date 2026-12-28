@@ -928,7 +928,7 @@ function peanutJar(day=today()){
 function jarText(value){
   const raw=String(value||'').normalize('NFKC').replace(/[\u200e\u200f]/g,'').toLowerCase();
   const product=/חמאת\s*בוטנים|peanut\s*butter/.test(raw);
-  const brand=/(?:^|[^a-z])b\s*(?:&|and|n)\s*d(?![a-z])|בטר\s*אנד\s*דיפרנט|בי\s*אנד\s*די/.test(raw);
+  const brand=/(?:^|[^a-z])b\s*(?:&|and|n)\s*d(?![a-z])|\bbetter\s*(?:&|and)\s*different\b|בטר\s*אנד\s*דיפרנט|בי\s*אנד\s*די/.test(raw);
   const size=/(?:^|[^\d.,])350\s*(?:g(?:rams?)?\b|גרם|גר['׳])/.test(raw);
   const natural=/טבעית|\bnatural\b/.test(raw);
   const conflict=/\br\s*(?:&|and)\s*b\b|קראנ|שברי|חתיכות|שוקולד|דבש|פריך|crunch|chunk|chocolate|honey|powder|לא\s+כשר|not\s+kosher|חלבי|\bdairy\b/.test(raw) ||
@@ -942,7 +942,7 @@ function jarSuggestion(q,n){
 }
 async function openPeanutJar(n='',photo={}){
   if(market!=='IL')return;
-  const jar=peanutJar(),he=globalThis.document?.documentElement?.lang==='he';
+  const jar=peanutJar(),lang=globalThis.document?.documentElement?.lang,he=lang==='he',es=lang==='es';
   if(n&&n.padStart(14,'0')!==jar.code.padStart(14,'0'))return;
   if(!n){
     photo={fromPhoto:!!context?.fromPhoto,marks:context?.marks||[],text:context?.text||''};
@@ -954,8 +954,8 @@ async function openPeanutJar(n='',photo={}){
   const matched=seal&&seal.name==='Badatz Yerushalayim'&&seal.score>=.85&&seal.designation!=='D';
   const listed=jar.fresh&&!jarText(photo.text).conflict&&(!marks.length||matched);
   const name=he?jar.he:jar.name;
-  const title=he?'כשר לפי היצרן B&D':'Kosher according to B&D';
-  const note=he?'בד״ץ העדה החרדית ירושלים ורבנות מעלה אדומים. יש לבדוק את החותמת על הצנצנת. אין כאן אישור לפסח.':'Badatz Edah HaChareidis Jerusalem and Ma’ale Adumim rabbinate. Check the jar’s seal. Passover status is separate.';
+  const title=he?'כשר לפי היצרן B&D':es?'Kosher según B&D':'Kosher according to B&D';
+  const note=he?'בד״ץ העדה החרדית ירושלים ורבנות מעלה אדומים. יש לבדוק את החותמת על הצנצנת. אין כאן אישור לפסח.':es?'Badatz Edah HaChareidis de Jerusalén y el rabinato de Ma’ale Adumim. Comprueba el sello del frasco. No confirma el uso en Pésaj.':'Badatz Edah HaChareidis Jerusalem and Ma’ale Adumim rabbinate. Check the jar’s seal. Passover status is separate.';
   context={...photo,n,q:name,selected:name,summary:note,localSource:link(jar.source,'B&amp;D'),
     entry:{country:'IL',source:jar.source,date:jar.date,barcodes:[jar.code]}};
   if(!n&&!photo.fromPhoto)globalThis.scanLog?.selectListing(name,listed);
@@ -963,11 +963,11 @@ async function openPeanutJar(n='',photo={}){
   show('Product check','<div class="status'+(listed?' yes registryVerdict':'')+'"><div>'+
     esc(listed?title:he?'נדרשת בדיקה מול היצרן':'Review required · Check current source')+
     '<small>'+esc(note)+'</small></div></div><h3 dir="auto">'+esc(name)+'</h3>'+
-    '<small>'+esc(n?'Matched by barcode':he?'יש להשוות לברקוד שעל האריזה':'Compare the printed barcode')+' · '+jar.code+'</small>'+
+    '<small>'+esc(n?(he?'התאמה לפי ברקוד':es?'Código de barras coincidente':'Matched by barcode'):he?'יש להשוות לברקוד שעל האריזה':es?'Comprueba el código impreso':'Compare the printed barcode')+' · '+jar.code+'</small>'+
     markReport(marks)+context.localSource+' · '+link(jar.identity,'Pricez')+' · '+jar.date+
     (globalThis.scanLog?.deliveryStatus(n)||'')+
-    (listed?button(he?'בדקתי את המוצר ואת החותמת':'I checked the jar and seal','finish(1)','primary'):'')+
-    button('Unsure or different product','finish(0)')+again);
+    (listed?button(he?'בדקתי את המוצר ואת החותמת':es?'Comprobé el frasco y el sello':'I checked the jar and seal','finish(1)','primary'):'')+
+    button(he?'לא בטוח או מוצר אחר':es?'Tengo dudas o es otro producto':'Unsure or different product','finish(0)')+again);
 }
 function domesticPackage(n){
   if(market!=="IL")return null;
