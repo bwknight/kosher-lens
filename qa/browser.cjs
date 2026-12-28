@@ -69,6 +69,15 @@ const run=async(type,profile)=>{
     await page.locator('.ilHits .item').filter({hasText:'תנובה'}).nth(4).waitFor();
     assert.equal(await page.locator('.ilHits .taraListing').count(),0);
     await page.locator('.close').click();
+    // Decode a synthetic barcode photo through the Hebrew product UI.
+    await page.locator('.photoTile').click();
+    await page.setInputFiles('#file',{name:'jar.png',mimeType:'image/png',buffer:fixture('7290000446547').toBuffer('image/png')});
+    await page.locator('#content h3').filter({hasText:'חמאת בוטנים טבעית'}).waitFor({timeout:60000});
+    await page.getByText(/התאמה לפי ברקוד.*7290000446547/).waitFor();
+    await page.getByRole('button',{name:'לא בטוח או מוצר אחר'}).waitFor();
+    if(await page.evaluate(()=>peanutJar().fresh))
+      await page.locator('.registryVerdict.yes').filter({hasText:'כשר לפי היצרן B&D'}).waitFor();
+    await page.locator('.close').click();
     await page.selectOption('#language','en');
     await page.locator('.manual').click();await page.fill('#code','123');await page.locator('#form button').click();
     await page.getByText(/Invalid barcode/).waitFor();await page.locator('.close').click();
