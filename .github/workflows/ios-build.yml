@@ -7,10 +7,12 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 15
+    runs-on: macos-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: xcodebuild -project KosherLens/KosherLens.xcodeproj -target KosherLens -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
+      - name: Build unsigned iPhone app
+        timeout-minutes: 15
+        run: xcodebuild -project KosherLens/KosherLens.xcodeproj -target KosherLens -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
