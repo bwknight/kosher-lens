@@ -327,6 +327,16 @@ function crop() {
     crop();
   };
 }
+function photoCodes(text,decoded=''){
+  const ids=new Map();
+  for(const code of [decoded,...text.split(/\r?\n/).map(line=>line.replace(/[ -]/g,''))]){
+    if((code===decoded||code.length>=12)&&valid(code))ids.set(code.padStart(14,'0'),code);
+  }
+  return [...ids.values()];
+}
+function multiplePhotoCodes(){
+  return show("Multiple barcodes",button("Crop &amp; retry","crop()","primary")+button("Scan barcode","scan()"));
+}
 async function readPhoto(f, rect) {
   if(!rect)globalThis.scanLog?.begin("photo");
   show(
@@ -367,26 +377,28 @@ async function readPhoto(f, rect) {
       n = decode(c) || decode(turn(c)) || decode(gray) || softEAN(c) || softEAN(turn(c));
     const source=rect?c:original;
     const located=typeof photoBarcode==='function' ? photoBarcode(source):{};
-    if(located.multiple||(located.code&&n&&located.code.padStart(14,'0')!==n.padStart(14,'0')))return show("Multiple barcodes",button("Crop &amp; retry","crop()","primary")+button("Scan barcode","scan()"));
+    if(located.multiple||(located.code&&n&&located.code.padStart(14,'0')!==n.padStart(14,'0')))return multiplePhotoCodes();
     n=n||located.code;
     if(n){
       let label="";
-      if(market==="IL" && located.zone && !located.zone.vertical && (!located.code||located.code===n)){
-        const panel=labelAboveBars(source,located.zone);
+      const readSeal=packageMarks.length>0;
+      if(readSeal || (market==="IL" && located.zone && !located.zone.vertical && (!located.code||located.code===n))){
+        const panel=readSeal?c:labelAboveBars(source,located.zone);
         if(panel){
           $("#progress").textContent="Reading the label…";
           try{
-            const w=await Tesseract.createWorker("heb",1,{
+            const w=await Tesseract.createWorker(readSeal?(market==="IL"?["heb","eng"]:"eng"):"heb",1,{
               workerPath:location.origin+"/worker.min.js",corePath:location.origin+"/tesseract-core-lstm.wasm.js",
               langPath:location.origin,workerBlobURL:false});
             if(t!==run)return w.terminate();
             worker=w;
-            await w.setParameters({tessedit_pageseg_mode:"6"});
+            await w.setParameters({tessedit_pageseg_mode:readSeal?"11":"6"});
             label=(await w.recognize(panel)).data.text;
           }catch{/* OCR is optional. Preserve the decoded barcode. */}
           if(t!==run)return;
         }
       }
+      if(photoCodes(label,n).length>1)return multiplePhotoCodes();
       return lookup(n,true,"",label);
     }
     if(market==="CO" && typeof coCatalog!=="undefined"){
@@ -452,14 +464,8 @@ async function readPhoto(f, rect) {
       ),
     ].join("\n");
     text=text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"");
-    let codes = [
-      ...new Set(
-        text
-          .split("\n")
-          .map((s) => s.replace(/[ -]/g, ""))
-          .filter((s) => s.length >= 12 && valid(s)),
-      ),
-    ];
+    const codes=photoCodes(text);
+    if(codes.length>1)return multiplePhotoCodes();
 
     if(knownPhoto && !codes.length)
       return checkName(knownPhoto.q,"",text,"",knownPhoto.reason,true,true,true,packageMarks,knownPhoto.q);
@@ -1135,7 +1141,7 @@ async function checkName(
     saltHint ? "Possible product" : retailID ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
     '<div id="packageClaim">'+claim+'</div><div id="initialResult"'+(claim?' hidden':'')+'>'+
     (saltHint ? verdict(saltHint+(document.documentElement?.lang==="he"?" · 50% · 250 גרם":" · 50% · 250 g"),ilLocal.saltNote()) : retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified") : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") : "") +
-      '</div>'+((intro||fromPhoto)&&(!saltHint||marks.length)?signalSummary():'') +
+      '</div>'+((intro||fromPhoto)&&(!saltHint||marks.length||fromPhoto)?signalSummary():'') +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n
         ? '<div dir="auto">' +

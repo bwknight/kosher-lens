@@ -84,6 +84,8 @@ for(const query of ["Sugat White Sugar","סוגת סוכר לבן","Sugat White 
 market="CA";assert(!visualNames([{i:0,score:.86}],[{marca:"Foreign"}]).length);market="IL";
 await lookup("7290002564928");assert(box.innerHTML.includes("Badatz Beit Yosef"));assert(!box.innerHTML.includes("suggestions"));assert(!box.innerHTML.includes('class="status yes'));
 $("#packageUnsure").onclick();assert(box.innerHTML.includes("Unverified"));await lookup("07290002564928");$("#packageYes").onclick();assert(box.innerHTML.includes("Kosher · Pareve · Seal confirmed by you"));assert.equal(codeInfo("7290002564928",data).type,"review");
+assert.equal(photoCodes('07290002564928','7290002564928').length,1);
+assert.equal(photoCodes('7290004127800','7290002564928').length,2);
 const sealFixture={name:'Badatz Beit Yosef',score:.96,designation:'Pareve'};
 await lookup('7290002564928',true,'','',{marks:[sealFixture]});
 assert(box.innerHTML.includes('Matching seal detected'));

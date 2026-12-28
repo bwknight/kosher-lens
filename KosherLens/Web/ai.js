@@ -92,23 +92,28 @@ async function attachAI(input,n,photo,ticket){
       area.replaceChildren();
       if(data.cached)add('small',tr('Saved result','תוצאה שמורה','Resultado guardado')+' · '+new Date(data.checkedAt).toLocaleString());
       if(data.unclear){
+        if(mode==='product'){
+          context.warning=true;conflict=true;
+          claim?.replaceChildren();
+          if(result)result.hidden=false;
+        }
         add('p',tr('Unclear or conflicting package. Retry.','האריזה לא ברורה או שיש סתירה. נסו שוב.','Envase dudoso o datos contradictorios.'));
         controls();
         if(photo)button(tr('Send photo to AI','שליחת תמונה ל־AI','Enviar foto a la IA'),()=>send('product',photo));
         picker();return;
       }
       const listed=data.finding==='listed',maker=data.finding==='manufacturer';
-      if((listed||maker||data.finding==='warning')&&claim)claim.replaceChildren();
+      if((listed||data.finding==='warning')&&claim)claim.replaceChildren();
       if(result)result.hidden=!!claim?.textContent;
       if((listed||maker)&&target?.classList.contains('unknown'))target.style.display='none';
       if(listed||maker){
-        context.sourceListing=true;
+        context.sourceListing=listed;
         const name=context.label||context.q||n||"Photo";
         save(name,listed?'Kosher listing · Check package':'Manufacturer states kosher · Check package',n,context.q,context.label||'');
       }
       const headline=listed?tr('Kosher · Certifier listing','כשר · רישום גוף כשרות','Kosher · Lista del certificador'):
         maker?tr('Manufacturer states kosher','כשר לפי היצרן','Kosher según el fabricante'):unknown;
-      add('strong','AI · '+headline,listed||maker?'verdict yes':'');
+      add('strong','AI · '+headline,listed?'verdict yes':'');
       if(listed||maker){
         add('p',tr('Check the package and the conditions below.','בדקו את האריזה ואת התנאים שלהלן.','Comprueba el envase y las condiciones indicadas.'));
         if(data.conditions)add('p',data.conditions).dir='auto';

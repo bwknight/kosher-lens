@@ -389,7 +389,7 @@ function drawShelfBox(){
 function openShelfItem(i){
   const s=shelfSession,b=s.boxes[i];s.active=i;globalThis.scanLog?.resume(b.scanEvent);
   const c=shelfCrop(s.src,b,2200);
-  original=photoSource=c;packageMarks=safeDetect(c);context={fromPhoto:true,marks:packageMarks};
+  original=photoSource=c;packageMarks=safeDetect(c);context={fromPhoto:true,marks:packageMarks,q:'',text:''};
   if(b.code)return lookup(b.code,true,'','',{marks:packageMarks},'shelf');
   if(b.needsRescan)return show("Barcode incomplete or unclear",
     "<p>Step back until both ends of one barcode are visible. If another package covers it, move the package or type all digits.</p>"+

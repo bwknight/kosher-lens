@@ -76,21 +76,25 @@ async function inspectSymbol(input){
   const file=input.files[0],active=context,report=$('#markReport');
   input.value='';
   if(!file||!active||!report)return;
+  const ticket=active.sealTicket=(active.sealTicket||0)+1;
+  const current=()=>context===active&&report.isConnected&&active.sealTicket===ticket;
+  const banner=$('#packageClaim'),initial=$('#initialResult');
+  if(banner)banner.innerHTML='';
+  if(initial)initial.hidden=false;
+  active.marks=[];
   report.textContent="Checking the symbol…";
   const url=URL.createObjectURL(file);
   try{
     const img=new Image();img.src=url;await img.decode();
-    if(context!==active||!report.isConnected)return;
+    if(!current())return;
     const marks=safeDetect(img);
     active.marks=marks;
-    const banner=$('#packageClaim');
     if(banner){
       banner.innerHTML=printedKosher(active);
-      const initial=$('#initialResult');
       if(initial)initial.hidden=!!banner.innerHTML;
     }
     report.innerHTML=markReport(marks)||'<small>No clear symbol detected. Check the package manually.</small>';
-  }catch{report.textContent='Unable to read this image.'}
+  }catch{if(current())report.textContent='Unable to read this image.'}
   finally{URL.revokeObjectURL(url)}
 }
 function versionNote(){
