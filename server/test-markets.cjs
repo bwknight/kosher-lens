@@ -91,6 +91,12 @@ assert(valid(jarCode));assert(domesticPackage(jarCode).peanut);
 assert(peanutJar('2026-12-28').fresh);assert(!peanutJar('2027-02-01').fresh);
 assert(jarText('B&D חמאת בוטנים טבעית 350 גרם').exact);
 assert(jarText('B and D Natural Peanut Butter 350g').exact);
+const naturalJar='B&D Natural Peanut Butter 350 g';
+assert(jarText(naturalJar+'\\nNutrition per 100 g\\nFat 52 g').exact);
+assert(jarText('B&D חמאת בוטנים טבעית 350 גרם\\nל-100 גרם\\nשומן 52 גרם').exact);
+assert(!jarText(naturalJar+'\\nNet weight 100 g').exact);
+assert(!jarText(naturalJar+'\\nמשקל נקי 40 גרם').exact);
+assert(!jarText(naturalJar+'\\n0.5 kg').exact);
 for(const wrong of ['R&B Natural Peanut Butter 350g','B&D Natural Crunchy Peanut Butter 350g','B&D Natural Peanut Butter 1kg','B&D חמאת בוטנים טבעית 500 גרם'])
   assert(!jarText(wrong).exact);
 await lookup(jarCode);

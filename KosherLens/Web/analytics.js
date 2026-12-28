@@ -26,8 +26,11 @@ globalThis.scanLog=(()=>{
     return queue().some(x=>x.id===current.id)?
       (failed?'Upload pending · Retrying automatically':'Sending to dashboard…'):'Received by dashboard';
   }
+  function sameCode(a,b){
+    return a===b || !!(a&&b&&a.padStart(14,'0')===b.padStart(14,'0'));
+  }
   function deliveryStatus(barcode){
-    return current?.seq&&current.country===market&&current.barcode===barcode?
+    return current?.seq&&current.country===market&&sameCode(current.barcode,barcode)?
       '<small id="delivery" role="status">'+status()+'</small>':'';
   }
   function render(){
@@ -87,7 +90,8 @@ globalThis.scanLog=(()=>{
     e.name=(name===e.barcode||name==='Photo'?'':String(name||'')).replace(/[\x00-\x1f]/g,' ').slice(0,180);
     e.result=result;e.seq++;
     const pending=queue().filter(x=>x.id!==e.id);
-    pending.push({...e});
+    const {server,...payload}=e;
+    pending.push(payload);
     store(pending.slice(-200));render();schedule();
     return {...e,server:origin};
   }
@@ -101,21 +105,29 @@ globalThis.scanLog=(()=>{
   }
   function resume(e){
     if(!e||e.server!==origin){current=null;return}
-    const {server,...row}=e;
-    current=row;
+    // Retain the session event so a second visit continues its sequence.
+    current=e;
   }
   function save(name,state,code){
-    if(!current||current.barcode!==code)return;
+    if(!current||!sameCode(current.barcode,code))return;
     const result=state.startsWith('Admin')?'admin-reviewed':state.startsWith('Matched by barcode · listed by ARI')?'listed':
       state.startsWith('Kosher listing')?'kosher-listing':
       state.startsWith('Kosher')?'user-confirmed':state.startsWith('Not kosher')?'user-rejected':'unverified';
     return send(current,name,result);
   }
   function shelf(s,b){
-    if(s.demo||b.scanEvent)return;
-    if(b.code&&s.shared?.has(b.code)){b.scanEvent=s.shared.get(b.code);return}
-    b.scanEvent=send(start('shelf',b.code||''),b.name,b.type==='listed'?'listed':'unverified');
-    if(b.code&&b.scanEvent)s.shared?.set(b.code,b.scanEvent);
+    if(s.demo||!origin)return;
+    const key=b.code?.padStart(14,'0');
+    const prior=b.scanEvent||(key&&s.shared?.get(key));
+    if(prior&&prior.server===origin&&prior.country===market){
+      b.scanEvent=prior;
+      if(b.adminReviewed&&['listed','unverified'].includes(prior.result))
+        send(prior,b.name,'admin-reviewed');
+      return;
+    }
+    b.scanEvent=send(start('shelf',b.code||''),b.name,
+      b.adminReviewed?'admin-reviewed':b.type==='listed'?'listed':'unverified');
+    if(key&&b.scanEvent)s.shared?.set(key,b.scanEvent);
   }
   function flag(i){
     const e=hist[i]?.scanEvent;
