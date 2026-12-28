@@ -36,6 +36,8 @@ function shelfCanvas(img,limit){
 }
 function codeInfo(code,list,sectionNotes=typeof italy!=="undefined"?italy?.note:null){
   const domestic=typeof domesticPackage==="function"&&domesticPackage(code);
+  if(domestic?.peanut&&domestic.fresh&&!(typeof standardReview==='function'&&standardReview()))
+    return {code,name:domestic.name,type:'listed',status:domestic.shelfStatus};
   if(domestic)return {code,name:domestic.name,type:"review",status:domestic.shelfStatus||"Product identified · Check Badatz Beit Yosef seal"};
   const local=typeof regional==='function'&&regional(code);
   if(local)return {code,name:local.name,status:'Matched by barcode · '+local.authority+' · Check conditions',type:'review'};

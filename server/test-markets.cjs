@@ -86,6 +86,22 @@ await lookup("7290002564928");assert(box.innerHTML.includes("Badatz Beit Yosef")
 $("#packageUnsure").onclick();assert(box.innerHTML.includes("Unverified"));await lookup("07290002564928");$("#packageYes").onclick();assert(box.innerHTML.includes("Kosher · Pareve · Seal confirmed by you"));assert.equal(codeInfo("7290002564928",data).type,"review");
 assert.equal(photoCodes('07290002564928','7290002564928').length,1);
 assert.equal(photoCodes('7290004127800','7290002564928').length,2);
+const jarCode='7290000446547';
+assert(valid(jarCode));assert(domesticPackage(jarCode).peanut);
+assert(peanutJar('2026-12-28').fresh);assert(!peanutJar('2027-02-01').fresh);
+assert(jarText('B&D חמאת בוטנים טבעית 350 גרם').exact);
+assert(jarText('B and D Natural Peanut Butter 350g').exact);
+for(const wrong of ['R&B Natural Peanut Butter 350g','B&D Natural Crunchy Peanut Butter 350g','B&D Natural Peanut Butter 1kg','B&D חמאת בוטנים טבעית 500 גרם'])
+  assert(!jarText(wrong).exact);
+await lookup(jarCode);
+assert(box.innerHTML.includes('Pricez'));assert(box.innerHTML.includes(jarCode));
+assert.equal(box.innerHTML.includes('registryVerdict'),peanutJar().fresh);
+assert.equal(codeInfo(jarCode,data).type,peanutJar().fresh?'listed':'review');
+await lookup(jarCode,true,'','',{marks:[{name:'Badatz Beit Yosef',score:.97}]});
+assert(!box.innerHTML.includes('registryVerdict'));
+await checkName('B&D','','B&D חמאת בוטנים טבעית 350 גרם','','',true,false,false,[{name:'Badatz Yerushalayim',score:.91}]);
+assert(box.innerHTML.includes(jarCode));assert.equal(box.innerHTML.includes('registryVerdict'),peanutJar().fresh);
+market='US';assert(!domesticPackage(jarCode));market='IL';
 const sealFixture={name:'Badatz Beit Yosef',score:.96,designation:'Pareve'};
 await lookup('7290002564928',true,'','',{marks:[sealFixture]});
 assert(box.innerHTML.includes('Matching seal detected'));

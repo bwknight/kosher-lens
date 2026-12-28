@@ -916,8 +916,62 @@ function israelGuides(n){
   if(market!=="IL")return "";
   return '<details><summary>Israeli-made product? Check local directories</summary><p>Local results include manufacturer labels and business directories. Check the actual seal. Search by name or paste '+(n?'<bdi>'+esc(n)+'</bdi>':"the package barcode")+' in '+link("https://www.ikr.org.il/index2.php?id=2&lang=HEB","IKR")+' or '+link("https://www.kosharot.co.il/index2.php?id=49&lang=HEB","Kosharot recommendations")+'. Compare the exact package and supervision.</p><p>'+link("https://cust-info.bdzjr.org/","Edah HaChareidis inquiries")+' · '+link("https://www.badatz.biz/search/?qclass=27","Beit Yosef factories")+' · '+link("https://data.gov.il/he/datasets/religion-office/kosherbusiness","Religious councils")+' · '+link("https://cbcsales.co.il/cashrut/","CBC certificates")+'</p></details>';
 }
+// Israeli natural 350 g jar. The barcode source identifies the SKU.
+// Supervision is a manufacturer statement, not a lot or Passover certificate.
+function peanutJar(day=today()){
+  const date='2026-12-28',age=Date.parse(day)-Date.parse(date),fresh=age>=0&&age<=30*86400000;
+  return {code:'7290000446547',name:'B&D · Natural Peanut Butter · 350 g',
+    he:'B&D · חמאת בוטנים טבעית · 350 גרם',date,fresh,
+    source:'https://bnd.co.il/אודות/',identity:'https://www.pricez.co.il/Product/64697',
+    shelfStatus:fresh?'Kosher according to B&D · Check seal':'Check current B&D supervision',peanut:true};
+}
+function jarText(value){
+  const raw=String(value||'').normalize('NFKC').replace(/[\u200e\u200f]/g,'').toLowerCase();
+  const product=/חמאת\s*בוטנים|peanut\s*butter/.test(raw);
+  const brand=/(?:^|[^a-z])b\s*(?:&|and|n)\s*d(?![a-z])|בטר\s*אנד\s*דיפרנט|בי\s*אנד\s*די/.test(raw);
+  const size=/(?:^|[^\d.,])350\s*(?:g(?:rams?)?\b|גרם|גר['׳])/.test(raw);
+  const natural=/טבעית|\bnatural\b/.test(raw);
+  const conflict=/\br\s*(?:&|and)\s*b\b|קראנ|שברי|חתיכות|שוקולד|דבש|פריך|crunch|chunk|chocolate|honey|powder|לא\s+כשר|not\s+kosher|חלבי|\bdairy\b/.test(raw) ||
+    [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*(kg\b|ק"ג|ק״ג|grams?\b|g\b|גרם)/g)].some(m=>![100,350].includes(Number(m[1]))&&Number(m[1])>=50||/^(k|ק)/.test(m[2]));
+  return {candidate:product&&!conflict,exact:brand&&product&&natural&&size&&!conflict,conflict};
+}
+function jarSuggestion(q,n){
+  if(market!=='IL'||n||!jarText(q).candidate)return '';
+  const jar=peanutJar();
+  return button(esc(globalThis.document?.documentElement?.lang==='he'?jar.he:jar.name),'openPeanutJar()','item');
+}
+async function openPeanutJar(n='',photo={}){
+  if(market!=='IL')return;
+  const jar=peanutJar(),he=globalThis.document?.documentElement?.lang==='he';
+  if(n&&n.padStart(14,'0')!==jar.code.padStart(14,'0'))return;
+  if(!n){
+    photo={fromPhoto:!!context?.fromPhoto,marks:context?.marks||[],text:context?.text||''};
+    const ticket=run,review=await globalThis.scanLog?.productStatus?.('IL',jar.code);
+    if(ticket!==run||market!=='IL')return;
+    if(review?.decision==='not-kosher')return show('Product check',verdict('Review required','Admin · Not kosher · Check the exact barcode and package'));
+  }
+  const marks=photo.marks||[],seal=marks.length===1&&marks[0];
+  const matched=seal&&seal.name==='Badatz Yerushalayim'&&seal.score>=.85&&seal.designation!=='D';
+  const listed=jar.fresh&&!jarText(photo.text).conflict&&(!marks.length||matched);
+  const name=he?jar.he:jar.name;
+  const title=he?'כשר לפי היצרן B&D':'Kosher according to B&D';
+  const note=he?'בד״ץ העדה החרדית ירושלים ורבנות מעלה אדומים. יש לבדוק את החותמת על הצנצנת. אין כאן אישור לפסח.':'Badatz Edah HaChareidis Jerusalem and Ma’ale Adumim rabbinate. Check the jar’s seal. Passover status is separate.';
+  context={...photo,n,q:name,selected:name,summary:note,localSource:link(jar.source,'B&amp;D'),
+    entry:{country:'IL',source:jar.source,date:jar.date,barcodes:[jar.code]}};
+  if(!n&&!photo.fromPhoto)globalThis.scanLog?.selectListing(name,listed);
+  else save(name,listed?'Kosher listing · Check package':'Unverified',n,name);
+  show('Product check','<div class="status'+(listed?' yes registryVerdict':'')+'"><div>'+
+    esc(listed?title:he?'נדרשת בדיקה מול היצרן':'Review required · Check current source')+
+    '<small>'+esc(note)+'</small></div></div><h3 dir="auto">'+esc(name)+'</h3>'+
+    '<small>'+esc(n?'Matched by barcode':he?'יש להשוות לברקוד שעל האריזה':'Compare the printed barcode')+' · '+jar.code+'</small>'+
+    markReport(marks)+context.localSource+' · '+link(jar.identity,'Pricez')+' · '+jar.date+
+    (globalThis.scanLog?.deliveryStatus(n)||'')+
+    (listed?button(he?'בדקתי את המוצר ואת החותמת':'I checked the jar and seal','finish(1)','primary'):'')+
+    button('Unsure or different product','finish(0)')+again);
+}
 function domesticPackage(n){
   if(market!=="IL")return null;
+  if(n&&n.padStart(14,'0')==='07290000446547')return peanutJar();
   const pack=snackPack(n);
   if(pack)return pack;
   if(n.padStart(14,"0")==="07290004127800")return {
@@ -1037,6 +1091,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       button("Check official list","openCatalogResult()")+again);
   }
   const photo={fromPhoto,marks,evidence,text:raw};
+  if(domestic?.peanut)return openPeanutJar(n,photo);
   if(domestic?.identityOnly){
     const note=domestic.identityProvider==="Top Pharm"?ilLocal.saltNote():"Check the original package";
     return checkName(domestic.hebrew,n,raw,domestic.name,note,fromPhoto,false,false,marks,evidence,domestic.identityProvider||"Pricez");
@@ -1133,6 +1188,7 @@ async function checkName(
   const retailID=["Pricez","ShopListil","Top Pharm"].includes(identificationSource);
   if(market==="IL"&&snackSuggestions(q))tryVisual=false;
   context = { q, n, text, label, reason, fromPhoto, familyOnly, marks, evidence, identificationSource };
+  if(market==='IL'&&fromPhoto&&!n&&!familyOnly&&jarText(text).exact)return openPeanutJar();
   let { kind } = area(),
     intro = n || text;
   const claim=fromPhoto&&typeof printedKosher==='function'?printedKosher(context):'';
@@ -1223,7 +1279,7 @@ async function checkName(
     const preview=()=>{
       context.q=input.value.trim();
       const local=context.q.length>=2?globalThis.ilLocal?.suggestions(context.q,n):"";
-      out.innerHTML=(snackSuggestions(context.q)+(local||""))||"Loading records…";
+      out.innerHTML=(jarSuggestion(context.q,n)+snackSuggestions(context.q)+(local||""))||"Loading records…";
     };
     input.oninput=()=>{supplement();preview()};
     preview();
@@ -1279,8 +1335,10 @@ async function checkName(
           "</p>";
         return;
       }
-      const local=market==="IL"?(globalThis.ilLocal?.suggestions(context.q,n)||""):"";
+      const local=market==="IL"?jarSuggestion(context.q,n)+(globalThis.ilLocal?.suggestions(context.q,n)||""):"";
       if(saltHint&&context.q===q&&local){out.innerHTML=local;return}
+      const jar=jarSuggestion(context.q,n);
+      if(jar&&/b\s*(?:&|and|n)\s*d|בטר|בי אנד די/i.test(context.q)){out.innerHTML=local;return}
       const snacks=snackSuggestions(context.q);
       if(snacks){
         const specific=/ביסלי|מיקס|מאנצ|יום הולדת|biss?li|mix|birthday/i.test(context.q);

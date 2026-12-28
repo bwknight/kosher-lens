@@ -55,7 +55,7 @@ function ingredient(s){
   return list.slice(list.indexOf(':')+1).split(/[,;،]/).map(x=>x.trim()).find(x=>explicit.has(x))||'';
 }
 // Keep manufacturer pages separate from certifiers and from basket authority filters.
-const manufacturers={IL:['salt.co.il','tara.co.il','shop.osem-nestle.co.il','tnuva.co.il','sugat.com']};
+const manufacturers={IL:['salt.co.il','tara.co.il','shop.osem-nestle.co.il','tnuva.co.il','sugat.com','bnd.co.il']};
 function evidence(raw,country){
   try{
     const u=new URL(raw);
