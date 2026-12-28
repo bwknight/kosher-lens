@@ -71,7 +71,7 @@ globalThis.ilLocal=(()=>{
     show('Israeli product check',
       '<div class="status'+(listed?' yes registryVerdict':'')+'"><div>'+esc(desc)+
       (listed&&!tara?'<small>Manufacturer listing · Check the package seal</small>':'')+'</div></div>'+
-      '<h3 dir="auto">'+esc(r.display)+'</h3>'+
+      (context.marks?.length?markReport(context.marks):'')+'<h3 dir="auto">'+esc(r.display)+'</h3>'+
       (r.category?'<p dir="auto">'+esc(r.category)+'</p>':'')+
       (r.code?'<small>'+(exact?'Matched by barcode':'Listed barcode')+' · '+esc(r.code)+'</small>':'')+
       (r.key==='salt'?'<p>'+esc(saltNote())+'</p>':'')+

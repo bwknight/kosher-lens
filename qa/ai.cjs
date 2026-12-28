@@ -51,6 +51,14 @@ async function test(){
   assert.equal(product({finding:'warning',source:agency},agency).finding,'warning');
   assert.equal(ai.interpret(response(salt),'IL','product','').finding,'unknown');
   assert.equal(ai.interpret(response(salt,[salt.source]),'IL','product','').finding,'manufacturer');
+  const marked={...salt,code,mark:'Badatz Beit Yosef',source:agency};
+  const read=(extra={},photo=true)=>ai.interpret(response({...marked,...extra},[agency]),'IL','product',code,photo);
+  assert.equal(read().finding,'listed');
+  assert.equal(read({},false).finding,'unknown');
+  for(const change of [{mark:''},{brand:''},{variant:''},{size:''},{code:''},{confirmed:false},{sourceCode:'7290016104158'},{source:'https://badatz.biz.evil.example/test'}])
+    assert.equal(read(change).finding,'unknown');
+  assert.equal(read({code:'7290016104158'}).unclear,true);
+  assert.equal(read({finding:'warning'}).finding,'warning');
   const photo=ai.request('IL','','product','test');
   assert.equal(photo.max_tool_calls,3);
   assert(photo.tools[0].filters.allowed_domains.includes('salt.co.il'));

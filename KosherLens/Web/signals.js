@@ -34,11 +34,30 @@ function labelEvidence(raw){
   if(!line)return "";
   return '<p class="note"><strong>Label text · Check the package</strong><br><bdi dir="rtl">'+esc(line.trim().slice(0,160))+'</bdi></p>';
 }
+// This describes the photographed label only. Never publish it as a listing.
+function printedKosher(c){
+  if(!c?.fromPhoto || c.sourceListing || c.warning || c.familyOnly || !(c.n || c.q?.trim()) || c.marks?.length!==1)return '';
+  const m=c.marks[0],raw=String(c.text||'').normalize('NFKC')
+    .replace(/[\u0591-\u05c7\u200e\u200f]/g,'');
+  if(!(m.score>=.85) || /\b(?:not|no|non|without|expired|fake|unauthorized|warning|except|only if|requires|if|unless)\b|לא\s+כשר|אינו|ללא|בתנאי|רק עם|לפסח|passover|[?]/i.test(raw))return '';
+  const lines=raw.split(/[\r\n]+/).map(x=>x.trim());
+  const claims=new Set();
+  for(const line of lines){
+    const tag=/^(?:certified\s+)?kosher\s+(dairy|pareve|parve|meat)[.!]?$/i.exec(line)?.[1]?.toLowerCase()
+      || /^כשר\s+(חלבי|פרו+ה|בשרי)$/.exec(line)?.[1];
+    if(tag)claims.add(/^(dairy|חלבי)$/.test(tag)?'D':/^(meat|בשרי)$/.test(tag)?'Meat':'Pareve');
+  }
+  if(claims.size!==1||!claims.has(m.designation)||!['OU','OK','Star-K','Kof-K','Badatz Beit Yosef','Badatz Yerushalayim'].includes(m.name))return '';
+  const lang=globalThis.document?.documentElement?.lang;
+  const title=lang==='he'?'כשר לפי התווית':lang==='es'?'Kosher según la etiqueta':'Kosher according to label';
+  const note=lang==='he'?'בדקו את הסמל והתנאים על האריזה. אין אימות ממאגר.':lang==='es'?'Revisa el sello y las condiciones. Sin verificar en el registro.':'Check the printed seal and conditions. No registry verification.';
+  return verdict(title,m.name+' · '+m.designation+' · '+note,1);
+}
 function signalSummary(final=false){
   const marks=context.marks||[], data=variants(context.evidence||'');
   const details=[...data.flavors,...data.sizes].join(' · ');
   const product=identityFor(context.n);
-  const status=product?'Matched by barcode · Product only':context.exact?'Matched by barcode':context.n?'Barcode read · Verify listing':'Unverified · Check the package';
+  const status=product?'Matched by barcode · Product only':context.exact?'Matched by barcode':context.n?'Barcode read · Verify listing':'Check the package';
   return (final && !context.exact && !product ? '' : '<div class="status">'+status+'</div>')+
     (product?'<small>'+esc(product)+' · Bologna catalog · '+listVersions.IT.date+'. Verify separately in '+esc(area().name)+'.</small>':'')+
     (details?'<small>Label clues · '+esc(details)+'</small>':'')+
@@ -57,15 +76,25 @@ async function inspectSymbol(input){
   const file=input.files[0],active=context,report=$('#markReport');
   input.value='';
   if(!file||!active||!report)return;
+  const ticket=active.sealTicket=(active.sealTicket||0)+1;
+  const current=()=>context===active&&report.isConnected&&active.sealTicket===ticket;
+  const banner=$('#packageClaim'),initial=$('#initialResult');
+  if(banner)banner.innerHTML='';
+  if(initial)initial.hidden=false;
+  active.marks=[];
   report.textContent="Checking the symbol…";
   const url=URL.createObjectURL(file);
   try{
     const img=new Image();img.src=url;await img.decode();
-    if(context!==active||!report.isConnected)return;
+    if(!current())return;
     const marks=safeDetect(img);
     active.marks=marks;
+    if(banner){
+      banner.innerHTML=printedKosher(active);
+      if(initial)initial.hidden=!!banner.innerHTML;
+    }
     report.innerHTML=markReport(marks)||'<small>No clear symbol detected. Check the package manually.</small>';
-  }catch{report.textContent='Unable to read this image.'}
+  }catch{if(current())report.textContent='Unable to read this image.'}
   finally{URL.revokeObjectURL(url)}
 }
 function versionNote(){

@@ -150,6 +150,15 @@ const run=async(type,profile)=>{
     await check('7290016104158');await ai.locator('.verdict.yes').waitFor();
     await ai.getByText('Check symbol',{exact:true}).waitFor();
     await page.locator('.close').click();
+    // Use the real photo result screen with controlled OCR and seal outputs.
+    await page.selectOption('#country','US');
+    for(const [line,positive] of [['Kosher Dairy',true],['Kosher Pareve',false],['Not Kosher Dairy',false]]){
+      await page.evaluate(line=>checkName('Sample milk 250 ml','',line,'','',true,false,false,
+        [{name:'OU',designation:'D',score:.98}]),line);
+      assert.equal(await page.locator('#packageClaim .yes').isVisible(),positive);
+      assert.equal(await page.locator('#initialResult .unknown').isVisible(),!positive);
+      await page.locator('.close').click();
+    }
     await page.addInitScript(()=>{Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{throw new Error('permission denied')}}})});
     await page.reload();await page.selectOption('#country','IL');
     await page.getByRole('button',{name:'Scan barcode',exact:true}).click();
