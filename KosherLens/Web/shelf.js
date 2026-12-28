@@ -161,7 +161,7 @@ function applyShelfReview(detail,review){
       (typeof standardReview==='function'&&standardReview())));
   const name=review.name||detail.name;
   if(restricted)return {code,name,type:'review',status:'Review required · Check package'};
-  return {code,name,type:positive?'listed':'negative',status:positive?'✓ Kosher · Admin':'✕ Not kosher · Admin'};
+  return {code,name,adminReviewed:true,type:positive?'listed':'negative',status:positive?'✓ Kosher · Admin':'✕ Not kosher · Admin'};
 }
 async function liveShelf(){
   endShelf();
@@ -263,7 +263,7 @@ async function liveShelf(){
             const detail=local?check(local):null;
             if(detail){
               codes++;seenCodes.add(b.code.padStart(14,"0"));
-              if(!shared.has(b.code))globalThis.scanLog?.shelf({shared},local);
+              globalThis.scanLog?.shelf({shared},detail.ready?local:detail);
             }else if(b.name)names++;
             const caption=detail?esc(detail.name)+'<br>'+esc(detail.status):b.name?(b.checked?'Possible · repeated view · ':'Possible · ')+esc(b.name):esc(b.quality||'');
             tags.push('<button type="button" aria-label="Select package '+b.id+'" data-track="'+b.id+'" class="'+(detail?.type||'review')+'" style="'+tileStyle(b)+'">'+caption+'</button>');
@@ -420,6 +420,7 @@ function shelfReturn(){
 function shelfVerdict(status,name,code){
   const s=shelfSession,b=s?.boxes[s.active];if(!b)return;
   if(code && b.code && code.padStart(14,'0')!==b.code.padStart(14,'0'))return;
+  b.pendingReview=false;
   if(status===0){
     Object.assign(b,{type:'review',status:'Unverified · Check again'});
     return;
@@ -434,7 +435,7 @@ function stopShelfWorker(){
 async function processShelf(s,t){
   const validView=()=>shelfSession===s&&t===run;
   function update(){
-    const done=s.boxes.filter(b=>b.done).length;
+    const done=s.boxes.filter(b=>b.done&&!b.pendingReview).length;
     const listed=s.boxes.filter(b=>b.type==='listed').length;
     const check=s.boxes.filter(b=>b.type==='review').length;
     $('#shelfInfo').textContent=(done<s.boxes.length?'Checking '+done+'/'+s.boxes.length:'Checked '+done+' areas')+
@@ -445,7 +446,27 @@ async function processShelf(s,t){
     if(!italy)italy=await fetch('italy.json').then(r=>r.json());
   }catch{}
   if(!validView())return;
+  function reviewBox(b,i,n){
+    const check=s.check??=shelfReviews(),local=codeInfo(n,italy?.prodotti);
+    const result=check(local);
+    if(!result.ready){
+      Object.assign(b,result,{pendingReview:false});
+      if(result.adminReviewed)globalThis.scanLog?.shelf(s,b);
+      return;
+    }
+    Object.assign(b,{pendingReview:true,status:result.status,type:'review'});
+    result.ready.then(()=>{
+      if(!validView()||s.boxes[i]!==b||b.code!==n||!b.pendingReview||b.status!==result.status)return;
+      reviewBox(b,i,n);
+      paintShelfItem(b,i);update();
+    });
+  }
   for(const [i,b] of s.boxes.entries()){
+    if(b.pendingReview&&b.code){
+      reviewBox(b,i,b.code);
+      paintShelfItem(b,i);update();
+      continue;
+    }
     if(b.done||b.read)continue;
     const c=shelfCrop(s.src,b);
     const direct=shelfCode(c);
@@ -460,23 +481,7 @@ async function processShelf(s,t){
     if(n){Object.assign(b,codeInfo(n,italy?.prodotti),{done:true});if(b.warning){b.type='review';b.status=b.warning+' · Check barcode'}}
     else b.status='Comparing package…';
     if(n)globalThis.scanLog?.shelf(s,b);
-    if(n&&!b.warning&&!s.demo){
-      const check=s.check??=shelfReviews(),local=codeInfo(n,italy?.prodotti);
-      const result=check(local);
-      if(result.ready){
-        b.status=result.status;b.type='review';
-        result.ready.then(async()=>{
-          if(!validView()||s.boxes[i]!==b||b.code!==n||b.status!==result.status)return;
-          let fresh=check(local);
-          while(fresh.ready){
-            await fresh.ready;
-            if(!validView()||s.boxes[i]!==b||b.code!==n||b.status!==result.status)return;
-            fresh=check(local);
-          }
-          Object.assign(b,fresh);paintShelfItem(b,i);update();
-        });
-      }else Object.assign(b,result);
-    }
+    if(n&&!b.warning&&!s.demo)reviewBox(b,i,n);
     paintShelfItem(b,i);update();
     await new Promise(r=>setTimeout(r,8));
     if(!validView())return;

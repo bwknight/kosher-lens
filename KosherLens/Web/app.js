@@ -929,10 +929,24 @@ function jarText(value){
   const raw=String(value||'').normalize('NFKC').replace(/[\u200e\u200f]/g,'').toLowerCase();
   const product=/חמאת\s*בוטנים|peanut\s*butter/.test(raw);
   const brand=/(?:^|[^a-z])b\s*(?:&|and|n)\s*d(?![a-z])|\bbetter\s*(?:&|and)\s*different\b|בטר\s*אנד\s*דיפרנט|בי\s*אנד\s*די/.test(raw);
-  const size=/(?:^|[^\d.,])350\s*(?:g(?:rams?)?\b|גרם|גר['׳])/.test(raw);
+  // Compare package weights only. Nutrition lines may contain several weights
+  // (fat, serving size, per 100 g) even on a correctly identified 350 g jar.
+  const weights=[];
+  for(const line of raw.split(/[\r\n]+/)){
+    const net=/(?:net\s*(?:wt\.?|weight|contents?)|משקל(?:\s*נקי)?|תכולה)\s*[:\-]?\s*/i.exec(line);
+    const part=net?line.slice(net.index+net[0].length):line;
+    const amounts=part.matchAll(/(\d+(?:[.,]\d+)?)\s*(kg\b|ק["״]ג|g(?:rams?|r)?\b|גרם|גר['׳])/g);
+    for(const m of amounts){
+      const before=part.slice(0,m.index);
+      if(!net&&/(?:\b(?:per|serving|fat|protein|sugars?|carbohydrates?|fiber|fibre|sodium)|שומנים?|שומן|חלבונים?|חלבון|פחמימות|סוכרים|סיבים|נתרן|למנה|ל\s*[-־]?)\s*[:\-]?\s*$/.test(before))continue;
+      weights.push(Number(m[1].replace(',','.'))*(/^(k|ק)/.test(m[2])?1000:1));
+      if(net)break;
+    }
+  }
+  const size=weights.includes(350);
   const natural=/טבעית|\bnatural\b/.test(raw);
   const conflict=/\br\s*(?:&|and)\s*b\b|קראנ|שברי|חתיכות|שוקולד|דבש|פריך|crunch|chunk|chocolate|honey|powder|לא\s+כשר|not\s+kosher|חלבי|\bdairy\b/.test(raw) ||
-    [...raw.matchAll(/(\d+(?:[.,]\d+)?)\s*(kg\b|ק"ג|ק״ג|grams?\b|g\b|גרם)/g)].some(m=>![100,350].includes(Number(m[1]))&&Number(m[1])>=50||/^(k|ק)/.test(m[2]));
+    weights.some(w=>w!==350);
   return {candidate:product&&!conflict,exact:brand&&product&&natural&&size&&!conflict,conflict};
 }
 function jarSuggestion(q,n){
