@@ -91,6 +91,9 @@ assert(valid(jarCode));assert(domesticPackage(jarCode).peanut);
 assert(peanutJar('2026-12-28').fresh);assert(!peanutJar('2027-02-01').fresh);
 assert(jarText('B&D חמאת בוטנים טבעית 350 גרם').exact);
 assert(jarText('B and D Natural Peanut Butter 350g').exact);
+assert.equal(photoCodes('EAN-8: 96385074','7290000446547').length,2);
+assert.equal(photoCodes('96385074').length,0);
+assert.equal(photoCodes('ברקוד: 7290000446547')[0],'7290000446547');
 const naturalJar='B&D Natural Peanut Butter 350 g';
 assert(jarText(naturalJar+'\\nNutrition per 100 g\\nFat 52 g').exact);
 assert(jarText('B&D חמאת בוטנים טבעית 350 גרם\\nל-100 גרם\\nשומן 52 גרם').exact);
@@ -118,6 +121,14 @@ for(const wrong of [{designation:'D'},{score:.60},{name:'OU'}]){
   assert(!box.innerHTML.includes('Matching seal detected'));
 }
 const labelFixture={fromPhoto:true,q:'Example 250 g',text:'Kosher Dairy',marks:[{name:'OU',designation:'D',score:.92}]};
+for(const caution of ['Certification revoked','הכשרות הוסרה','non-kosher','איננו כשר','Sin certificación kosher']){
+  assert(!printedKosher({...labelFixture,text:'Kosher Dairy\\n'+caution}));
+  assert(!jarText(naturalJar+'\\n'+caution).exact);
+  await lookup(jarCode,true,'',caution,{marks:[]});
+  assert(box.innerHTML.includes('Review required')&&!box.innerHTML.includes('registryVerdict'));
+}
+for(const label of ['Kosher Dairy\\nNo added sugar','כשר חלבי\\nללא תוספת סוכר'])
+  assert(printedKosher({...labelFixture,text:label}));
 assert(printedKosher(labelFixture).includes('Kosher according to label'));
 assert(printedKosher({...labelFixture,text:'כשר חלבי'}));
 for(const change of [{text:'Not kosher dairy'},{text:'Kosher Pareve'},{text:'Kosher Dairy\\nKosher Pareve'},{familyOnly:true},{warning:true},{q:''},{marks:[]},{marks:[...labelFixture.marks,sealFixture]}])

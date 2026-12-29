@@ -143,7 +143,7 @@ function shelfReviews(){
       entry.ready=Promise.resolve().then(()=>api.productStatus(country,code))
         .catch(()=>null).then(value=>{
           active--;
-          Object.assign(entry,{value,pending:false,until:Date.now()+60000});
+          Object.assign(entry,{value,pending:false,until:Date.now()+(value?.unavailable?5000:60000)});
         });
     }
     if(entry.pending)return {...detail,type:'review',status:'Checking…',ready:entry.ready};
@@ -152,6 +152,7 @@ function shelfReviews(){
 }
 function applyShelfReview(detail,review){
   if(!review)return detail.status==='Barcode read'?{...detail,status:'Unverified'}:detail;
+  if(review.unavailable)return {...detail,type:'review',status:'Review required · Previous rejection · Retry online'};
   const {code}=detail,positive=review.decision==='kosher';
   const domestic=typeof domesticPackage==='function'&&domesticPackage(code);
   const italian=market==='IT'&&byGTIN[code.padStart(14,'0')]?.length;

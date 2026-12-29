@@ -26,6 +26,7 @@ vm.runInContext(fs.readFileSync(__dirname+'/../KosherLens/Web/shelf.js','utf8'),
   ctx.market='IL';
   assert.equal(ctx.applyShelfReview(a,{decision:'kosher',previousScan:true}).type,'review');
   ctx.scanLog.productStatus=async()=>{throw Error('offline')};
+  assert.equal(ctx.applyShelfReview({...a,type:'listed'},{decision:'not-kosher',unavailable:true}).type,'review');
   const offline=ctx.shelfReviews();
   await offline(a).ready;
   assert.equal(offline(a).type,'review');

@@ -35,11 +35,22 @@ function labelEvidence(raw){
   return '<p class="note"><strong>Label text · Check the package</strong><br><bdi dir="rtl">'+esc(line.trim().slice(0,160))+'</bdi></p>';
 }
 // This describes the photographed label only. Never publish it as a listing.
+function certificationWarning(text){
+  const s=String(text||'').normalize('NFKD').toLowerCase()
+    .replace(/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1-\u05c7\u200e\u200f]/g,'')
+    .replace(/[-־–—\s]+/g,' ');
+  return /\b(?:non|not|no|without|sin)\s+(?:(?:a|longer|certified|valid|certificacion|sello|certificado|under)\s+){0,3}(?:kosher|kasher|kashrut|hechsher)\b/.test(s) ||
+    /\b(?:kosher|kashrut|certification|certificate|supervision|certificacion)\b.{0,32}\b(?:revoked|withdrawn|suspended|removed|expired|cancelled|canceled|revocada|retirada|vencida)\b/.test(s) ||
+    /\b(?:revoked|withdrawn|expired|suspended|unauthorized|fake)\s+(?:kosher|certification|certificate|hechsher)\b/.test(s) ||
+    /(?:לא|אינו|איננו|אינה|איננה|ללא|אין|בלי) (?:עוד |תעודת |השגחת )?(?:כשר|הכשר|השגח)|(?:הכשרות|ההשגחה|ההכשר|תעודת הכשרות) (?:הוסר|נשלל|בוטל|פג|הופסק)|(?:הוסר[ה]?|נשלל[ה]?|בוטל[ה]?|פג תוקף) (?:הכשרות|ההשגחה|ההכשר|תעודת הכשרות)/.test(s);
+}
 function printedKosher(c){
   if(!c?.fromPhoto || c.sourceListing || c.warning || c.familyOnly || !(c.n || c.q?.trim()) || c.marks?.length!==1)return '';
   const m=c.marks[0],raw=String(c.text||'').normalize('NFKC')
     .replace(/[\u0591-\u05c7\u200e\u200f]/g,'');
-  if(!(m.score>=.85) || /\b(?:not|no|non|without|expired|fake|unauthorized|warning|except|only if|requires|if|unless)\b|לא\s+כשר|אינו|ללא|בתנאי|רק עם|לפסח|passover|[?]/i.test(raw))return '';
+  // Remove only familiar ingredient exclusions, never a certification warning.
+  const caution=raw.replace(/\b(?:no|without)\s+(?:added\s+)?(?:sugar|salt|preservatives|artificial colors?)\b|ללא\s+(?:תוספת\s+)?(?:סוכר|מלח|חומרים משמרים)/gi,'');
+  if(!(m.score>=.85) || certificationWarning(raw) || /\b(?:not|no|non|without|expired|fake|unauthorized|warning|except|only if|requires|if|unless)\b|לא\s+כשר|אינו|ללא|בתנאי|רק עם|לפסח|passover|[?]/i.test(caution))return '';
   const lines=raw.split(/[\r\n]+/).map(x=>x.trim());
   const claims=new Set();
   for(const line of lines){

@@ -329,8 +329,14 @@ function crop() {
 }
 function photoCodes(text,decoded=''){
   const ids=new Map();
-  for(const code of [decoded,...text.split(/\r?\n/).map(line=>line.replace(/[ -]/g,''))]){
-    if((code===decoded||code.length>=12)&&valid(code))ids.set(code.padStart(14,'0'),code);
+  if(valid(decoded))ids.set(decoded.padStart(14,'0'),decoded);
+  for(const line of text.split(/\r?\n/)){
+    // Require a label for short OCR codes so a date cannot act as an EAN-8.
+    const match=line.trim().match(/^(?:(EAN(?:[- ]?(?:8|13))?|GTIN(?:[- ]?14)?|UPC|Barcode|ברקוד)\s*[:#]\s*)?([\d \t-]+)$/i);
+    if(!match)continue;
+    const code=match[2].replace(/[ \t-]/g,'');
+    if((code.length>=12||match[1])&&valid(code)&&!ids.has(code.padStart(14,'0')))
+      ids.set(code.padStart(14,'0'),code);
   }
   return [...ids.values()];
 }
@@ -945,7 +951,7 @@ function jarText(value){
   }
   const size=weights.includes(350);
   const natural=/טבעית|\bnatural\b/.test(raw);
-  const conflict=/\br\s*(?:&|and)\s*b\b|קראנ|שברי|חתיכות|שוקולד|דבש|פריך|crunch|chunk|chocolate|honey|powder|לא\s+כשר|not\s+kosher|חלבי|\bdairy\b/.test(raw) ||
+  const conflict=certificationWarning(raw)||/\br\s*(?:&|and)\s*b\b|קראנ|שברי|חתיכות|שוקולד|דבש|פריך|crunch|chunk|chocolate|honey|powder|לא\s+כשר|not\s+kosher|חלבי|\bdairy\b/.test(raw) ||
     weights.some(w=>w!==350);
   return {candidate:product&&!conflict,exact:brand&&product&&natural&&size&&!conflict,conflict};
 }
@@ -1064,6 +1070,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   if (!valid(n)) return manual();
   if(method==="skip")globalThis.scanLog?.resume(null);
   else if(method!=="shelf"&&method!=="catalog")globalThis.scanLog?.begin(fromPhoto?"photo":method,n);
+  if(fromPhoto&&typeof certificationWarning==='function'&&certificationWarning(raw))return photoWarning(n);
   rememberBarcode(n,previous);
   let reviewed=null;
   if(globalThis.scanLog?.productStatus && method!=="catalog"){
@@ -1185,6 +1192,15 @@ function search(q = "") {
   globalThis.scanLog?.resume(null);
   checkName(q);
 }
+function photoWarning(n){
+  context={n,q:'',fromPhoto:true,warning:true};
+  save(n||'Photo','Unverified',n,'','');
+  const lang=globalThis.document?.documentElement?.lang;
+  const reason=lang==='he'?'זוהתה אזהרת כשרות אפשרית. בדקו מול גוף הכשרות.':
+    lang==='es'?'Posible aviso de certificación. Consulta al certificador.':
+    'Possible certification warning. Check with the certifier.';
+  show('Product check','<div id="initialResult">'+verdict('Review required',reason)+'</div>'+again);
+}
 async function checkName(
   q = "",
   n = "",
@@ -1198,6 +1214,7 @@ async function checkName(
   evidence = fromPhoto ? q : "",
   identificationSource = "",
 ) {
+  if(fromPhoto&&typeof certificationWarning==='function'&&certificationWarning(text))return photoWarning(n);
   const saltHint=market==="IL"&&fromPhoto&&!n&&typeof israelIndex!=="undefined"&&israelIndex.photoQuery(q);
   const retailID=["Pricez","ShopListil","Top Pharm"].includes(identificationSource);
   if(market==="IL"&&snackSuggestions(q))tryVisual=false;

@@ -64,6 +64,11 @@ const get=n=>fetch(base+n,{headers:{authorization:auth}});
   const india={...event,id:crypto.randomUUID(),country:'IN',name:'Tea'};
   assert.equal((await submit([india])).status,200);
   assert.equal((await readScans('country=IN')).rows[0].id,india.id);
+  assert.equal((await submit([{...india,id:crypto.randomUUID(),barcode:'0'+india.barcode,name:'Tea 250 g'}])).status,200);
+  const ranked=await readScans('country=IN');
+  assert.equal(ranked.stats.products,1);
+  assert.equal(ranked.top.length,1);
+  assert.equal(ranked.top[0].total,2);
   const blank={...event,id:crypto.randomUUID(),method:'photo',name:'',barcode:''};
   assert.equal((await submit([blank])).status,200);
   for(const [version,decision] of ['kosher','not-kosher','unresolved','pending'].entries()){

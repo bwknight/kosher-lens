@@ -128,7 +128,10 @@ function list(params){
     count(*) FILTER(WHERE name<>'') named,count(*) FILTER(WHERE result IN ('listed','kosher-listing')) listed,
     count(*) FILTER(WHERE decision='kosher') approved`+scope).get(...args);
   const breakdown=db.prepare("SELECT country,count(*) total,count(*) FILTER(WHERE name<>'') named,count(*) FILTER(WHERE result IN ('unverified','kosher-listing')) unverified"+scope+" GROUP BY country ORDER BY total DESC").all(...args);
-  const top=extra=>db.prepare("SELECT country,barcode,name,count(*) total"+scope+extra+" GROUP BY country,barcode,name ORDER BY total DESC LIMIT 10").all(...args);
+  // Use the same product identity as stats. Keep name-only scans separate.
+  const top=extra=>db.prepare("SELECT country,max(barcode) barcode,max(name) name,count(*) total"+scope+extra+
+    " GROUP BY country,CASE WHEN scans.barcode='' THEN 'name:'||scans.name ELSE printf('%014d',cast(scans.barcode as integer)) END"+
+    " ORDER BY total DESC,country,barcode,name LIMIT 10").all(...args);
   const q=(params.get('q')||'').slice(0,150).toLowerCase();
   const mode=params.get('mode')||'pending',start=Math.max(0,parseInt(params.get('start'),10)||0);
   check(Object.hasOwn(filters,mode),'Invalid filter');
