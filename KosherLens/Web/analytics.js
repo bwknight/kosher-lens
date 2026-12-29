@@ -85,11 +85,25 @@ globalThis.scanLog=(()=>{
     if(!origin||!crypto.randomUUID)return null;
     return {id:crypto.randomUUID(),country:market,method,barcode,at:Date.now(),seq:0,reported:false};
   }
-  function send(e,name,result){
+  // A history snapshot can be older than an offline correction for the same scan.
+  const latest=new Map();
+  function send(e,name,result,flagOnly=false){
     if(!e||!origin||e.country!==market)return;
+    const queued=queue();
+    const prior=[latest.get(e.id),current,queued.find(x=>x.id===e.id)]
+      .filter(x=>x&&x.id===e.id&&x.country===market&&(!x.server||x.server===origin))
+      .reduce((a,b)=>b.seq>a.seq?b:a,e);
+    if(flagOnly){name=prior.name;result=prior.result}
+    e.seq=prior.seq;
+    e.reported=!!(flagOnly||e.reported||prior.reported);
     e.name=(name===e.barcode||name==='Photo'?'':String(name||'')).replace(/[\x00-\x1f]/g,' ').slice(0,180);
     e.result=result;e.seq++;
-    const pending=queue().filter(x=>x.id!==e.id);
+    const pending=queued.filter(x=>x.id!==e.id);
+    const snapshot={...e,server:origin};
+    if(current?.id===e.id)Object.assign(current,snapshot);
+    latest.delete(e.id);
+    latest.set(e.id,snapshot);
+    if(latest.size>250)latest.delete(latest.keys().next().value);
     const {server,...payload}=e;
     pending.push(payload);
     store(pending.slice(-200));render();schedule();
@@ -133,7 +147,7 @@ globalThis.scanLog=(()=>{
     const e=hist[i]?.scanEvent;
     if(!e||e.server!==origin)return;
     const {server,...row}=e;
-    row.reported=true;hist[i].scanEvent=send(row,row.name,row.result);
+    hist[i].scanEvent=send(row,row.name,row.result,true);
     try{localStorage.setItem('kl-'+market,JSON.stringify(hist))}catch{}
     historyList();
   }
@@ -141,17 +155,27 @@ globalThis.scanLog=(()=>{
   window.addEventListener('pagehide',sync);
   if(origin){migrate();schedule()}
   render();
+  // A failed refresh must not silently clear a rejection seen in this session.
+  const rejections=new Set();
   async function productStatus(country,barcode){
     const server=origin;
     if(!server)return null;
+    const key=[server,country,barcode.padStart(14,'0')].join('|');
+    const unavailable=()=>server===origin&&rejections.has(key)?
+      {decision:'not-kosher',previousScan:true,unavailable:true}:null;
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),2400);
     try{
       const res=await fetch(server+'/api/product-status',{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
         headers:{'Content-Type':'application/json'},body:JSON.stringify({country,barcode}),signal:abort.signal});
-      if(!res.ok)return null;
+      if(!res.ok)return unavailable();
       const data=await res.json();
-      return server===origin && ['kosher','not-kosher'].includes(data?.decision)?data:null;
-    }catch{return null}
+      if(server!==origin)return null;
+      if(!data||typeof data!=='object'||Array.isArray(data))return unavailable();
+      if(data.decision==='not-kosher')rejections.add(key);
+      else if(data.decision==='kosher'||Object.keys(data).length===0)rejections.delete(key);
+      else return unavailable();
+      return data.decision?data:null;
+    }catch{return unavailable()}
     finally{clearTimeout(timer)}
   }
   async function submitPhoto(pixels,country,server){
