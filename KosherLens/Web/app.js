@@ -35,6 +35,8 @@ function stop() {
   worker = null;
 }
 dlg.onclose = () => {
+  // The browser may deliver a previous close after the next scan has opened.
+  if(dlg.open)return;
   endShelf();
   stop();
   original = photoSource = null;
