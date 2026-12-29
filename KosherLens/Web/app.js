@@ -35,6 +35,8 @@ function stop() {
   worker = null;
 }
 dlg.onclose = () => {
+  // The browser may deliver a previous close after the next scan has opened.
+  if(dlg.open)return;
   endShelf();
   stop();
   original = photoSource = null;
@@ -1069,16 +1071,17 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   const evidence=previous?.evidence || hint;
   if (!valid(n)) return manual();
   if(method==="skip")globalThis.scanLog?.resume(null);
-  else if(method!=="shelf"&&method!=="catalog")globalThis.scanLog?.begin(fromPhoto?"photo":method,n);
+  else if(method!=="shelf"&&method!=="reviewed")globalThis.scanLog?.begin(fromPhoto?"photo":method,n);
   if(fromPhoto&&typeof certificationWarning==='function'&&certificationWarning(raw))return photoWarning(n);
   rememberBarcode(n,previous);
   let reviewed=null;
-  if(globalThis.scanLog?.productStatus && method!=="catalog"){
+  if(globalThis.scanLog?.productStatus){
     show("Checking barcode…","<p>"+esc(n)+"</p>");
     const ticket=run,country=market;
     reviewed=await scanLog.productStatus(country,n);
     if(ticket!==run||country!==market)return;
   }
+  if(!reviewed&&method==="reviewed")return show("Product check",verdict("Review required","Could not confirm the latest review. Retry.",0)+again);
   if(market==="IL"&&globalThis.ilLocal){
     const ticket=run;
     await ilLocal.load();
@@ -1109,7 +1112,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       (name?'<h3 dir="auto">'+esc(name)+'</h3>':'')+'<bdi>'+esc(n)+'</bdi>'+
       (globalThis.scanLog?.deliveryStatus(n)||"")+labelEvidence(raw)+markReport(marks)+
       '<p>Verify the seal, lot and expiry on this package. Check the official list for restrictions.</p>'+
-      button("Check official list","openCatalogResult()")+again);
+      official()+again);
   }
   const photo={fromPhoto,marks,evidence,text:raw};
   if(domestic?.peanut)return openPeanutJar(n,photo);
@@ -1169,10 +1172,6 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
   const known=identityFor(n)||saved||off?.[0];
   if(known)return checkName(known,n,raw,known,"Check the exact package against the selected country’s list.",fromPhoto,false,false,marks,evidence,!identityFor(n)&&!saved&&off?"OFF":"");
   if (t === run) checkName(hint,n,raw,"","Barcode not found in this offline catalog. Check the exact package name or consult the listed authority.",fromPhoto,false,false,marks,evidence);
-}
-function openCatalogResult(){
-  const {n,q,text,fromPhoto,marks,evidence}=context;
-  return lookup(n,fromPhoto,q,text,{marks,evidence},"catalog");
 }
 function searchByName(){
   if(!market){picker.focus();return}

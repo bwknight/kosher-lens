@@ -3,7 +3,7 @@ const {Readable}=require('node:stream');
 const fs=require('node:fs');
 process.env.KL_STATE=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'ai-check-'));
 process.env.OPENAI_API_KEY='mock-only';
-process.env.KL_AI_DAILY_LIMIT='3';
+process.env.KL_AI_DAILY_LIMIT='5';
 const ai=require('../server/ai.cjs');
 const code='7290004127800';
 const value={name:'Test',mark:'',code:'',unclear:false,clearList:true,finding:'unknown',list:'Ingredients: flour, pork fat, salt',source:''};
@@ -82,11 +82,26 @@ async function test(){
   await assert.rejects(ai.run(req(),p,send),{status:400});
   assert.equal((await ai.run(req(image),p,send)).item,'pork fat');
   await assert.rejects(ai.run(req(image),p,async()=>{throw Error('network')}),{status:502});
-  await assert.rejects(ai.run(req(image),p,send),{status:429});
+
   assert.equal(count,2);assert.equal(ai.stats().input,1600);assert.equal(ai.stats().calls,3);
   const bill=ai.calls(new URLSearchParams());
   assert.equal(bill.calls,3);assert.equal(bill.priced,2);assert.equal(bill.rows[0].nano,null);
   assert.equal(bill.rows[1].nano,10440000);assert.equal(bill.total,20880000);
+  const scans=require('../server/scans.cjs'),original=scans.productStatus;
+  let rejected=false;
+  try{
+    scans.productStatus=q=>rejected&&q.barcode===code&&q.country==='IL'?{decision:'not-kosher'}:{};
+    for(const barcode of ['',code]){
+      rejected=false;
+      const params=new URLSearchParams({country:'IL',mode:'product',barcode});
+      const resolved=await ai.run(req(image),params,async()=>{
+        rejected=true;
+        return {ok:true,json:async()=>response({...salt,code,source:agency},[agency])};
+      });
+      assert.deepEqual(resolved,{reviewed:true,code});
+    }
+  }finally{scans.productStatus=original}
+  await assert.rejects(ai.run(req(image),p,send),{status:429});
   console.log('AI fallback checks passed with mock responses only');
 }
 test().finally(()=>fs.rmSync(process.env.KL_STATE,{recursive:true,force:true}));

@@ -85,8 +85,16 @@ async function attachAI(input,n,photo,ticket){
       const data=await res.json();if(!current())return;
       if(data.miss){start();return}
       if(data.reviewed){
-        if(await scanLog.productStatus(country,n)){if(current())return lookup(n)}
-        if(current())add('p',unknown);
+        area.replaceChildren();
+        claim?.replaceChildren();
+        if(result)result.hidden=false;
+        const code=n||data.code;
+        if(!code||!valid(code)){add('p',unknown);return}
+        const checkReview=()=>current()&&lookup(code,!!photo,context.q||'',context.text||'',
+          {marks:context.marks,evidence:context.evidence},'reviewed');
+        if(n)return checkReview();
+        add('p',tr('Review found. Confirm the barcode on this package.','נמצאה בדיקה. ודאו שהברקוד תואם לאריזה.','Hay una revisión. Confirma el código del envase.'));
+        button(tr('Check printed number','בדיקת המספר המודפס','Comprobar número')+' '+code,checkReview);
         return;
       }
       area.replaceChildren();
