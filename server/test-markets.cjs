@@ -154,6 +154,13 @@ await lookup(jar);
 assert(box.innerHTML.includes('Admin review')&&box.innerHTML.includes('class="status verdict yes')&&box.innerHTML.includes('date syrup'));
 scanLog.productStatus=async()=>({decision:'not-kosher',name:'<unsafe>'});
 await lookup(jar);assert(box.innerHTML.includes('Not kosher')&&!box.innerHTML.includes('<unsafe>'));
+for(const method of ['barcode','catalog','reviewed']){
+  await lookup(jarCode,false,'','',null,method);
+  assert(box.innerHTML.includes('Not kosher')&&!box.innerHTML.includes('openCatalogResult')&&!box.innerHTML.includes('registryVerdict'));
+}
+scanLog.productStatus=async()=>null;
+await lookup(jarCode,false,'','',null,'reviewed');
+assert(box.innerHTML.includes('Review required')&&!box.innerHTML.includes('verdict yes'));
 scanLog.productStatus=async()=>({decision:'kosher',previousScan:true});
 await lookup(jar);assert(box.innerHTML.includes('Review required')&&!box.innerHTML.includes('verdict yes'));
 scanLog.productStatus=async()=>({decision:'kosher'});

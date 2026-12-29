@@ -144,7 +144,13 @@ async function run(req,params,send=fetch){
   };
   if(mode==='product'&&barcode&&!size)
     return require('./scans.cjs').aiCache.resolve(country,barcode,execute);
-  return (await execute()).result;
+  const {result}=await execute();
+  // A photo can supply the first barcode, or a review can arrive during inference.
+  const resolved=barcode||(mode==='product'&&result.code);
+  if(resolved&&!result.unclear&&result.finding!=='warning'&&
+      require('./scans.cjs').productStatus({country,barcode:resolved}).decision)
+    return {reviewed:true,code:resolved};
+  return result;
 }
 async function invoke(country,type,body,send){
     check(enabled,503);

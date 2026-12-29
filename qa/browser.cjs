@@ -159,6 +159,21 @@ const run=async(type,profile)=>{
     await check('7290016104158');await ai.locator('.verdict.yes').waitFor();
     await ai.getByText('Check symbol',{exact:true}).waitFor();
     await page.locator('.close').click();
+    await page.unroute('**/api/ai*');
+    await page.route('**/api/ai*',r=>r.fulfill({json:r.request().method()==='GET'?
+      {enabled:true}:{reviewed:true,code:'7290000446547'}}));
+    await page.route('**/api/product-status',r=>r.fulfill({json:{decision:'not-kosher'}}));
+    await page.evaluate(()=>{
+      photoSource=document.createElement('canvas');
+      return checkName('Sample','','Sample','','',true,false,false,[]);
+    });
+    await ai.getByText('Send product photo to AI').click();
+    await ai.getByText('Check printed number 7290000446547').click();
+    await page.locator('.verdict.no').waitFor();
+    assert.equal(await page.locator('button[onclick*="openCatalogResult"]').count(),0);
+    await page.locator('.close').click();
+    await page.unroute('**/api/product-status');
+    await page.unroute('**/api/ai*');
     // Use the real photo result screen with controlled OCR and seal outputs.
     await page.selectOption('#country','US');
     for(const [line,positive] of [
