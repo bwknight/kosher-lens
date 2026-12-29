@@ -1199,7 +1199,7 @@ function photoWarning(n){
   const reason=lang==='he'?'זוהתה אזהרת כשרות אפשרית. בדקו מול גוף הכשרות.':
     lang==='es'?'Posible aviso de certificación. Consulta al certificador.':
     'Possible certification warning. Check with the certifier.';
-  show('Product check',verdict('Review required',reason)+again);
+  show('Product check','<div id="initialResult">'+verdict('Review required',reason)+'</div>'+again);
 }
 async function checkName(
   q = "",
