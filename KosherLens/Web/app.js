@@ -1179,6 +1179,7 @@ function search(q = "") {
   checkName(q);
 }
 function photoWarning(n){
+  if(typeof shelfVerdict==='function')shelfVerdict(0,'',n);
   context={n,q:'',fromPhoto:true,warning:true};
   save(n||'Photo','Unverified',n,'','');
   const lang=globalThis.document?.documentElement?.lang;

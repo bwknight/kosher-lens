@@ -12,7 +12,19 @@ function addShelfObservation(state,reading){
     if(state.key&&state.key!==key)state.warning='Different barcodes · Rescan';
     state.key=key;
   }
-  if(marks.length)state.marks=marks;
+  // Never promote a single OCR guess or mix two products' evidence.
+  const printed=photoCodes(text);
+  if(printed.length===1&&printed[0].length>=12){
+    if(state.printed&&state.printed.padStart(14,'0')===printed[0].padStart(14,'0'))state.repeatedCode=printed[0];
+    state.printed=printed[0];
+  }
+  for(const mark of marks){
+    const prior=(state.marks??=[]).find(x=>x.name===mark.name&&x.designation===mark.designation);
+    if(prior)prior.score=Math.max(prior.score,mark.score);
+    else state.marks.push({...mark});
+  }
+  if(market==='IL'&&typeof jarText==='function'&&jarText(text).exact)
+    state.jarReads=(state.jarReads||0)+1;
   const match=labelMatch({fromPhoto:true,n:reading.code,q:reading.name,text,marks,warning:state.warning});
   if(match){
     if(state.designation&&state.designation!==match.designation)state.warning='Conflicting labels';
@@ -59,6 +71,19 @@ function createShelfReader(country,isCurrent){
     finally{pending.delete(state);busy=state.busy=false}
   }
   return {read,close};
+}
+function observedProduct(track,obs){
+  if(track.code)return track.code;
+  if(obs.warning)return '';
+  const state=track.observations;
+  // A stable track may show printed digits across frames even if glare hides the bars.
+  if(state.repeatedCode)return state.repeatedCode;
+  if(market==='IL'&&state.jarReads>=2&&jarText(obs.text).exact){
+    const jar=peanutJar();
+    if((!state.key||state.key===jar.code.padStart(14,'0'))&&obs.marks.length===1&&
+       obs.marks[0].name===jar.seal&&obs.marks[0].score>=.85)return jar.code;
+  }
+  return '';
 }
 function shelfObservation(track){
   const state=track.observations||{};

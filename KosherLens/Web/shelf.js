@@ -255,16 +255,18 @@ async function liveShelf(){
           let codes=0,names=0;
           for(const b of tracks){
             const obs=shelfObservation(b);
-            const local=b.code?codeInfo(b.code,italy?.prodotti,italy?.note,obs):null;
+            const identity=observedProduct(b,obs);
+            const local=identity?codeInfo(identity,italy?.prodotti,italy?.note,obs):null;
             let detail=local?check(local):null;
             if(detail&&!detail.ready&&(obs.warning||obs.confirmed))detail=resolveScan(detail,null,obs);
             if(!b.code&&market==='IL'&&!obs.warning&&obs.text&&jarText(obs.text).exact)
               b.name=peanutJar().name;
             if(detail){
-              codes++;seenCodes.add(b.code.padStart(14,"0"));
+              if(b.code)codes++;else names++;
+              seenCodes.add(identity.padStart(14,"0"));
               globalThis.scanLog?.shelf({shared},detail);
             }else if(b.name)names++;
-            const caption=obs.warning?esc(obs.warning):detail?esc(detail.name)+'<br>'+esc(detail.status):obs.confirmed?
+            const caption=obs.warning?esc(obs.warning):detail?esc(detail.name)+'<br>'+(b.code?'':'Label match · ')+esc(detail.status):obs.confirmed?
               esc(b.name||'Package')+'<br>'+esc(obs.marks[0].name+' · '+obs.marks[0].designation+' · Show barcode'):b.name?(b.checked?'Possible · repeated view · ':'Possible · ')+esc(b.name):esc(b.quality||'');
             tags.push('<button type="button" aria-label="Select package '+b.id+'" data-track="'+b.id+'" class="'+(obs.warning?'review':detail?.type||'review')+'" style="'+tileStyle(b)+'">'+caption+'</button>');
           }
