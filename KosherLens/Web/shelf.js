@@ -413,6 +413,24 @@ function checkShelfSuggestion(i,j){
   if(!name||s.active!==i)return;
   return checkName(name,"","","","Check the exact product in the selected country’s list.",true,false,false,packageMarks,name);
 }
+function syncShelfReview(code,review){
+  const s=shelfSession,key=code.padStart(14,'0');
+  if(!s||s.demo||s.boxes[s.active]?.code?.padStart(14,'0')!==key)return;
+  // A detail lookup is newer than the frozen shelf, including its in-flight checks.
+  s.check=null;
+  for(const group of s.groups||[s.boxes])for(const b of group){
+    if(b.code?.padStart(14,'0')!==key)continue;
+    if(!review&&!b.adminReviewed)continue;
+    const local=codeInfo(b.code,italy?.prodotti);
+    const next=review?applyShelfReview(local,review):
+      {...local,type:'review',status:'Review required · Check again'};
+    if(b.warning&&next.type==='listed'){
+      next.type='review';
+      next.status=b.warning+' · Check barcode';
+    }
+    Object.assign(b,next,{pendingReview:false,adminReviewed:!!next.adminReviewed});
+  }
+}
 function shelfReturn(){
   if(!shelfSession)return;
   original=photoSource=null;
@@ -451,7 +469,7 @@ async function processShelf(s,t){
     const check=s.check??=shelfReviews(),local=codeInfo(n,italy?.prodotti);
     const result=check(local);
     if(!result.ready){
-      Object.assign(b,result,{pendingReview:false});
+      Object.assign(b,result,{pendingReview:false,adminReviewed:!!result.adminReviewed});
       if(result.adminReviewed)globalThis.scanLog?.shelf(s,b);
       return;
     }
