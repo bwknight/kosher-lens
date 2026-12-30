@@ -231,7 +231,18 @@ const run=async(type,profile)=>{
     await admin.waitForFunction(()=>document.getElementById('fieldCount').textContent.includes('/10'));
     await admin.selectOption('#country','IL');
     const count=()=>admin.evaluate(async()=> (await (await fetch('/admin/api/field')).json()).total);
-    const waitCount=total=>admin.waitForFunction(async n=>(await (await fetch('/admin/api/field')).json()).total===n,total);
+    // Poll resolved HTTP responses in Node; an async page predicate can be truthy before its fetch resolves.
+    const waitCount=async total=>{
+      const deadline=Date.now()+15000;
+      let actual;
+      do{
+        actual=await count();
+        if(actual===total)return;
+        assert(actual<total,`Unexpected extra field reports: ${actual}, expected ${total}`);
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }while(Date.now()<deadline);
+      assert.equal(actual,total,'Field report did not reach the server');
+    };
     const enter=async n=>{
       await admin.locator('.manual').click();
       await admin.fill('#code',n);await admin.locator('#form button').click();
