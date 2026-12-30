@@ -1080,6 +1080,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
     const ticket=run,country=market;
     reviewed=await scanLog.productStatus(country,n);
     if(ticket!==run||country!==market)return;
+    if((method==="shelf"||method==="reviewed")&&typeof syncShelfReview==="function")syncShelfReview(n,reviewed);
   }
   if(!reviewed&&method==="reviewed")return show("Product check",verdict("Review required","Could not confirm the latest review. Retry.",0)+again);
   if(market==="IL"&&globalThis.ilLocal){

@@ -158,7 +158,23 @@ for(const method of ['barcode','catalog','reviewed']){
   await lookup(jarCode,false,'','',null,method);
   assert(box.innerHTML.includes('Not kosher')&&!box.innerHTML.includes('openCatalogResult')&&!box.innerHTML.includes('registryVerdict'));
 }
+scanLog.resume=()=>{};
+const tiles=shelfLayout(demo,2,2).map((b,i)=>({...b,code:[jarCode,'0'+jarCode,'1234567890128',jarCode][i],done:true,read:true,type:'listed'}));
+const pages=[tiles.slice(0,3),tiles.slice(3)];
+shelfSession={src:demo,boxes:pages[0],groups:pages,page:0,active:-1,check:()=>({type:'listed'})};
+tiles[1].pendingReview=true;
+await openShelfItem(0);
+assert(box.innerHTML.includes('Not kosher'));
+shelfReturn();
+assert.deepEqual(tiles.map(b=>b.type),['negative','negative','listed','negative']);
+assert.equal(tiles[0].tile.className,'negative');
+assert(!tiles[1].pendingReview&&!shelfSession.check);
 scanLog.productStatus=async()=>null;
+await openShelfItem(0);
+shelfReturn();
+assert.equal(tiles[0].tile.className,'review');
+assert.equal(tiles[3].type,'review');
+endShelf();
 await lookup(jarCode,false,'','',null,'reviewed');
 assert(box.innerHTML.includes('Review required')&&!box.innerHTML.includes('verdict yes'));
 scanLog.productStatus=async()=>({decision:'kosher',previousScan:true});
