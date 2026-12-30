@@ -112,6 +112,7 @@ globalThis.scanLog=(()=>{
   }
   function begin(method,code=''){
     current=start(method,code);
+    globalThis.fieldTest?.begin(current);
     if(code)send(current,'','unverified');
   }
   function selectListing(name,listed=false){
@@ -128,7 +129,9 @@ globalThis.scanLog=(()=>{
     const result=state.startsWith('Admin')?'admin-reviewed':state.startsWith('Matched by barcode · listed by ARI')?'listed':
       state.startsWith('Kosher listing')?'kosher-listing':
       state.startsWith('Kosher')?'user-confirmed':state.startsWith('Not kosher')?'user-rejected':'unverified';
-    return send(current,name,result);
+    const saved=send(current,name,result);
+    globalThis.fieldTest?.result(saved,state);
+    return saved;
   }
   function shelf(s,b){
     if(s.demo||!origin)return;
@@ -151,6 +154,7 @@ globalThis.scanLog=(()=>{
     if(!e||e.server!==origin)return;
     const {server,...row}=e;
     hist[i].scanEvent=send(row,row.name,row.result,true);
+    globalThis.fieldTest?.flag(hist[i].scanEvent);
     try{localStorage.setItem('kl-'+market,JSON.stringify(hist))}catch{}
     historyList();
   }

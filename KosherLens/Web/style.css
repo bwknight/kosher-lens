@@ -246,3 +246,13 @@ html[dir=rtl] :is(h1,h2,h3,button){letter-spacing:normal}
 #basketPanel .basketBest strong{display:block}
 #basketPanel .basketChips a{overflow-wrap:anywhere}
 #basketPanel .basketChips button{cursor:pointer}
+
+#fieldBar:not([hidden]),dialog details.fieldFeedback{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;margin:10px 0;border:1px solid #b7cdf6;border-radius:14px;background:#f0f6ff;color:#15366c;font-size:.9rem}
+#fieldBar span{flex:1;min-width:140px;color:inherit;font-weight:700}
+#fieldBar button{padding:8px 10px}
+#fieldBar [hidden]{display:none}
+dialog details.fieldFeedback{display:block;margin:10px 0}
+dialog .fieldFeedback summary{cursor:pointer;color:#174ca9;font-weight:750;line-height:1.6}
+dialog .fieldFeedback div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:6px}
+dialog .fieldFeedback input{font-size:16px;margin:6px 0 10px;width:100%;padding:10px;border:1px solid #a8bfde;border-radius:10px}
+dialog .fieldFeedback button{margin:0;min-height:44px;padding:8px;border-radius:10px;background:white;color:#103f88;font-size:.9rem;white-space:normal}

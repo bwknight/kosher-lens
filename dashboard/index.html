@@ -1,6 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KosherLens · Catalog administration</title><link rel="stylesheet" href="/admin/style.css"><script defer src="/admin/dashboard.js"></script><script defer src="/admin/quality.js"></script></head>
 <body><header><div><strong>KosherLens</strong><span>Catalog administration</span></div><a href="/">Open scanner ↗</a></header><main>
 <h1>Catalog overview</h1>
+<details id="field">
+<summary>Phone field tests</summary>
+<p>Start on this device for 30 days. Close an unresolved scan to count it, or report a mistake on the result. Use “No read” if the camera never identifies a product. Every 10 failures queue a developer review. Reports cannot approve products.</p>
+<p>The private dashboard keeps failures for 90 days. Developer diagnostics include market, barcode and optional correct barcode, scan mode, result, reason, app version and whether a label or seal was seen. No photos, product names or label text are sent by this tracker. Photos require separate permission.</p>
+<div class="bar"><button id="fieldStart">Start field test</button><button id="fieldRefresh">Refresh</button></div>
+<p id="fieldState" role="status"></p><div id="fieldRows"></div>
+<div class="bar"><button id="fieldPrev">Newer</button><button id="fieldNext">Older</button></div>
+</details>
 <details id="aiCosts"><summary>API calls &amp; costs</summary>
 <div class="filters"><select id="costDays" aria-label="Period"><option value="1">Today (UTC)</option><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select>
 <label>₪ per USD <input id="costFx" type="number" min="0.01" step="0.001" value="3.333"></label>

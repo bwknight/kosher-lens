@@ -26,6 +26,23 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   assert.equal((await basket('missing')).status,400);
   assert.equal((await (await basket()).json()).variants.length,5);
   const code='7290016104158';
+  const field=base+'/admin/api/field';
+  assert.equal((await fetch(field)).status,401);
+  assert.equal((await fetch(field+'/start',{method:'POST',headers:{authorization}})).status,403);
+  const enabled=await fetch(field+'/start',{method:'POST',headers:{authorization,'x-kosherlens-action':'review'}});
+  assert.equal(enabled.status,200);
+  const session=enabled.headers.get('set-cookie');
+  assert.match(session,/HttpOnly; Path=\/api\/field; SameSite=Strict/);
+  const postField=(body,cookie=session.split(';')[0])=>fetch(base+'/api/field',{method:'POST',
+    headers:{cookie,'x-field-test':'v1','content-type':'application/json'},body:JSON.stringify(body)});
+  const failure={id:crypto.randomUUID(),method:'barcode',stage:'lookup',country:'IL',barcode:code,
+    observed:'review',reason:'missed-kosher',expected:'',label:false,seal:true,build:'v45'};
+  assert.equal((await postField([failure],'')).status,403);
+  assert.equal((await postField([{...failure,photo:'private'}])).status,400);
+  assert.equal((await (await postField([failure,failure])).json()).pending,1);
+  assert.equal((await (await fetch(field,{headers:{authorization}})).json()).rows[0].reason,'missed-kosher');
+  assert.equal((await postField({stop:true})).status,200);
+  assert.equal((await postField([failure])).status,403);
   assert.equal((await fetch(base+'/admin/api/ai-calls')).status,401);
   assert.equal((await fetch(base+'/admin/api/ai-cache')).status,401);
   assert.equal((await (await fetch(base+'/admin/api/ai-cache',{headers:{authorization}})).json()).total,0);

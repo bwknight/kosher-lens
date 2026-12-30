@@ -159,3 +159,39 @@
   el('costPrev').onclick=()=>{offset=Math.max(0,offset-25);load()};
   el('costNext').onclick=()=>{offset+=25;load()};
 })();
+
+(()=>{
+  const panel=el('field'),state=el('fieldState'),start=el('fieldStart');
+  let offset=0,ticket=0;
+  async function load(){
+    const id=++ticket;
+    try{
+      const data=await api('field?offset='+offset);
+      if(id!==ticket)return;
+      if(offset&&!data.rows.length){offset=0;return load()}
+      state.textContent=data.pending+'/'+data.target+' toward next batch · '+data.batches+' batches queued in 90 days · '+data.total+' failures';
+      el('fieldPrev').disabled=!offset;el('fieldNext').disabled=offset+data.rows.length>=data.total;
+      const rows=el('fieldRows');rows.replaceChildren();
+      for(const r of data.rows){
+        const item=make('details','');
+        item.append(make('summary',[r.reason,r.method,r.country,r.barcode||'No barcode',date(r.at)].join(' · ')),
+          make('p',[r.build,r.stage,'Result '+r.observed,r.seal?'Seal detected':'No seal',r.label?'Label detected':'No label',
+            r.expected?'Expected barcode '+r.expected:'',r.batch?'Batch '+r.batch:'Collecting'].filter(Boolean).join(' · ')));
+        rows.append(item);
+      }
+    }catch(e){state.textContent=e.message}
+  }
+  start.onclick=async()=>{
+    start.disabled=true;
+    try{
+      await api('field/start',{method:'POST',headers:{'X-KosherLens-Action':'review'}});
+      localStorage.setItem('kl-field-active','1');
+      location.assign('/');
+    }catch(e){state.textContent=e.message;start.disabled=false}
+  };
+  el('fieldRefresh').onclick=load;
+  el('fieldNext').onclick=()=>{offset+=30;load()};
+  el('fieldPrev').onclick=()=>{offset=Math.max(0,offset-30);load()};
+  panel.ontoggle=()=>{if(panel.open)load()};
+  if(location.hash==='#field'){panel.open=true;panel.scrollIntoView()}
+})();
