@@ -147,7 +147,7 @@ async function argentinaTest() {
   assert(matches.innerHTML.includes("/listakosher/Caf%C3%A9%20%26%20cacao"));
   await sandbox.checkName("Arcor","","Arcor","","",true);
   assert(matches.innerHTML.includes("/listakosher/Arcor"));
-  assert.match(sandbox.body,/Unverified|Barcode read/);
+  assert.match(sandbox.body,/verdict unknown">Check the label/);
   assert.match(code,/AR: "spa"/);
   z.gunzipSync(fs.readFileSync("dist/spa.traineddata.gz"));
   console.log("Argentina barcode, name, Spanish language data and confirmation passed");
@@ -177,7 +177,7 @@ async function maltaAlbaniaTest(){
   await sandbox.checkName("Qumësht","","Qumësht","","",true);
   assert.match(nodes["#matches"].innerHTML,/oukosher.org\/product-search/);
   assert.match(nodes["#matches"].innerHTML,/Chabad in Tirana/);
-  assert.match(sandbox.body,/Unverified|Barcode read/);
+  assert.match(sandbox.body,/verdict unknown">Check the label/);
   picker.value="MT"; picker.onchange({});
   assert.match(nodes["#source"].innerHTML,/Chabad Jewish Center of Malta/);
   await sandbox.lookup("1234567890128");

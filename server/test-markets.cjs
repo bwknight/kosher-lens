@@ -136,6 +136,18 @@ for(const change of [{text:'Not kosher dairy'},{text:'Kosher Pareve'},{text:'Kos
 market="US";assert(!domesticPackage("7290002564928"));market="IL";assert(!domesticPackage("7290002564929"));
 picker.value='CO';change();$('#term').value='Alpina Papilla Trigo Miel';await checkName('Alpina Papilla Trigo Miel');console.log($('#matches').innerHTML.slice(0,130));
 market="IT";italy=it;
+let compared=0;
+for(const c of codes){
+  const tile=resolveScan(codeInfo(c,data,it.note),null);
+  await lookup(c);
+  const expected=byGTIN[c].length===1&&unconditionalItalianRecord(data[byGTIN[c][0][0]],it.note);
+  assert.equal(tile.type==='listed',expected,c);
+  assert.equal(box.innerHTML.includes('class="status verdict yes'),expected,'detail '+c);
+  assert.notEqual(resolveScan(codeInfo(c,data,it.note),{decision:'not-kosher'}).type,'listed');
+  compared++;
+}
+assert(compared>100);
+console.log('Barcode and shelf parity on real Italian GTINs:',compared);
 const shared=codes.find(c=>byGTIN[c].length>1);await lookup(shared);await record(byGTIN[shared][0][0]);assert(!context.exact);assert(!box.innerHTML.includes("Listed by ARI · Review"));
 assert(!unconditionalItalianRecord({stato:"P",sezione:"Example"},[{sezione:"Example"}]));
 const sampleRecord={...data[0],marca:"Rummo",nome:"Rigatoni No. 50",formato:"500 g",codici:[]};
