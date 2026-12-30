@@ -26,20 +26,27 @@ const scanPolicy=(()=>{
   }
   function decide(detail,review,{italian=false,restricted=false,preferences=false,warning=false}={}){
     const hold=(status,reason)=>({...detail,type:'review',status,reason});
-    if(warning)return hold('Check the package · '+warning,'conflict');
+    if(warning)return hold('Check barcode and package · '+warning,'conflict');
     if(review?.unavailable)return hold('Review required · Previous rejection · Retry online','offline');
     if(review?.previousScan)return hold('Review required · Check package','previous-scan');
     if(review?.decision==='not-kosher'){
       if(italian&&detail.type==='listed')return hold('Review required · Sources disagree','conflict');
       return {code:detail.code,name:review.name||detail.name,adminReviewed:true,type:'negative',basis:'admin',status:'✕ Not kosher · Admin'};
     }
-    if(preferences&&(detail.type==='listed'||review?.decision==='kosher'))
+    if(review?.listing?.finding==='warning')return hold('Certification warning · Check source','conflict');
+    if(preferences&&(detail.type==='listed'||review?.decision==='kosher'||review?.listing))
       return hold('Listed · Check personal requirements','standards');
     if(review?.decision==='kosher'){
       // Supporting evidence must not downgrade a valid listing, or remove conditions.
       if(detail.type==='listed'&&detail.basis)return {...detail,adminReviewed:true};
       if(italian||restricted||detail.reason==='conflict')return hold('Review required · Check package','conditions');
       return {code:detail.code,name:review.name||detail.name,adminReviewed:true,type:'listed',basis:'admin',status:'✓ Kosher · Admin'};
+    }
+    if(!restricted&&!italian&&detail.type==='review'&&review?.listing?.finding==='listed'&&
+       !review.listing.unclear&&review.listing.links?.length){
+      const {code}=detail;
+      return {code,name:review.listing.name||detail.name,basis:'certifier',type:'listed',
+        status:'Certifier listing · '+(review.listing.conditions||'Check package')};
     }
     return detail.status==='Barcode read'?hold('Unverified','unknown'):detail;
   }
@@ -82,5 +89,12 @@ function resolveScan(detail,review,photo={}){
   const restricted=(domestic&&!domestic.identityOnly)||(typeof regional==='function'&&regional(code))||detail.restricted;
   const preferences=typeof standardReview==='function'&&standardReview();
   const warning=photo.warning||((typeof certificationWarning==='function'&&certificationWarning(photo.text||''))?'Certification warning':'');
-  return scanPolicy.decide(detail,review,{italian,restricted,preferences,warning});
+  const result=scanPolicy.decide(detail,review,{italian,restricted,preferences,warning});
+  if(photo.confirmed&&!preferences&&!warning&&!italian&&!restricted&&!review?.decision&&
+     ['identity','unknown'].includes(result.reason)&&typeof labelMatch==='function'){
+    const mark=labelMatch({...photo,n:code});
+    if(mark)return {...result,type:'listed',basis:'label',reason:'label',
+      status:'Kosher according to label · '+mark.name+' · '+mark.designation};
+  }
+  return result;
 }

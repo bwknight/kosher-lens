@@ -44,21 +44,30 @@ function certificationWarning(text){
     /\b(?:revoked|withdrawn|expired|suspended|unauthorized|fake)\s+(?:kosher|certification|certificate|hechsher)\b/.test(s) ||
     /(?:לא|אינו|איננו|אינה|איננה|ללא|אין|בלי) (?:עוד |תעודת |השגחת )?(?:כשר|הכשר|השגח)|(?:הכשרות|ההשגחה|ההכשר|תעודת הכשרות) (?:הוסר|נשלל|בוטל|פג|הופסק)|(?:הוסר[ה]?|נשלל[ה]?|בוטל[ה]?|פג תוקף) (?:הכשרות|ההשגחה|ההכשר|תעודת הכשרות)/.test(s);
 }
-function printedKosher(c){
-  if(!c?.fromPhoto || c.sourceListing || c.warning || c.familyOnly || !(c.n || c.q?.trim()) || c.marks?.length!==1)return '';
-  const m=c.marks[0],raw=String(c.text||'').normalize('NFKC')
+function labelMatch(c){
+  if(!c?.fromPhoto || c.sourceListing || c.warning || c.familyOnly || !(c.n || c.q?.trim()) || !c.marks?.length)return '';
+  const allowed=['OU','OK','Star-K','Kof-K','Badatz Beit Yosef','Badatz Yerushalayim'];
+  const m=c.marks[0];
+  if(!c.marks.every(x=>allowed.includes(x.name)&&x.score>=.85&&x.designation===m.designation))return '';
+  const raw=String(c.text||'').normalize('NFKC')
     .replace(/[\u0591-\u05c7\u200e\u200f]/g,'');
   // Remove only familiar ingredient exclusions, never a certification warning.
   const caution=raw.replace(/\b(?:no|without)\s+(?:added\s+)?(?:sugar|salt|preservatives|artificial colors?)\b|ללא\s+(?:תוספת\s+)?(?:סוכר|מלח|חומרים משמרים)/gi,'');
   if(!(m.score>=.85) || certificationWarning(raw) || /\b(?:not|no|non|without|expired|fake|unauthorized|warning|except|only if|requires|if|unless)\b|לא\s+כשר|אינו|ללא|בתנאי|רק עם|לפסח|passover|[?]/i.test(caution))return '';
-  const lines=raw.split(/[\r\n]+/).map(x=>x.trim());
+  const lines=raw.replace(/^(kosher|כשר)[ \t]*\r?\n[ \t]*(?=dairy|pareve|parve|meat|חלבי|פרו+ה|בשרי)/gim,'$1 ')
+    .split(/[\r\n]+/).map(x=>x.trim().replace(/[ \t]+/g,' ').replace(/^(kosher|כשר)\s*[:·\-]\s*/i,'$1 '));
   const claims=new Set();
   for(const line of lines){
     const tag=/^(?:certified\s+)?kosher\s+(dairy|pareve|parve|meat)[.!]?$/i.exec(line)?.[1]?.toLowerCase()
       || /^כשר\s+(חלבי|פרו+ה|בשרי)$/.exec(line)?.[1];
     if(tag)claims.add(/^(dairy|חלבי)$/.test(tag)?'D':/^(meat|בשרי)$/.test(tag)?'Meat':'Pareve');
   }
-  if(claims.size!==1||!claims.has(m.designation)||!['OU','OK','Star-K','Kof-K','Badatz Beit Yosef','Badatz Yerushalayim'].includes(m.name))return '';
+  if(claims.size!==1||!claims.has(m.designation))return '';
+  return m;
+}
+function printedKosher(c){
+  const m=labelMatch(c);
+  if(!m||typeof standardReview==='function'&&standardReview())return '';
   const lang=globalThis.document?.documentElement?.lang;
   const title=lang==='he'?'כשר לפי התווית':lang==='es'?'Kosher según la etiqueta':'Kosher according to label';
   const note=lang==='he'?'בדקו את הסמל והתנאים על האריזה. אין אימות ממאגר.':lang==='es'?'Revisa el sello y las condiciones. Sin verificar en el registro.':'Check the printed seal and conditions. No registry verification.';

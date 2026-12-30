@@ -3,7 +3,7 @@ global.window={};
 const elements={},db={},el=()=>({classList:{add(){},remove(){}},value:'',focus(){},blur(){},showModal(){},querySelector(){},append(){},prepend(){},style:{},add(){},setAttribute(){}});
 let env={ajdut:require("./ajdut-records.json").records,assert,console,document:{querySelector:s=>elements[s]??=el(),querySelectorAll:()=>[],createElement:t=>t==='canvas'?createCanvas(1,1):el()},lucide:{createIcons(){}},Option:class{},window:{addEventListener(){}},ZXingBrowser:require(process.cwd()+'/dist/z.js'),localStorage:{getItem:k=>db[k],setItem:(k,v)=>db[k]=v},setTimeout,clearTimeout,Response,DecompressionStream,AbortSignal,fetch:async p=>new Response(fs.readFileSync('dist/'+p))};
 const run=s=>vm.runInNewContext(s,env);
-for(let x of ['catalog','match','marks','detect','versions','product-data','resolution','signals','country-data','ajdut','local','visual','shelf-detect','shelf','app'])run(fs.readFileSync('dist/'+x+'.js','utf8'));
+for(let x of ['catalog','match','marks','detect','versions','product-data','resolution','signals','country-data','ajdut','local','visual','shelf-detect','shelf-reader','shelf','app'])run(fs.readFileSync('dist/'+x+'.js','utf8'));
 // The stream uses a real canvas and the production barcode reader. Visual
 // inference is stubbed here to exercise frame scheduling and cancellation.
 const video=env.sampleShelfCanvas();video.play=async()=>{};video.videoWidth=video.width;video.videoHeight=video.height;

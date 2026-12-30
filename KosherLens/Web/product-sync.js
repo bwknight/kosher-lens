@@ -46,5 +46,17 @@ globalThis.packCatalog=(()=>{
     jobs.set(k,task);
     try{await task}finally{jobs.delete(k)}
   }
+  // Revalidate after reconnecting or resuming the app. Expiry is also checked
+  // at lookup time, so offline use never extends an expired certificate.
+  let lastCheck=0;
+  function resume(){
+    if(typeof market==='undefined'||!market||document.hidden||Date.now()-lastCheck<60000)return;
+    lastCheck=Date.now();
+    sync(market);
+    if(market==='IL')globalThis.ilLocal?.load(true);
+  }
+  window.addEventListener('online',resume);
+  document.addEventListener('visibilitychange',resume);
+  setInterval(resume,6*3600000);
   return {sync,get};
 })();

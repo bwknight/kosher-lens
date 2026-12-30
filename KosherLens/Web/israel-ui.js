@@ -1,10 +1,11 @@
 globalThis.ilLocal=(()=>{
-  let index,promise;
-  function load(){
+  let index,promise,last=0;
+  function load(refresh=false){
+    if(index&&(!refresh||Date.now()-last<3600000))return Promise.resolve();
     if(!promise)promise=fetch('israel-local.json',{cache:'no-cache'}).then(res=>{
       if(!res.ok)throw Error();
       return res.json();
-    }).then(data=>index=israelIndex.build(data)).catch(()=>{promise=null});
+    }).then(data=>{index=israelIndex.build(data);last=Date.now()}).catch(()=>{}).finally(()=>{promise=null});
     return promise;
   }
   function saltNote(){

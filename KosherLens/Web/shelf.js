@@ -68,7 +68,7 @@ function followPackage(frame,lock){
     if(b.x<-.005||b.y<-.005||b.x+w>1.005||b.y+h>1.005)return;
     const patch=packagePatch(frame,b),recent=patchError(patch,lock.recent);
     const score=.65*recent+.35*patchError(patch,lock.anchor);
-    if(!best||score<best.score)best={box:b,recent:patch,anchor:lock.anchor,score};
+    if(!best||score<best.score)best={id:lock.id,box:b,recent:patch,anchor:lock.anchor,score};
     far.push([x,y,score]);
   }
   for(const scale of [1,.88,1.13,1.27])for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++)
@@ -130,7 +130,7 @@ function shelfReviews(){
       entry={until:Infinity,pending:true};
       cache.set(key,entry);
       active++;
-      entry.ready=Promise.resolve().then(()=>api.productStatus(country,code))
+      entry.ready=Promise.resolve().then(()=>api.productStatus(country,code,true))
         .catch(()=>null).then(value=>{
           active--;
           Object.assign(entry,{value,pending:false,until:Date.now()+(value?.unavailable?5000:60000)});
@@ -155,6 +155,7 @@ async function liveShelf(){
     stream=cam;v.srcObject=cam;await v.play();
     if(t!==run)return;
     const shared=new Map(),check=shelfReviews();
+    const reader=createShelfReader(market,()=>t===run);
     $('#freeze').disabled=false;$('#freeze').onclick=()=>freezeShelf(v,false,shared);
     info.textContent="Hold still. Freeze for package recognition.";
     if(!italy)fetch("italy.json").then(r=>r.json()).then(data=>{if(t===run)italy=data}).catch(()=>{});
@@ -167,14 +168,14 @@ async function liveShelf(){
       const b=tracks.find(item=>String(item.id)===id);
       if(!b||!lastFrame)return;
       const patch=packagePatch(lastFrame,b);
-      lock=textured(patch)?{box:b,anchor:patch,recent:patch}:null;lost=!lock;
+      lock=textured(patch)?{id:b.id,box:b,anchor:patch,recent:patch}:null;lost=!lock;
       info.textContent=lock?'Package selected · Move closer':'Selection uncertain · Tap another package';
     };
     const seenCodes=new Set();let tracks=[],seq=0,frameNo=0,engine=null,pending=null,timer,disabled=false;
     function release(){
       clearTimeout(timer);engine?.terminate();engine=null;pending=null;
     }
-    stopTracking=()=>{release();if(typeof retailStop==='function')retailStop();overlay.onclick=null};
+    stopTracking=()=>{reader.close();release();if(typeof retailStop==='function')retailStop();overlay.onclick=null};
     function refreshDetector(src,frame){
       if(typeof retailDetect!=='function'||detecting||Date.now()-lastDetect<1800)return;
       detecting=true;lastDetect=Date.now();
@@ -199,16 +200,14 @@ async function liveShelf(){
           const item=tracks.find(b=>b.id===pending);pending=null;
           if(data.error){disabled=true;release();return}
           if(!item||item.code)return;
-          const extra=[];
-          for(const e of remembered){
-            if(e.vector?.length!==data.vector.length)continue;
-            const score=data.vector.reduce((a,x,i)=>a+x*e.vector[i],0)/1e6;
-            if(score>.90)extra.push({name:e.name,score});
-          }
-          frameVote(item,visualNames(data.hits,italy.prodotti,'',extra)[0]);
+          const extra=referenceScores(remembered,data.vector,data.views);
+          const hint=item.observations.text||'';
+          const candidates=visualNames(data.hits,italy.prodotti,hint,extra);
+          frameVote(item,candidates[0]);
         };
         timer=setTimeout(()=>{disabled=true;release()},20000);
-        engine.postMessage([visualInputs(c)[0]]);
+        const views=visualInputs(c);
+        engine.postMessage(views,views.map(view=>view.buffer));
       }catch{disabled=true;release()}
     }
     function frame(){
@@ -234,10 +233,13 @@ async function liveShelf(){
             const continuous=previous&&textured(patch)&&patchError(previous.anchor,patch)<8&&
               Math.abs(previous.x-b.x)+Math.abs(previous.y-b.y)<.035;
             const read=readTrack(previous,scan,b.vertical,rotate=>decode(image)||(rotate?decode(turn(image)):''),continuous,Date.now());
-            const keep=previous&&!read.reset&&continuous;
+            const keep=previous&&!read.reset&&continuous&&
+              !(previous.lastCode&&read.code&&previous.lastCode!==read.code);
             const id=keep?previous.id:++seq;
             const same=keep&&!previous.code&&!read.code;
             return {...b,id,...read,image,patch,anchor:keep&&(!read.code||read.held)?previous.anchor:patch,
+              observations:keep?previous.observations:{frames:0},stable:keep?previous.stable+1:1,
+              lastCode:read.code||(keep?previous.lastCode:''),
               fingerprint,age:same?previous.age+1:1,
               votes:same?previous.votes:undefined,name:same?previous.name:null,checked:same&&previous.checked,
               quality:read.code?'':typeof b.vertical==='boolean'?'Show both ends':shelfQuality(image)};
@@ -245,16 +247,26 @@ async function liveShelf(){
           const next=tracks.filter(b=>!b.code&&!b.checked&&b.age>=2)
             .sort((a,b)=>(a.votes?.length||0)-(b.votes?.length||0))[0];
           if(next)compare(next);
+          const target=tracks.filter(b=>b.stable>=2&&b.observations.frames<2&&!b.observations.warning&&
+              Math.min(b.image.width,b.image.height)>=96)
+            .sort((a,b)=>Number(b.id===lock?.id)-Number(a.id===lock?.id)||
+              Number(!!a.code)-Number(!!b.code)||a.observations.frames-b.observations.frames)[0];
+          if(target)reader.read(target,()=>tracks.find(b=>b.id===target.id));
           let codes=0,names=0;
           for(const b of tracks){
-            const local=b.code?codeInfo(b.code,italy?.prodotti):null;
-            const detail=local?check(local):null;
+            const obs=shelfObservation(b);
+            const local=b.code?codeInfo(b.code,italy?.prodotti,italy?.note,obs):null;
+            let detail=local?check(local):null;
+            if(detail&&!detail.ready&&(obs.warning||obs.confirmed))detail=resolveScan(detail,null,obs);
+            if(!b.code&&market==='IL'&&!obs.warning&&obs.text&&jarText(obs.text).exact)
+              b.name=peanutJar().name;
             if(detail){
               codes++;seenCodes.add(b.code.padStart(14,"0"));
-              if(!detail.ready)globalThis.scanLog?.shelf({shared},detail);
+              globalThis.scanLog?.shelf({shared},detail);
             }else if(b.name)names++;
-            const caption=detail?esc(detail.name)+'<br>'+esc(detail.status):b.name?(b.checked?'Possible · repeated view · ':'Possible · ')+esc(b.name):esc(b.quality||'');
-            tags.push('<button type="button" aria-label="Select package '+b.id+'" data-track="'+b.id+'" class="'+(detail?.type||'review')+'" style="'+tileStyle(b)+'">'+caption+'</button>');
+            const caption=obs.warning?esc(obs.warning):detail?esc(detail.name)+'<br>'+esc(detail.status):obs.confirmed?
+              esc(b.name||'Package')+'<br>'+esc(obs.marks[0].name+' · '+obs.marks[0].designation+' · Show barcode'):b.name?(b.checked?'Possible · repeated view · ':'Possible · ')+esc(b.name):esc(b.quality||'');
+            tags.push('<button type="button" aria-label="Select package '+b.id+'" data-track="'+b.id+'" class="'+(obs.warning?'review':detail?.type||'review')+'" style="'+tileStyle(b)+'">'+caption+'</button>');
           }
           if(lock)tags.push('<button class="selectedPackage" data-track="selected" aria-label="Deselect package" style="'+tileStyle(lock.box)+'">Selected</button>');
           overlay.innerHTML=tags.join('');
@@ -458,7 +470,7 @@ async function processShelf(s,t){
     const result=check(local);
     if(!result.ready){
       Object.assign(b,result,{pendingReview:false,adminReviewed:!!result.adminReviewed});
-      if(result.adminReviewed)globalThis.scanLog?.shelf(s,b);
+      if(result.adminReviewed||b.scanEvent)globalThis.scanLog?.shelf(s,b);
       return;
     }
     Object.assign(b,{pendingReview:true,status:result.status,type:'review'});
@@ -534,7 +546,7 @@ async function processShelf(s,t){
             const timer=setTimeout(()=>reject(Error('timeout')),20000);
             s.cancel=engine.onerror=()=>{clearTimeout(timer);reject(Error('stopped'))};
             engine.onmessage=e=>{clearTimeout(timer);e.data.error?reject(Error('model')):resolve(e.data)};
-            engine.postMessage([views[0],...views.slice(2)]);
+            engine.postMessage(views,views.map(view=>view.buffer));
           });
           if(!validView())return;
           const extra=referenceScores(saved,vector,alternates);

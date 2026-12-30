@@ -26,6 +26,9 @@ for(let size=1;size<=40;size++){
   for(const t of tracks){assert(t.tries>0);total++}
 }
 assert.equal(total,820);
+assert.equal(policy.decide({type:'review',status:'Barcode read'},{listing:{finding:'listed',name:'Test',links:['https://test.invalid']}}).type,'listed');
+assert.equal(policy.decide({type:'review',status:'Barcode read'},{listing:{finding:'listed',links:['https://test.invalid']}},{restricted:true}).type,'review');
+assert.equal(policy.decide({type:'listed',basis:'manufacturer'},{listing:{finding:'warning'}}).type,'review');
 const prev={attempts:1,readAt:100,code:seed.peanut.code};
 for(const [continuous,time,expected] of [[true,520,prev.code],[false,520,''],[true,3000,'']])
   assert.equal(ctx.readTrack(prev,false,false,null,continuous,time).code,expected);

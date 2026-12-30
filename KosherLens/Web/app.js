@@ -1213,7 +1213,7 @@ async function checkName(
   show(
     saltHint ? "Possible product" : retailID ? "Product identified" : familyOnly ? "Possible product" : kind ? "Check official list" : "Search products",
     '<div id="packageClaim">'+claim+'</div><div id="initialResult"'+(claim?' hidden':'')+'>'+
-    (saltHint ? verdict(saltHint+(document.documentElement?.lang==="he"?" · 50% · 250 גרם":" · 50% · 250 g"),ilLocal.saltNote()) : retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Kosher status unverified") : intro || fromPhoto ? verdict("Unverified",n ? "Check the exact package listing" : "Photo identification only") : "") +
+    (saltHint ? verdict(saltHint+(document.documentElement?.lang==="he"?" · 50% · 250 גרם":" · 50% · 250 g"),ilLocal.saltNote()) : retailID ? verdict(document.documentElement?.lang==="he"?q:label,"Product identified · Show the printed kosher seal") : intro || fromPhoto ? verdict(n&&label?"Product identified":n?"Barcode read":q?"Check the label":"Unverified",n ? "Show the kosher seal or check the exact listing" : "Show the barcode and seal to confirm this package") : "") +
       '</div>'+((intro||fromPhoto)&&(!saltHint||marks.length||fromPhoto)?signalSummary():'') +
       (globalThis.scanLog?.deliveryStatus(n)||"") +
       (n

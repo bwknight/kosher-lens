@@ -5,6 +5,7 @@ const {countries}=require('../server/check-sources.cjs');
 const basket=require('../server/basket.cjs'),{parse}=require('../KosherLens/Web/basket.js');
 const {scanner,fixture}=require('./engine.cjs');
 const {audit,valid}=require('../server/catalog-quality.cjs');
+const target=2000;
 const seed=process.env.KL_SEED||'kl-1000-v1';
 const day=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jerusalem'});
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kl-known-'));
@@ -71,11 +72,11 @@ async function main(){
     report.coverage[country]={eligible:pool.length,selected:0,found:0};
   }
   const sample=report.samples;
-  for(let i=0;sample.length<1000;i++){
+  for(let i=0;sample.length<target;i++){
     assert(i<seen.size,'Not enough distinct products');
-    for(const pool of Object.values(pools))if(pool[i]&&sample.length<1000)sample.push(pool[i]);
+    for(const pool of Object.values(pools))if(pool[i]&&sample.length<target)sample.push(pool[i]);
   }
-  assert.equal(new Set(sample.map(s=>clean(s.term))).size,1000);
+  assert.equal(new Set(sample.map(s=>clean(s.term))).size,target);
   for(const [i,s] of sample.entries()){
     const stats=report.coverage[s.country];stats.selected++;
     for(const country of markets){
@@ -117,7 +118,7 @@ async function main(){
       report.identities++;
     }
   }
-  assert.equal(report.queries,1000*markets.length);
+  assert.equal(report.queries,target*markets.length);
   assert(report.barcodes>0&&report.identities>0);
   const output=path.join(__dirname,'results','known-products.json');
   fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify(report,null,2));

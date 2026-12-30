@@ -89,7 +89,7 @@ const run=async(type,profile)=>{
     const code='7290004127800';
     await page.locator('.photoTile').click();
     await page.setInputFiles('#file',{name:'sample.png',mimeType:'image/png',buffer:fixture(code).toBuffer('image/png')});
-    await page.locator('.verdict.unknown').filter({hasText:/White cheese 5%.*Kosher status unverified/}).waitFor({timeout:60000});
+    await page.locator('.verdict.unknown').filter({hasText:/White cheese 5%.*Show the printed kosher seal/}).waitFor({timeout:60000});
     assert.equal(await page.locator('.verdict.yes').count(),0);
     await page.getByText('Report incorrect recognition').click();
     assert(await page.getByText('Send test photo').isDisabled());
@@ -180,7 +180,7 @@ const run=async(type,profile)=>{
     // Use the real photo result screen with controlled OCR and seal outputs.
     await page.selectOption('#country','US');
     for(const [line,positive] of [
-      ['Kosher Dairy',true],['Kosher Pareve',false],['Not Kosher Dairy',false],
+      ['Kosher Dairy',true],['Kosher: Dairy',true],['Kosher\nDairy',true],['כשר - חלבי',true],['Kosher Pareve',false],['Not Kosher Dairy',false],
       ['Kosher Dairy\nNo added sugar',true],['כשר חלבי\nללא תוספת סוכר',true],
       ['Kosher Dairy\nCertification revoked',false],['כשר חלבי\nהכשרות הוסרה',false],
       ['Kosher Dairy\nSin certificación kosher',false]

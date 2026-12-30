@@ -138,6 +138,8 @@ globalThis.scanLog=(()=>{
       b.scanEvent=prior;
       if(b.adminReviewed&&['listed','unverified'].includes(prior.result))
         send(prior,b.name,'admin-reviewed');
+      else if(!b.adminReviewed&&b.type==='listed'&&prior.result==='unverified')
+        send(prior,b.name,'listed');
       return;
     }
     b.scanEvent=send(start('shelf',b.code||''),b.name,
@@ -158,7 +160,7 @@ globalThis.scanLog=(()=>{
   render();
   // A failed refresh must not silently clear a rejection seen in this session.
   const rejections=new Set();
-  async function productStatus(country,barcode){
+  async function productStatus(country,barcode,withCache=false){
     const server=origin;
     if(!server)return null;
     const key=[server,country,barcode.padStart(14,'0')].join('|');
@@ -167,15 +169,15 @@ globalThis.scanLog=(()=>{
     const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),2400);
     try{
       const res=await fetch(server+'/api/product-status',{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({country,barcode}),signal:abort.signal});
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(withCache?{country,barcode,withCache:true}:{country,barcode}),signal:abort.signal});
       if(!res.ok)return unavailable();
       const data=await res.json();
       if(server!==origin)return null;
       if(!data||typeof data!=='object'||Array.isArray(data))return unavailable();
       if(data.decision==='not-kosher')rejections.add(key);
-      else if(data.decision==='kosher'||Object.keys(data).length===0)rejections.delete(key);
+      else if(data.decision==='kosher'||Object.keys(data).length===0||withCache&&data.listing)rejections.delete(key);
       else return unavailable();
-      return data.decision?data:null;
+      return data.decision||withCache&&data.listing?data:null;
     }catch{return unavailable()}
     finally{clearTimeout(timer)}
   }

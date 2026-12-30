@@ -110,7 +110,11 @@ async function attachAI(input,n,photo,ticket){
         if(photo)button(tr('Send photo to AI','שליחת תמונה ל־AI','Enviar foto a la IA'),()=>send('product',photo));
         picker();return;
       }
-      const listed=data.finding==='listed',maker=data.finding==='manufacturer';
+      const maker=data.finding==='manufacturer';
+      const decision=scanPolicy.decide({code:n,name:data.name,type:'review',status:'Barcode read'},
+        {listing:data},{preferences:!!standardReview(),warning:context.warning});
+      const listed=decision.basis==='certifier';
+      if(data.finding==='listed'&&!listed)add('p',decision.status);
       if((listed||data.finding==='warning')&&claim)claim.replaceChildren();
       if(result)result.hidden=!!claim?.textContent;
       if((listed||maker)&&target?.classList.contains('unknown'))target.style.display='none';
