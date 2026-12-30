@@ -41,5 +41,29 @@ for(const c of Object.keys(countries)){
   const saved=await basket.find(params,release,{},mockAI);assert(saved.cached);assert.equal(calls,1);
   const fallback=await basket.find({...params,country:'IL',term:'קוטג תנובה',mode:'missing'},release,data,{domains:ai.domains,shopping:async()=>{throw Error()}});
   assert.equal(fallback.variants.length,5);assert.equal(fallback.error,'offline');
+  const ui=require('../KosherLens/Web/basket.js');
+  assert.deepEqual(ui.entries('1. 2 x Milk\n- [ ] Pasta x 3\n• 1,5 L yogurt; rice'),[
+    {term:'Milk',amount:2},{term:'Pasta',amount:3},{term:'1,5 L yogurt',amount:1},{term:'rice',amount:1}]);
+  assert.equal(basket.chainFor('IT','Carrefour Classic Pasta'),'Carrefour');
+  assert.equal(basket.chainFor('IL','קרפור שוקולד'),'Carrefour');
+  assert.equal(basket.chainFor('US','Carrefour Classic'),'');
+  assert.equal(basket.chainFor('FR','Carrefourish pasta'),'');
+  const catalogIT={...release,hash:'stores-test',italy:{note:[]},
+    lists:{...release.lists,IT:[{sezione:'X',marca:'Carrefour',nome:'Riso',stato:'P',codici:['8019428000105']},
+      {sezione:'X',marca:'Other',nome:'Riso',stato:'P'}]}};
+  const item={country:'IT',lang:'en',planning:true,term:'Carrfour rice'};
+  const savedCalls=calls;
+  const found=await basket.find(item,catalogIT,{},mockAI);
+  assert.equal(calls,savedCalls);assert.equal(found.variants.length,1);
+  assert.equal(found.variants[0].storeBrand,'Carrefour');
+  assert.deepEqual(found.variants[0].pages,[]);
+  assert.deepEqual(rank([found]),[['Carrefour',1]]);
+  const removed=await basket.find(item,catalogIT,{},mockAI,()=>({decision:'not-kosher'}));
+  assert.deepEqual(removed.variants,[]);
+  const jar=await basket.find({...item,country:'IL',term:'peanut butter'},release,{},mockAI);
+  if(require('../KosherLens/Web/resolution.js').fresh('2026-12-28',new Date().toISOString().slice(0,10)))
+    assert(jar.variants.some(v=>v.code==='7290000446547'&&v.kind==='maker'));
+  const copied=ui.summary([{term:'rice',amount:2,...found}],x=>x);
+  assert(copied.includes('2 × rice')&&copied.includes('Store brand · Carrefour')&&copied.includes('Kosher list'));
   console.log('Basket: all countries, duplicate handling, links, rankings, cache and offline checks passed');
 })();

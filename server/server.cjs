@@ -77,7 +77,7 @@ http.createServer(async(req,res)=>{
         if(req.method!=='POST'||req.headers['content-type']!=='application/json')return json(400,{error:'JSON POST required'});
         const item=await body(req);
         if(item?.mode&&item.mode!=='catalog'&&req.headers['x-ai-consent']!=='yes')return json(400,{error:'Consent required'});
-        return json(200,await require('./basket.cjs').find(item,catalog.active,israel.data,ai));
+        return json(200,await require('./basket.cjs').find(item,catalog.active,israel.data,ai,scans.productStatus));
       }
       if(name==='/api/ai'){
         if(req.method==='GET')return json(200,{enabled:ai.enabled});

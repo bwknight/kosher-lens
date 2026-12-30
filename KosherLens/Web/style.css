@@ -239,3 +239,10 @@ html[dir=rtl] :is(h1,h2,h3,button){letter-spacing:normal}
 
 #liveBoxes button.negative{--tone:#ff8989;background:#80152ce6}
 #liveBoxes button.listed{background:#00533ee6}
+
+#basketPanel .basketAll{display:block;width:100%;margin:8px 0;background:#e1f5eb;color:#07593c;border:1px solid #81ba9f;border-radius:14px;padding:13px;font:700 1rem/1.4 system-ui}
+#basketPanel .basketAll:disabled{opacity:.6}
+#basketPanel .basketBrand{margin-top:8px;color:#704813;background:#fdf3df;border-radius:10px;padding:9px 11px;font:650 .92rem/1.4 system-ui}
+#basketPanel .basketBest strong{display:block}
+#basketPanel .basketChips a{overflow-wrap:anywhere}
+#basketPanel .basketChips button{cursor:pointer}

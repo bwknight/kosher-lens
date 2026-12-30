@@ -53,6 +53,30 @@ const run=async(type,profile)=>{
     await page.getByRole('button',{name:'Store B · 1/2'}).click();
     assert.equal(await page.locator('.basketItems article').count(),1);
     await page.locator('.close').click();
+    await page.unroute('**/api/basket');
+    await page.route('**/api/basket',route=>{
+      const {term,mode,planning}=route.request().postDataJSON();
+      assert.equal(planning,true);assert.equal(mode,'stores');
+      assert.equal(route.request().headers()['x-ai-consent'],'yes');
+      const brand=term==='rice';
+      return route.fulfill({json:{checked:1,variants:[{kind:'list',name:brand?'Carrefour Rice':'Penne',
+        source:'https://example.org/list',storeBrand:brand?'Carrefour':'',pages:brand?[]:[{store:'Market A',url:'https://example.org/penne'}]}]}});
+    });
+    await page.evaluate(()=>{
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+        readText:async()=>'1. 2 x rice\n- Pasta',writeText:async text=>window.copiedBasket=text}});
+    });
+    await page.locator('#basketOpen').click();
+    await page.getByRole('button',{name:'Paste list'}).click();
+    await page.locator('.basketAll').click();
+    await page.locator('.basketBrand').filter({hasText:'Carrefour'}).waitFor();
+    await page.getByRole('button',{name:'Carrefour · 1/2'}).click();
+    assert.equal(await page.locator('.basketItems article').count(),1);
+    await page.getByRole('button',{name:'Copy results'}).click();
+    assert.match(await page.evaluate(()=>window.copiedBasket),/2 × rice/);
+    assert(!(await page.evaluate(()=>window.copiedBasket)).includes('Penne'));
+    await page.evaluate(()=>{delete navigator.clipboard});
+    await page.locator('.close').click();
     await page.fill('#productName','במבה');
     await page.selectOption('#language','he');
     assert.equal(await page.inputValue('#country'),'IL');assert.equal(await page.inputValue('#productName'),'במבה');
