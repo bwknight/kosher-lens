@@ -23,6 +23,16 @@ const ai=require('./ai.cjs');
 const quality=require('./quality.cjs');
 adminAssets.set('/admin/quality.js','quality.js');
 const israel=require('./israel.cjs').start();
+const products=require('./product-store.cjs').createStore();
+function refreshProducts(){products.refresh(catalog.active,israel.data)}
+refreshProducts();
+// These probes update the dashboard, never a certificate's validity.
+if(process.env.RAILWAY_ENVIRONMENT_ID&&process.env.KL_SOURCE_CHECKS!=='off'){
+  const probe=()=>catalog.checkSources().catch(err=>console.error('Catalog source check:',err.message));
+  setTimeout(probe,120000).unref();
+  setInterval(probe,24*3600000).unref();
+}
+setInterval(()=>{try{refreshProducts()}catch(e){console.error('Product refresh:',e.message)}},3600000).unref();
 scans.aiCache.setRevision(country=>'v45:'+catalog.active.hash+(country==='IL'?':'+Object.values(israel.data).map(d=>d.date).join(','):''));
 async function body(req){
   const chunks=[];let size=0;
@@ -55,7 +65,7 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
-    if(name==='/api/basket'||name==='/api/ai'||name==='/api/scans'||name==='/api/product-status'||name==='/api/qa-photo'){
+    if(name==='/api/basket'||name==='/api/ai'||name==='/api/scans'||name==='/api/product-catalog'||name==='/api/product-status'||name==='/api/qa-photo'){
       res.setHeader('Cache-Control','no-store');
       if(['http://127.0.0.1:43871','https://appassets.androidplatform.net'].includes(req.headers.origin)){
         res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
@@ -67,7 +77,7 @@ http.createServer(async(req,res)=>{
         if(req.method!=='POST'||req.headers['content-type']!=='application/json')return json(400,{error:'JSON POST required'});
         const item=await body(req);
         if(item?.mode&&item.mode!=='catalog'&&req.headers['x-ai-consent']!=='yes')return json(400,{error:'Consent required'});
-        return json(200,await require('./basket.cjs').find(item,catalog.active,israel.data,ai));
+        return json(200,await require('./basket.cjs').find(item,catalog.active,israel.data,ai,scans.productStatus));
       }
       if(name==='/api/ai'){
         if(req.method==='GET')return json(200,{enabled:ai.enabled});
@@ -87,7 +97,19 @@ http.createServer(async(req,res)=>{
       if(now!==minute){minute=now;requests=0;statusRequests=0}
       if((name==='/api/scans'?++requests:++statusRequests)>600)return json(429,{error:'Retry later'});
       const data=await body(req);
-      return json(200,name==='/api/scans'?scans.ingest(data):scans.productStatus(data));
+      if(name==='/api/product-catalog'){
+        refreshProducts();
+        return json(200,products.snapshot(data.country,data.revision));
+      }
+      if(name==='/api/scans')return json(200,scans.ingest(data));
+      const decision=scans.productStatus(data);
+      if(!decision.decision&&data.withCache===true){
+        // Reuse public, server-generated barcode evidence only. No paid inference.
+        const hit=scans.aiCache.read(data.country,data.barcode);
+        if(hit&&!hit.unclear&&['listed','warning'].includes(hit.finding))
+          return json(200,{listing:{name:hit.name,conditions:hit.conditions,finding:hit.finding,links:hit.links}});
+      }
+      return json(200,decision);
     }
     if(name==='/admin'||name.startsWith('/admin/')){
       res.setHeader('Cache-Control','no-store');

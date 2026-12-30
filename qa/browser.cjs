@@ -53,6 +53,30 @@ const run=async(type,profile)=>{
     await page.getByRole('button',{name:'Store B · 1/2'}).click();
     assert.equal(await page.locator('.basketItems article').count(),1);
     await page.locator('.close').click();
+    await page.unroute('**/api/basket');
+    await page.route('**/api/basket',route=>{
+      const {term,mode,planning}=route.request().postDataJSON();
+      assert.equal(planning,true);assert.equal(mode,'stores');
+      assert.equal(route.request().headers()['x-ai-consent'],'yes');
+      const brand=term==='rice';
+      return route.fulfill({json:{checked:1,variants:[{kind:'list',name:brand?'Carrefour Rice':'Penne',
+        source:'https://example.org/list',storeBrand:brand?'Carrefour':'',pages:brand?[]:[{store:'Market A',url:'https://example.org/penne'}]}]}});
+    });
+    await page.evaluate(()=>{
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+        readText:async()=>'1. 2 x rice\n- Pasta',writeText:async text=>window.copiedBasket=text}});
+    });
+    await page.locator('#basketOpen').click();
+    await page.getByRole('button',{name:'Paste list'}).click();
+    await page.locator('.basketAll').click();
+    await page.locator('.basketBrand').filter({hasText:'Carrefour'}).waitFor();
+    await page.getByRole('button',{name:'Carrefour · 1/2'}).click();
+    assert.equal(await page.locator('.basketItems article').count(),1);
+    await page.getByRole('button',{name:'Copy results'}).click();
+    assert.match(await page.evaluate(()=>window.copiedBasket),/2 × rice/);
+    assert(!(await page.evaluate(()=>window.copiedBasket)).includes('Penne'));
+    await page.evaluate(()=>{delete navigator.clipboard});
+    await page.locator('.close').click();
     await page.fill('#productName','במבה');
     await page.selectOption('#language','he');
     assert.equal(await page.inputValue('#country'),'IL');assert.equal(await page.inputValue('#productName'),'במבה');
@@ -89,7 +113,7 @@ const run=async(type,profile)=>{
     const code='7290004127800';
     await page.locator('.photoTile').click();
     await page.setInputFiles('#file',{name:'sample.png',mimeType:'image/png',buffer:fixture(code).toBuffer('image/png')});
-    await page.locator('.verdict.unknown').filter({hasText:/White cheese 5%.*Kosher status unverified/}).waitFor({timeout:60000});
+    await page.locator('.verdict.unknown').filter({hasText:/White cheese 5%.*Show the printed kosher seal/}).waitFor({timeout:60000});
     assert.equal(await page.locator('.verdict.yes').count(),0);
     await page.getByText('Report incorrect recognition').click();
     assert(await page.getByText('Send test photo').isDisabled());
@@ -180,7 +204,7 @@ const run=async(type,profile)=>{
     // Use the real photo result screen with controlled OCR and seal outputs.
     await page.selectOption('#country','US');
     for(const [line,positive] of [
-      ['Kosher Dairy',true],['Kosher Pareve',false],['Not Kosher Dairy',false],
+      ['Kosher Dairy',true],['Kosher: Dairy',true],['Kosher\nDairy',true],['כשר - חלבי',true],['Kosher Pareve',false],['Not Kosher Dairy',false],
       ['Kosher Dairy\nNo added sugar',true],['כשר חלבי\nללא תוספת סוכר',true],
       ['Kosher Dairy\nCertification revoked',false],['כשר חלבי\nהכשרות הוסרה',false],
       ['Kosher Dairy\nSin certificación kosher',false]

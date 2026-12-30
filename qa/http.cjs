@@ -9,6 +9,13 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   const base='http://127.0.0.1:'+port;
   server=cp.spawn(process.execPath,['server/server.cjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:String(port),KL_ADMIN_PASSWORD:password,KL_STATE:folder},stdio:'inherit'});
   for(let i=0;i<300;i++){try{if((await fetch(base+'/health')).ok)break}catch{}await delay(100)}
+  const snapshot=(country,revision)=>fetch(base+'/api/product-catalog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({country,revision})});
+  const il=await (await snapshot('IL')).json();
+  assert(il.rows.find(r=>r[0]==='07290000446547'&&r[2]==='manufacturer'));
+  assert((await (await snapshot('IL',il.revision)).json()).unchanged);
+  assert.equal((await snapshot('XX')).status,400);
+  const it=await (await snapshot('IT')).json();
+  assert(it.rows.length>100&&it.rows.every(row=>row[6].startsWith('IT:')));
   const endpoint=base+'/admin/api/quality';
   const list=async()=> (await fetch(endpoint,{headers:{authorization}})).json();
   const act=(route,body)=>fetch(endpoint+'/'+route,{method:'POST',headers:{authorization,'x-kosherlens-action':'review','content-type':'application/json'},body:JSON.stringify(body)});

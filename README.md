@@ -119,7 +119,7 @@ the same seed, source release and eligibility date. See `qa/results/known-produc
 for the sample, source references, ranks and failures. Tests use isolated catalog state
 and disallow network and model calls.
 
-The suite shuffles source rows by seeded hash and samples 1,000 distinct normalized
+The suite shuffles source rows by seeded hash and samples 2,000 distinct normalized
 names without replacement, rotating between Israel, Argentina, Colombia and Italy
 until each pool runs out or the target is reached. It uses a single basket item
 per query and skips names the UI splits or the server cannot accept. Israeli
@@ -129,3 +129,15 @@ not certify a package. Each name runs against every app market, checking source
 boundaries. Directory-only markets have no local certification positives in this
 dataset. Additional checks cover case, spacing, unknown names, identity hints,
 checksum rejection, generated EAN images and avoiding AI on catalog hits.
+
+## Shared scanner decisions
+
+Barcode, live and frozen shelf results use Web/resolution.js. A green source listing describes what the named source says. Package conditions, personal requirements, a conflicting label, and previous-scan-only reviews can still require inspection. Identity hints, saved embeddings and repeat sightings cannot by themselves establish certification.
+
+The mobile bundle includes the product seed and offline lists. The server projects published data into products.sqlite under KL_STATE. Refresh is transactional on a release or Israeli directory change. POST /api/product-catalog takes a country and optional revision, and returns public index rows or an unchanged response. The client checks source versions, verifies import barcodes against the full local record, and rejects expired records. Reconnecting or returning to the app triggers revalidation. Changing the configured origin separates caches. User reports, admin notes and private photos are never included in the snapshot.
+
+Review decisions still come from /api/product-status. Shelf requests can reuse a server-generated barcode result with withCache enabled. Shelf frames are analyzed locally and never initiate paid inference. An OCR worker reads up to two samples per stable track. Lost tracking discards the observations. Personal reference vectors and catalog photos provide name suggestions only.
+
+Railway checks source availability daily unless KL_SOURCE_CHECKS=off. Israeli directories follow their validated refresh schedule. Changed supervision and manually curated listings require evidence review before publication. The refresh job does not extend a certification date just because a site responded. The B&D and Bamba seed snapshots expire after 30 days. Renew the date only after checking the source and exact variants.
+
+Run npm run qa:release for the release checks. They include source-row searches, real GTIN comparisons, simulated rotation scheduling, controlled OCR, cached results and offline replay. Generated barcode tests and catalog queries do not measure recognition rates on physical shelves. Use consented package photos and a signed device build for field validation.

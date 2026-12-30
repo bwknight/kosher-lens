@@ -3,7 +3,7 @@ global.window={};
 const elements={},db={},el=()=>({classList:{add(){},remove(){}},value:'',focus(){},blur(){},showModal(){},querySelector(){},append(){},prepend(){},style:{},add(){},setAttribute(){}});
 let env={ajdut:require("./ajdut-records.json").records,assert,console,document:{querySelector:s=>elements[s]??=el(),querySelectorAll:()=>[],createElement:t=>t==='canvas'?createCanvas(1,1):el()},lucide:{createIcons(){}},Option:class{},window:{addEventListener(){}},ZXingBrowser:require(process.cwd()+'/dist/z.js'),localStorage:{getItem:k=>db[k],setItem:(k,v)=>db[k]=v},setTimeout,clearTimeout,Response,DecompressionStream,AbortSignal,fetch:async p=>new Response(fs.readFileSync('dist/'+p))};
 const run=s=>vm.runInNewContext(s,env);
-for(let x of ['catalog','match','marks','detect','versions','signals','country-data','ajdut','local','visual','shelf-detect','shelf','app'])run(fs.readFileSync('dist/'+x+'.js','utf8'));
+for(let x of ['catalog','match','marks','detect','versions','product-data','resolution','signals','country-data','ajdut','local','visual','shelf-detect','shelf','app'])run(fs.readFileSync('dist/'+x+'.js','utf8'));
 run(`(async()=>{
 const it=await (await fetch("italy.json")).json(),data=it.prodotti;
 let codes=Object.keys(byGTIN),bad=0,missing=0;
@@ -136,6 +136,18 @@ for(const change of [{text:'Not kosher dairy'},{text:'Kosher Pareve'},{text:'Kos
 market="US";assert(!domesticPackage("7290002564928"));market="IL";assert(!domesticPackage("7290002564929"));
 picker.value='CO';change();$('#term').value='Alpina Papilla Trigo Miel';await checkName('Alpina Papilla Trigo Miel');console.log($('#matches').innerHTML.slice(0,130));
 market="IT";italy=it;
+let compared=0;
+for(const c of codes){
+  const tile=resolveScan(codeInfo(c,data,it.note),null);
+  await lookup(c);
+  const expected=byGTIN[c].length===1&&unconditionalItalianRecord(data[byGTIN[c][0][0]],it.note);
+  assert.equal(tile.type==='listed',expected,c);
+  assert.equal(box.innerHTML.includes('class="status verdict yes'),expected,'detail '+c);
+  assert.notEqual(resolveScan(codeInfo(c,data,it.note),{decision:'not-kosher'}).type,'listed');
+  compared++;
+}
+assert(compared>100);
+console.log('Barcode and shelf parity on real Italian GTINs:',compared);
 const shared=codes.find(c=>byGTIN[c].length>1);await lookup(shared);await record(byGTIN[shared][0][0]);assert(!context.exact);assert(!box.innerHTML.includes("Listed by ARI · Review"));
 assert(!unconditionalItalianRecord({stato:"P",sezione:"Example"},[{sezione:"Example"}]));
 const sampleRecord={...data[0],marca:"Rummo",nome:"Rigatoni No. 50",formato:"500 g",codici:[]};
@@ -152,6 +164,15 @@ assert(box.innerHTML.includes('date syrup')&&box.innerHTML.includes('כשר לפ
 globalThis.scanLog={begin(){},save(){},deliveryStatus(){},productStatus:async()=>({decision:'kosher',previousScan:false})};
 await lookup(jar);
 assert(box.innerHTML.includes('Admin review')&&box.innerHTML.includes('class="status verdict yes')&&box.innerHTML.includes('date syrup'));
+for(const pack of [packageSeed.peanut,...packageSeed.snacks]){
+  const expected=scanPolicy.fresh(pack.date,today());
+  for(const review of [null,{decision:'kosher'}]){
+    scanLog.productStatus=async()=>review;
+    await lookup(pack.code);
+    assert.equal(box.innerHTML.includes('registryVerdict'),expected,pack.name);
+    assert.equal(resolveScan(codeInfo(pack.code,data),review).type==='listed',expected,pack.name);
+  }
+}
 scanLog.productStatus=async()=>({decision:'not-kosher',name:'<unsafe>'});
 await lookup(jar);assert(box.innerHTML.includes('Not kosher')&&!box.innerHTML.includes('<unsafe>'));
 for(const method of ['barcode','catalog','reviewed']){
