@@ -89,7 +89,7 @@ async function colombiaTest() {
   };
   const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b));
   vm.runInNewContext([
-    fs.readFileSync("dist/versions.js","utf8"),fs.readFileSync("dist/signals.js","utf8"),section("const $ =", "let run ="),"let run=0;",
+    fs.readFileSync("dist/product-data.js","utf8"),fs.readFileSync("dist/resolution.js","utf8"),fs.readFileSync("dist/versions.js","utf8"),fs.readFileSync("dist/signals.js","utf8"),section("const $ =", "let run ="),"let run=0;",
     section("const today =", "for (let [k, m]"),'market="CO";',
     fs.readFileSync("dist/match.js","utf8"),
     section("let colombia;", "function guided("),
@@ -131,7 +131,7 @@ async function argentinaTest() {
   const sandbox={document:{querySelector:s=>nodes[s]},save(){},show(t,body){sandbox.body=body}};
   const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b));
   vm.runInNewContext([
-    fs.readFileSync("dist/versions.js","utf8"),fs.readFileSync("dist/signals.js","utf8"),section("const $ =", "let run ="),"let run=0;",
+    fs.readFileSync("dist/product-data.js","utf8"),fs.readFileSync("dist/resolution.js","utf8"),fs.readFileSync("dist/versions.js","utf8"),fs.readFileSync("dist/signals.js","utf8"),section("const $ =", "let run ="),"let run=0;",
     section("function valid(", "function photo("),fs.readFileSync("dist/match.js","utf8"),
     section("const today =", "for (let [k, m]"),'market="AR";',
     section("let colombia;", "async function copyTerm(")
@@ -164,7 +164,7 @@ async function maltaAlbaniaTest(){
     AbortSignal,show(t,body){sandbox.body=body}};
   const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b));
   vm.runInNewContext([
-    fs.readFileSync("dist/versions.js","utf8"),fs.readFileSync("dist/signals.js","utf8"),section("const $ =", "let run ="),"let run=0,hist,found;",
+    fs.readFileSync("dist/product-data.js","utf8"),fs.readFileSync("dist/resolution.js","utf8"),fs.readFileSync("dist/versions.js","utf8"),fs.readFileSync("dist/signals.js","utf8"),section("const $ =", "let run ="),"let run=0,hist,found;",
     section("function valid(", "function photo("),fs.readFileSync("dist/match.js","utf8"),
     section("const today =", "function save("),
     section("let colombia;", "async function copyTerm(")
@@ -199,7 +199,7 @@ async function visualFlowTest(){
     fetch:async p=>({json:async()=>JSON.parse(fs.readFileSync("dist/"+p))})};
   const section=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b));
   vm.runInNewContext([
-    fs.readFileSync("dist/versions.js","utf8"),fs.readFileSync("dist/signals.js","utf8"),section("const $ =", "let run ="),"let run=0,photoSource={};",
+    fs.readFileSync("dist/product-data.js","utf8"),fs.readFileSync("dist/resolution.js","utf8"),fs.readFileSync("dist/versions.js","utf8"),fs.readFileSync("dist/signals.js","utf8"),section("const $ =", "let run ="),"let run=0,photoSource={};",
     section("const today =", "for (let [k, m]"),'market="IT";',
     fs.readFileSync("dist/match.js","utf8"),fs.readFileSync("dist/visual.js","utf8"),
     section("let colombia;", "async function copyTerm(")
@@ -250,7 +250,7 @@ async function identityTest(){
   vm.runInNewContext([
     cut("const $ =","let run ="),"let run=0;",
     cut("function valid(","function photo("),cut("const today =","for (let [k, m]"),'market="IT";',
-    ...["match","versions","signals","visual"].map(f=>fs.readFileSync("dist/"+f+".js","utf8")),
+    ...["match","versions","product-data","resolution","signals","visual"].map(f=>fs.readFileSync("dist/"+f+".js","utf8")),
     cut("let colombia;","function finish(")
   ].join("\n"),s);
   await s.lookup("8005613000005",true,"Tassoni","",{marks:[{name:"OU",designation:"D"}]});

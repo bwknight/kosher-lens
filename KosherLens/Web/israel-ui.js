@@ -58,7 +58,8 @@ globalThis.ilLocal=(()=>{
     if(n&&r.code&&!exact)return;
     const fresh=freshClaim(r);
     const tara=r.key==='tara'&&fresh&&r.claim==='בהשגחת הבד״ץ';
-    const listed=taraListing(r,n)||(r.key==='osem'&&fresh&&!!r.claim&&!!r.code);
+    const listed=exact&&context.resolution?context.resolution.type==='listed':
+      taraListing(r,n)||(r.key==='osem'&&fresh&&!!r.claim&&!!r.code);
     const category=({'פרווה':'Pareve','חלבי':'Dairy','בשר':'Meat'})[r.claim?.split('|')[0].trim()];
     const name=r.source+' · '+r.display;
     const source=link(new URL(r.url).href,r.key==='salt'?'Top Pharm · Retail listing':r.key==='tnuvaCottage'?'ShopListil · ID only':esc(r.source));

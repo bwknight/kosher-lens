@@ -672,6 +672,7 @@ function change() {
   endShelf();
   original=photoSource=null; packageMarks=[];
   market = picker.value;
+  globalThis.packCatalog?.sync(market);
   const flag=document.getElementById?.("flag");
   if(flag)flag.textContent=market ? String.fromCodePoint(...[...market].map(c=>127397+c.charCodeAt(0))) : "◎";
   if(market==="IL")globalThis.ilLocal?.load();
@@ -868,20 +869,9 @@ function openIceCreamListing(){
 }
 // Osem's product pages give supervision by variety. Package codes identify size only.
 // https://www.osem-nestle.co.il/sites/site.prod.osem-nestle.co.il/files/2023-04/תקנון%20מבצע%20חטיפים%20קנה%20קבל.pdf#page=5
-const osemSnacks=[
-  {name:"Classic",he:"קלאסית",aliases:/^(classic|original|קלאסי|קלאסית)$/,
-   source:"במבה/חטיף-במבה-קלאסית",packs:{"7290001302279":60,"7290000066318":80,"7290104508943":200}},
-  {name:"Nougat Cream",he:"במילוי קרם נוגט",aliases:/^(nougat|nugat|נוגט)$/,
-   source:"חטיף-במבה-במילוי-קרם-נוגט",packs:{"7290107876889":45,"7290100687109":60,"7290111565656":150}},
-  {name:"Sweet Strawberry",he:"מתוקה בטעם תות",aliases:/^(sweet|red|strawberry|מתוקה|אדומה|תות)$/,
-   source:"במבה/חטיף-במבה-מתוקה-בטעם-תות",packs:{"7290000066295":30,"7290112966445":100}}
-];
 function snackPack(code){
-  const gtin=String(code||"").replace(/^0(?=\d{13}$)/,"");
-  const snack=osemSnacks.find(s=>Object.hasOwn(s.packs,gtin));
-  if(!snack)return null;
-  return {snack,name:"Osem Bamba "+snack.name+" · "+snack.packs[gtin]+" g",gtin,
-    shelfStatus:"Osem product · Check Badatz Edah HaChareidis seal"};
+  const row=packageSeed.snacks.find(r=>r.code.padStart(14,'0')===code.padStart(14,'0'));
+  return row?{...row,gtin:row.code,shelfStatus:"Osem product · Check Badatz Edah HaChareidis seal"}:null;
 }
 function snackSuggestions(query){
   if(market!=="IL")return "";
@@ -901,23 +891,24 @@ function openSnack(index,pack=null){
   if(!s||pack&&pack.snack!==s)return;
   const name=pack?.name||"Osem Bamba "+s.name;
   const classic80=pack?.gtin==="7290000066318";
+  const listed=pack?context.resolution?.type==='listed':scanPolicy.fresh(packageSeed.snacks.find(r=>r.snack===s).date,today());
   const source=classic80?"https://shop.osem-nestle.co.il/products/במבה-80-קלאסית":
     "https://www.osem-nestle.co.il/brands/"+s.source;
   const authority="Osem-Nestlé Israel";
   Object.assign(context,{exact:!!pack,selected:name,until:"",localSource:link(source,authority),localAuthority:authority,
     summary:"Badatz Edah HaChareidis Jerusalem · Check the designation on the bag.",
     entry:{country:"IL",source,date:"2026-12-21",barcodes:Object.keys(s.packs)}});
-  if(!n&&!context.fromPhoto)globalThis.scanLog?.selectListing(name,true);
-  else save(name,"Kosher listing · Check package",n,name);
+  if(!n&&!context.fromPhoto)globalThis.scanLog?.selectListing(name,listed);
+  else save(name,listed?"Kosher listing · Check package":"Unverified · Check seal",n,name);
   show("Check your Bamba",
-    '<div class="status yes registryVerdict"><div>Kosher listing'+(classic80?' · Pareve':'')+
+    '<div class="status'+(listed?' yes registryVerdict':'')+'"><div>'+esc(listed?'Kosher listing':context.resolution?.status||'Check current manufacturer supervision')+(listed&&classic80?' · Pareve':'')+
     '<small>Badatz Edah HaChareidis Jerusalem</small><small>Check the seal on your bag</small></div></div>'+
     markReport(context.marks||[])+'<h3>'+esc(name)+'</h3><small dir="rtl">אסם · במבה '+s.he+'</small>'+
     (pack?'<p>Matched by barcode · '+esc(n)+'</p>':'<p>Selected by name · Package not verified</p>')+
     '<p>Check the variety and the בד״ץ העדה החרדית ירושלים mark. Follow the package for dairy or pareve status and Passover restrictions.</p>'+
     context.localSource+'<small>Manufacturer listing checked 2026-12-21</small>'+
     (globalThis.scanLog?.deliveryStatus(n)||"")+
-    button("I checked the variety and seal","finish(1)","primary")+
+    (listed?button("I checked the variety and seal","finish(1)","primary"):"")+
     button("Unsure or different bag","finish(0)")+button("Back to search","back()"),authority);
 }
 function israelGuides(n){
@@ -927,11 +918,8 @@ function israelGuides(n){
 // Israeli natural 350 g jar. The barcode source identifies the SKU.
 // Supervision is a manufacturer statement, not a lot or Passover certificate.
 function peanutJar(day=today()){
-  const date='2026-12-28',age=Date.parse(day)-Date.parse(date),fresh=age>=0&&age<=30*86400000;
-  return {code:'7290000446547',name:'B&D · Natural Peanut Butter · 350 g',
-    he:'B&D · חמאת בוטנים טבעית · 350 גרם',date,fresh,
-    source:'https://bnd.co.il/אודות/',identity:'https://www.pricez.co.il/Product/64697',
-    shelfStatus:fresh?'Kosher according to B&D · Check seal':'Check current B&D supervision',peanut:true};
+  const row=packageSeed.peanut,fresh=scanPolicy.fresh(row.date,day);
+  return {...row,fresh,shelfStatus:fresh?'Kosher according to B&D · Check seal':'Check current B&D supervision'};
 }
 function jarText(value){
   const raw=String(value||'').normalize('NFKC').replace(/[\u200e\u200f]/g,'').toLowerCase();
@@ -972,9 +960,8 @@ async function openPeanutJar(n='',photo={}){
     if(ticket!==run||market!=='IL')return;
     if(review?.decision==='not-kosher')return show('Product check',verdict('Review required','Admin · Not kosher · Check the exact barcode and package'));
   }
-  const marks=photo.marks||[],seal=marks.length===1&&marks[0];
-  const matched=seal&&seal.name==='Badatz Yerushalayim'&&seal.score>=.85&&seal.designation!=='D';
-  const listed=jar.fresh&&!jarText(photo.text).conflict&&(!marks.length||matched);
+  const marks=photo.marks||[];
+  const listed=(photo.resolution||resolveScan(productEvidence(jar.code,jar,photo),null,photo)).type==='listed';
   const name=he?jar.he:jar.name;
   const title=he?'כשר לפי היצרן B&D':es?'Kosher según B&D':'Kosher according to B&D';
   const note=he?'בד״ץ העדה החרדית ירושלים ורבנות מעלה אדומים. יש לבדוק את החותמת על הצנצנת. אין כאן אישור לפסח.':es?'Badatz Edah HaChareidis de Jerusalén y el rabinato de Ma’ale Adumim. Comprueba el sello del frasco. No confirma el uso en Pésaj.':'Badatz Edah HaChareidis Jerusalem and Ma’ale Adumim rabbinate. Check the jar’s seal. Passover status is separate.';
@@ -993,17 +980,11 @@ async function openPeanutJar(n='',photo={}){
 }
 function domesticPackage(n){
   if(market!=="IL")return null;
-  if(n&&n.padStart(14,'0')==='07290000446547')return peanutJar();
+  if(n&&n.padStart(14,'0')===packageSeed.peanut.code.padStart(14,'0'))return peanutJar();
   const pack=snackPack(n);
   if(pack)return pack;
-  if(n.padStart(14,"0")==="07290004127800")return {
-    name:"Tnuva · White cheese 5% · 500 g",hebrew:"תנובה · גבינה לבנה 5% · 500 גרם",
-    identityOnly:true,identitySource:"https://www.pricez.co.il/Item-Prices.html?P=58434",
-    shelfStatus:"Product identified · Check the package"};
-  if(n.padStart(14,"0")==="07290016104158")return {
-    name:"Me’ule · 100% date syrup · 900 g",hebrew:"מעולה · סילאן תמרים 100% טבעי · 900 גרם",
-    identityOnly:true,identitySource:"https://www.pricez.co.il/Item-Prices.html?P=974916",
-    shelfStatus:"Product identified · Check the package"};
+  const identity=packageSeed.identities.find(r=>r.code.padStart(14,'0')===n.padStart(14,'0'));
+  if(identity)return {...identity,identityOnly:true,shelfStatus:"Product identified · Check the package"};
   const indexed=globalThis.ilLocal?.pack(n);
   if(indexed)return indexed;
   if(["7290000211503","07290000211503","7290001990087","07290001990087"].includes(n))return {
@@ -1042,10 +1023,8 @@ async function checkSugatSugar(n,product,photo={}){
 }
 function checkDomesticPackage(n,product,photo={}){
   context={...photo,n,q:product.name,exact:false};
-  const marks=photo.marks||[],seal=marks.length===1&&marks[0];
-  const matched=photo.fromPhoto && seal && seal.name===product.authority &&
-    seal.score>=.85 && (!seal.designation||seal.designation==='Pareve') &&
-    !/חלבי|בשרי|לא\s+כשר|\b(?:dairy|meat|not kosher)\b/i.test(photo.text||'');
+  const marks=photo.marks||[];
+  const matched=photo.fromPhoto && photo.resolution?.type==='listed';
   const label=matched?'Kosher listing · Matching seal detected · Check sealed package':'Product identified · Check package seal';
   save(product.name,label,n,product.name);
   const details='<h3>'+esc(product.name)+'</h3><small>'+esc(n)+' · '+link(product.identitySource,'Product identification')+'</small>'+
@@ -1080,7 +1059,6 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
     const ticket=run,country=market;
     reviewed=await scanLog.productStatus(country,n);
     if(ticket!==run||country!==market)return;
-    if((method==="shelf"||method==="reviewed")&&typeof syncShelfReview==="function")syncShelfReview(n,reviewed);
   }
   if(!reviewed&&method==="reviewed")return show("Product check",verdict("Review required","Could not confirm the latest review. Retry.",0)+again);
   if(market==="IL"&&globalThis.ilLocal){
@@ -1089,21 +1067,19 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
     if(ticket!==run||market!=="IL")return;
   }
   const domestic=domesticPackage(n);
-  if(reviewed){
+  const photo={fromPhoto,marks,evidence,text:raw,warning:previous?.warning};
+  if(market==='IT'&&byGTIN[n.padStart(14,'0')]?.length){
+    const ticket=run;
+    try{await loadList()}catch{}
+    if(ticket!==run)return;
+  }
+  const detail=codeInfo(n,italy?.prodotti,italy?.note,photo);
+  const resolution=photo.resolution=resolveScan(detail,reviewed,photo);
+  if((method==="shelf"||method==="reviewed")&&typeof syncShelfReview==="function")syncShelfReview(n,reviewed,resolution);
+  if(photo.warning)return show("Check barcode",verdict("Review required",resolution.status,0)+again);
+  if(reviewed&&!(resolution.type==='listed'&&resolution.basis!=='admin')){
     const positive=reviewed.decision==="kosher";
-    let needsReview=!!reviewed.previousScan;
-    // Never let an approval silently bypass a more specific package restriction.
-    if(market==='IT' && byGTIN[n.padStart(14,'0')]?.length){
-      const ticket=run;
-      try{
-        const rows=await loadList();
-        if(ticket!==run)return;
-        const ids=barcodeIds(rows,n);
-        const clear=ids.length===1&&unconditionalItalianRecord(rows[ids[0]],italy.note);
-        if(positive!==clear||ids.length!==1)needsReview=true;
-      }catch{if(ticket!==run)return;needsReview=true}
-    }
-    if(positive && ((domestic&&!domestic.identityOnly)||regional(n)))needsReview=true;
+    const needsReview=resolution.type==='review';
     const status=positive?"Kosher":"Not kosher";
     const name=reviewed.name||domestic?.name||identityFor(n)||globalThis.catalogIdentity?.(n)?.[0]||"";
     const scope=reviewed.previousScan?"Admin review of a previous scan · Check this package":"Admin review · Barcode and country";
@@ -1115,7 +1091,6 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       '<p>Verify the seal, lot and expiry on this package. Check the official list for restrictions.</p>'+
       official()+again);
   }
-  const photo={fromPhoto,marks,evidence,text:raw};
   if(domestic?.peanut)return openPeanutJar(n,photo);
   if(domestic?.identityOnly){
     const note=domestic.identityProvider==="Top Pharm"?ilLocal.saltNote():"Check the original package";
@@ -1138,12 +1113,23 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       const rows=await loadList();if(ticket!==run)return;
       const entry=rows[local.row];
       if(entry[1].includes(n.replace(/^0+/,""))&&active(entry[3])){
-        context={n,q:local.name,text:raw,exact:true,marks,evidence,fromPhoto};
+        context={...photo,n,q:local.name,exact:true};
         return record(local.row);
       }
     }catch{if(ticket!==run)return}
   }
   if(local&&market==="AR")return checkName(local.name,n,raw,local.name,"Check the current Ajdut entry and all restrictions.",fromPhoto,false,false,marks,evidence);
+  if(market==='IL'&&detail.importRow!=null){
+    const ticket=run;
+    try{
+      const rows=await loadList(),r=rows[detail.importRow];
+      if(ticket!==run)return;
+      if(r&&active(r[3])){
+        context={...photo,n,q:r[0],exact:true,importRow:detail.importRow};
+        return record(detail.importRow);
+      }
+    }catch{if(ticket!==run)return}
+  }
   const saved=typeof savedProduct==="function"&&savedProduct(n);
   if(saved&&market!=="IT"&&!identityFor(n))return checkName(saved,n,raw,saved,"Saved on this device. Verify against the current list.",fromPhoto,false,false,marks,evidence);
   if (market === "AR")
@@ -1157,7 +1143,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       if (t !== run) return;
       let ids = barcodeIds(list,n);
       if (ids.length) {
-        context = { n, q: hint, text: raw, exact: ids.length === 1, marks, evidence, fromPhoto };
+        context = { ...photo, n, q:hint, exact:ids.length===1 };
         if (ids.length === 1) return record(ids[0]);
         globalThis.scanLog?.save("","Unverified",n);
         return show(
@@ -1170,7 +1156,7 @@ async function lookup(n, fromPhoto = false, hint = "", raw = "", previous=null, 
       if (t !== run) return;
     }
   const off=typeof catalogIdentity==="function"&&catalogIdentity(n);
-  const known=identityFor(n)||saved||off?.[0];
+  const known=identityFor(n)||saved||off?.[0]||detail.catalogName;
   if(known)return checkName(known,n,raw,known,"Check the exact package against the selected country’s list.",fromPhoto,false,false,marks,evidence,!identityFor(n)&&!saved&&off?"OFF":"");
   if (t === run) checkName(hint,n,raw,"","Barcode not found in this offline catalog. Check the exact package name or consult the listed authority.",fromPhoto,false,false,marks,evidence);
 }
@@ -1543,6 +1529,10 @@ async function record(i) {
         : co ? colombia[i]
         : (await unpack("r" + Math.floor(i / 1000)))[i % 1000];
     if (run !== t) return;
+    if(!it&&!co&&context.importRow!=null&&!(String(r?.[9]||'').match(/\d+/g)||[]).some(x=>valid(x)&&x.padStart(14,'0')===context.n.padStart(14,'0'))){
+      context.exact=false;
+      return show("Product check",verdict("Review required","Barcode differs from the import record.",0)+again);
+    }
     if(!it&&!co&&(!registryAligned(idx?.[i],r)||!active(r[7]))){
       context.exact=false;
       return show("Unverified","<p>The record expired or the list changed. Reload and scan again.</p>");
@@ -1626,7 +1616,7 @@ async function record(i) {
     const recordState=listing?"Kosher listing · Check package":"Unverified · check conditions";
     if(!context.n&&!context.fromPhoto)globalThis.scanLog?.selectListing(sharedName,!!listing);
     else if(!context.n)globalThis.scanLog?.save(sharedName,recordState,"");
-    const direct=it && context.exact && unconditionalItalianRecord(r,italy.note);
+    const direct=it && context.exact && (context.resolution?.type==='listed'||(!context.resolution&&unconditionalItalianRecord(r,italy.note)));
     if (context.n)
       save(
         sharedName,

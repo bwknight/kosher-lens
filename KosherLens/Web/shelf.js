@@ -34,25 +34,6 @@ function shelfCanvas(img,limit){
   c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return c;
 }
-function codeInfo(code,list,sectionNotes=typeof italy!=="undefined"?italy?.note:null){
-  const domestic=typeof domesticPackage==="function"&&domesticPackage(code);
-  if(domestic?.peanut&&domestic.fresh&&!(typeof standardReview==='function'&&standardReview()))
-    return {code,name:domestic.name,type:'listed',status:domestic.shelfStatus};
-  if(domestic)return {code,name:domestic.name,type:"review",status:domestic.shelfStatus||"Product identified · Check Badatz Beit Yosef seal"};
-  const local=typeof regional==='function'&&regional(code);
-  if(local)return {code,name:local.name,status:'Matched by barcode · '+local.authority+' · Check conditions',type:'review'};
-  const saved=typeof savedProduct==='function'&&savedProduct(code);
-  const rows=byGTIN[code.padStart(14,'0')]||[];
-  if(saved&&!rows.length)return {code,name:saved,status:'Saved name · Verify listing',type:'review'};
-  const off=typeof catalogIdentity==='function'&&catalogIdentity(code);
-  if(off&&!rows.length)return {code,name:off[0],status:'Open Food Facts · Verify listing',type:'review'};
-  if(market!=="IT" && rows.length)return {code,name:rows.length===1?rows[0][1]:code,status:"Italian catalog · Identity only · Check local source",type:"review"};
-  if(rows.length!==1)return {code,name:code,status:rows.length?'Several listings':'Barcode read',type:'review'};
-  const [i,name]=rows[0],p=list?.[i];
-  const listed=market==='IT'&&p&&barcodeIds([p],code).length&&unconditionalItalianRecord(p,sectionNotes);
-  if(listed&&typeof standardReview==="function"&&standardReview())return {code,name,status:"Listed by ARI · Check preferences",type:"review"};
-  return {code,name,status:listed?'Matched · Listed by ARI':'Matched by barcode · Check',type:listed?'listed':'review'};
-}
 function tileStyle(b){
   return 'left:'+b.x*100+'%;top:'+b.y*100+'%;width:'+b.w*100+'%;height:'+b.h*100+'%;';
 }
@@ -124,14 +105,23 @@ function frameVote(track,name){
   track.name=repeat||votes.length===1?name:"";
   track.checked=repeat||votes.length>=3;
 }
-// Each camera session owns its cache. Never attach a late response to a
-// tracked rectangle: every frame must still decode the same barcode.
+// Only reuse a recent read on an unscheduled frame with the same tightly
+// aligned, textured patch. An attempted miss or a changed code breaks the link.
+function readTrack(previous,scheduled,vertical,read,continuous,now){
+  const attempts=(previous?.attempts||0)+(scheduled?1:0);
+  const decoded=scheduled?read(vertical||attempts%3===2):'';
+  const reset=!!(previous?.code&&decoded&&previous.code!==decoded);
+  const held=!scheduled&&continuous&&previous?.code&&now-previous.readAt<=1850;
+  return {attempts:reset?1:attempts,code:decoded||(held?previous.code:''),
+    readAt:decoded?now:held?previous.readAt:0,reset,held:!!held};
+}
+// Each camera session owns its cache, keyed by endpoint, market and normalized GTIN.
 function shelfReviews(){
   const cache=new Map();
   let active=0;
   return function check(detail){
     const api=globalThis.scanLog, country=market, code=detail.code;
-    if(!api?.productStatus || !api.endpoint?.())return detail;
+    if(!api?.productStatus || !api.endpoint?.())return resolveScan(detail,null);
     const key=[api.endpoint(),country,code.padStart(14,'0')].join('|');
     let entry=cache.get(key);
     if(!entry || entry.until<=Date.now()){
@@ -151,18 +141,7 @@ function shelfReviews(){
   }
 }
 function applyShelfReview(detail,review){
-  if(!review)return detail.status==='Barcode read'?{...detail,status:'Unverified'}:detail;
-  if(review.unavailable)return {...detail,type:'review',status:'Review required · Previous rejection · Retry online'};
-  const {code}=detail,positive=review.decision==='kosher';
-  const domestic=typeof domesticPackage==='function'&&domesticPackage(code);
-  const italian=market==='IT'&&byGTIN[code.padStart(14,'0')]?.length;
-  const restricted=review.previousScan || (italian && (!positive || detail.type!=='listed')) ||
-    (positive && ((domestic&&!domestic.identityOnly) ||
-      (typeof regional==='function'&&regional(code)) ||
-      (typeof standardReview==='function'&&standardReview())));
-  const name=review.name||detail.name;
-  if(restricted)return {code,name,type:'review',status:'Review required · Check package'};
-  return {code,name,adminReviewed:true,type:positive?'listed':'negative',status:positive?'✓ Kosher · Admin':'✕ Not kosher · Admin'};
+  return resolveScan(detail,review);
 }
 async function liveShelf(){
   endShelf();
@@ -247,13 +226,21 @@ async function liveShelf(){
           tracks=boxes.map((b,i)=>{
             const image=shelfCrop(src,b,740),fingerprint=smallPrint(image);
             const previous=matchTrack(b,fingerprint,old);
-            const id=previous?.id??++seq;
             if(previous)previous.used=true;
+            // Work through a bounded set per frame. Rotate on this package's
+            // second attempt instead of a shared frame modulus.
             const scan=boxes.length<=4||i%Math.ceil(boxes.length/5)===frameNo%Math.ceil(boxes.length/5);
-            const code=scan?(decode(image)||((b.vertical||frameNo%3===0)?decode(turn(image)):'')):'';
-            const same=previous&&!previous.code&&!code;
-            return {...b,id,code,image,fingerprint,age:same?previous.age+1:1,
-              votes:same?previous.votes:undefined,name:same?previous.name:null,checked:same&&previous.checked,quality:code?'':typeof b.vertical==='boolean'?'Show both ends':shelfQuality(image)};
+            const patch=packagePatch(mini,b);
+            const continuous=previous&&textured(patch)&&patchError(previous.anchor,patch)<8&&
+              Math.abs(previous.x-b.x)+Math.abs(previous.y-b.y)<.035;
+            const read=readTrack(previous,scan,b.vertical,rotate=>decode(image)||(rotate?decode(turn(image)):''),continuous,Date.now());
+            const keep=previous&&!read.reset&&continuous;
+            const id=keep?previous.id:++seq;
+            const same=keep&&!previous.code&&!read.code;
+            return {...b,id,...read,image,patch,anchor:keep&&(!read.code||read.held)?previous.anchor:patch,
+              fingerprint,age:same?previous.age+1:1,
+              votes:same?previous.votes:undefined,name:same?previous.name:null,checked:same&&previous.checked,
+              quality:read.code?'':typeof b.vertical==='boolean'?'Show both ends':shelfQuality(image)};
           });
           const next=tracks.filter(b=>!b.code&&!b.checked&&b.age>=2)
             .sort((a,b)=>(a.votes?.length||0)-(b.votes?.length||0))[0];
@@ -264,7 +251,7 @@ async function liveShelf(){
             const detail=local?check(local):null;
             if(detail){
               codes++;seenCodes.add(b.code.padStart(14,"0"));
-              globalThis.scanLog?.shelf({shared},detail.ready?local:detail);
+              if(!detail.ready)globalThis.scanLog?.shelf({shared},detail);
             }else if(b.name)names++;
             const caption=detail?esc(detail.name)+'<br>'+esc(detail.status):b.name?(b.checked?'Possible · repeated view · ':'Possible · ')+esc(b.name):esc(b.quality||'');
             tags.push('<button type="button" aria-label="Select package '+b.id+'" data-track="'+b.id+'" class="'+(detail?.type||'review')+'" style="'+tileStyle(b)+'">'+caption+'</button>');
@@ -393,7 +380,7 @@ function openShelfItem(i){
   const s=shelfSession,b=s.boxes[i];s.active=i;globalThis.scanLog?.resume(b.scanEvent);
   const c=shelfCrop(s.src,b,2200);
   original=photoSource=c;packageMarks=safeDetect(c);context={fromPhoto:true,marks:packageMarks,q:'',text:''};
-  if(b.code)return lookup(b.code,true,'','',{marks:packageMarks},'shelf');
+  if(b.code)return lookup(b.code,true,'','',{marks:packageMarks,warning:b.warning},'shelf');
   if(b.needsRescan)return show("Barcode incomplete or unclear",
     "<p>Step back until both ends of one barcode are visible. If another package covers it, move the package or type all digits.</p>"+
     button("Scan again","scan(true)","primary")+button("Type barcode","manual()")+button("Read package label","readShelfLabel("+i+")"));
@@ -413,16 +400,17 @@ function checkShelfSuggestion(i,j){
   if(!name||s.active!==i)return;
   return checkName(name,"","","","Check the exact product in the selected country’s list.",true,false,false,packageMarks,name);
 }
-function syncShelfReview(code,review){
+function syncShelfReview(code,review,observed){
   const s=shelfSession,key=code.padStart(14,'0');
   if(!s||s.demo||s.boxes[s.active]?.code?.padStart(14,'0')!==key)return;
   // A detail lookup is newer than the frozen shelf, including its in-flight checks.
   s.check=null;
   for(const group of s.groups||[s.boxes])for(const b of group){
     if(b.code?.padStart(14,'0')!==key)continue;
-    if(!review&&!b.adminReviewed)continue;
+    const selected=b===s.boxes[s.active];
+    if(!review&&!b.adminReviewed&&(!selected||!observed||b.pendingReview))continue;
     const local=codeInfo(b.code,italy?.prodotti);
-    const next=review?applyShelfReview(local,review):
+    const next=selected&&observed&&(review||!b.adminReviewed)?{...observed}:review?applyShelfReview(local,review):
       {...local,type:'review',status:'Review required · Check again'};
     if(b.warning&&next.type==='listed'){
       next.type='review';
@@ -499,8 +487,8 @@ async function processShelf(s,t){
     b.read=true;
     if(n){Object.assign(b,codeInfo(n,italy?.prodotti),{done:true});if(b.warning){b.type='review';b.status=b.warning+' · Check barcode'}}
     else b.status='Comparing package…';
-    if(n)globalThis.scanLog?.shelf(s,b);
     if(n&&!b.warning&&!s.demo)reviewBox(b,i,n);
+    if(n)globalThis.scanLog?.shelf(s,b);
     paintShelfItem(b,i);update();
     await new Promise(r=>setTimeout(r,8));
     if(!validView())return;

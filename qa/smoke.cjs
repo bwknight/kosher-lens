@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const url=process.argv[2]||'https://kosher-lens-production.up.railway.app';
 const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../KosherLens/Web/index.html'),'utf8');
 const scripts=[...html.matchAll(/src="([\w-]+\.js\?v=\d+)"/g)].map(m=>m[1]);
-const required=['app','israel','israel-ui','ai','report','analytics','shelf-detect','basket'].map(name=>{
+const required=['product-data','resolution','product-sync','app','israel','israel-ui','ai','report','analytics','shelf-detect','basket'].map(name=>{
   const src=scripts.find(s=>s.startsWith(name+'.js?'));
   assert(src,'Missing release script: '+name);
   return src;

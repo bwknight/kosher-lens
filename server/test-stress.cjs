@@ -22,7 +22,7 @@ global.window={};
 const Z=require(process.cwd()+'/dist/z.js');
 ui.ZXingBrowser=Z;
 const code=read("app.js"),part=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b));
-vm.runInNewContext([read('versions.js'),part('function valid(', 'function photo('),part('const reader =','async function scan('),part('function turn(','function crop('),read('shelf-detect.js'),read('shelf.js'),'let market="IT";'].join('\n'),ui);
+vm.runInNewContext([read('versions.js'),read('product-data.js'),read('resolution.js'),part('function valid(', 'function photo('),part('const reader =','async function scan('),part('function turn(','function crop('),read('shelf-detect.js'),read('shelf.js'),'let market="IT";'].join('\n'),ui);
 (async()=>{
 let img=ui.sampleShelfCanvas(),codes=['8005613000005','8019428000105','1234567890128','5411188122890'];
 for(let [name,scale,angle,filter,q] of [['base',1,0],['small',.6,0],['tiny',.35,0],['jpeg',1,0,'none',30],['dark',1,0,'brightness(40%)'],['blur',1,0,'blur(2px)'],['tilt',1,6],['rotate',1,90],['flip',1,180]]){

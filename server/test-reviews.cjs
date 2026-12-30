@@ -4,6 +4,7 @@ const ctx=vm.createContext({market:'IL',byGTIN:{},scanLog:{
   endpoint:()=>'https://example.org',
   productStatus:async country=>{calls++;return {decision:country==='IL'?'kosher':'not-kosher'}}
 }});
+vm.runInContext(fs.readFileSync(__dirname+'/../KosherLens/Web/resolution.js','utf8'),ctx);
 vm.runInContext(fs.readFileSync(__dirname+'/../KosherLens/Web/shelf.js','utf8'),ctx);
 (async()=>{
   const check=ctx.shelfReviews(), a={code:'8005613000005',type:'review',status:'Barcode read'};

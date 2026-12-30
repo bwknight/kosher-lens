@@ -22,7 +22,7 @@ global.window={};
 const Z=require('./dist/z.js');
 ui.ZXingBrowser=Z;
 const code=read("app.js"),part=(a,b)=>code.slice(code.indexOf(a),code.indexOf(b));
-vm.runInNewContext([read('versions.js'),part('function valid(', 'function photo('),part('const reader =','async function scan('),part('function turn(','function crop('),read('shelf-detect.js'),read('shelf.js'),'let market="IT";'].join('\n'),ui);
+vm.runInNewContext([read('versions.js'),read('product-data.js'),read('resolution.js'),part('function valid(', 'function photo('),part('const reader =','async function scan('),part('function turn(','function crop('),read('shelf-detect.js'),read('shelf.js'),'let market="IT";'].join('\n'),ui);
 (async()=>{
   const demo=ui.sampleShelfCanvas();
   const grid=ui.shelfLayout(demo);

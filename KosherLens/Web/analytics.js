@@ -71,6 +71,7 @@ globalThis.scanLog=(()=>{
     if(origin!==server){current=null;failed=false}
     origin=server;
     if(origin)migrate();
+    if(typeof market!=='undefined')globalThis.packCatalog?.sync(market);
     render();schedule();
   }
   function panel(){

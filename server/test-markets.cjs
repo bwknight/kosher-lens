@@ -3,7 +3,7 @@ global.window={};
 const elements={},db={},el=()=>({classList:{add(){},remove(){}},value:'',focus(){},blur(){},showModal(){},querySelector(){},append(){},prepend(){},style:{},add(){},setAttribute(){}});
 let env={ajdut:require("./ajdut-records.json").records,assert,console,document:{querySelector:s=>elements[s]??=el(),querySelectorAll:()=>[],createElement:t=>t==='canvas'?createCanvas(1,1):el()},lucide:{createIcons(){}},Option:class{},window:{addEventListener(){}},ZXingBrowser:require(process.cwd()+'/dist/z.js'),localStorage:{getItem:k=>db[k],setItem:(k,v)=>db[k]=v},setTimeout,clearTimeout,Response,DecompressionStream,AbortSignal,fetch:async p=>new Response(fs.readFileSync('dist/'+p))};
 const run=s=>vm.runInNewContext(s,env);
-for(let x of ['catalog','match','marks','detect','versions','signals','country-data','ajdut','local','visual','shelf-detect','shelf','app'])run(fs.readFileSync('dist/'+x+'.js','utf8'));
+for(let x of ['catalog','match','marks','detect','versions','product-data','resolution','signals','country-data','ajdut','local','visual','shelf-detect','shelf','app'])run(fs.readFileSync('dist/'+x+'.js','utf8'));
 run(`(async()=>{
 const it=await (await fetch("italy.json")).json(),data=it.prodotti;
 let codes=Object.keys(byGTIN),bad=0,missing=0;
@@ -152,6 +152,15 @@ assert(box.innerHTML.includes('date syrup')&&box.innerHTML.includes('כשר לפ
 globalThis.scanLog={begin(){},save(){},deliveryStatus(){},productStatus:async()=>({decision:'kosher',previousScan:false})};
 await lookup(jar);
 assert(box.innerHTML.includes('Admin review')&&box.innerHTML.includes('class="status verdict yes')&&box.innerHTML.includes('date syrup'));
+for(const pack of [packageSeed.peanut,...packageSeed.snacks]){
+  const expected=scanPolicy.fresh(pack.date,today());
+  for(const review of [null,{decision:'kosher'}]){
+    scanLog.productStatus=async()=>review;
+    await lookup(pack.code);
+    assert.equal(box.innerHTML.includes('registryVerdict'),expected,pack.name);
+    assert.equal(resolveScan(codeInfo(pack.code,data),review).type==='listed',expected,pack.name);
+  }
+}
 scanLog.productStatus=async()=>({decision:'not-kosher',name:'<unsafe>'});
 await lookup(jar);assert(box.innerHTML.includes('Not kosher')&&!box.innerHTML.includes('<unsafe>'));
 for(const method of ['barcode','catalog','reviewed']){

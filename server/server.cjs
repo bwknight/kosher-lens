@@ -23,6 +23,10 @@ const ai=require('./ai.cjs');
 const quality=require('./quality.cjs');
 adminAssets.set('/admin/quality.js','quality.js');
 const israel=require('./israel.cjs').start();
+const products=require('./product-store.cjs').createStore();
+function refreshProducts(){products.refresh(catalog.active,israel.data)}
+refreshProducts();
+setInterval(()=>{try{refreshProducts()}catch(e){console.error('Product refresh:',e.message)}},3600000).unref();
 scans.aiCache.setRevision(country=>'v45:'+catalog.active.hash+(country==='IL'?':'+Object.values(israel.data).map(d=>d.date).join(','):''));
 async function body(req){
   const chunks=[];let size=0;
@@ -55,7 +59,7 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
-    if(name==='/api/basket'||name==='/api/ai'||name==='/api/scans'||name==='/api/product-status'||name==='/api/qa-photo'){
+    if(name==='/api/basket'||name==='/api/ai'||name==='/api/scans'||name==='/api/product-catalog'||name==='/api/product-status'||name==='/api/qa-photo'){
       res.setHeader('Cache-Control','no-store');
       if(['http://127.0.0.1:43871','https://appassets.androidplatform.net'].includes(req.headers.origin)){
         res.setHeader('Access-Control-Allow-Origin',req.headers.origin);
@@ -87,6 +91,10 @@ http.createServer(async(req,res)=>{
       if(now!==minute){minute=now;requests=0;statusRequests=0}
       if((name==='/api/scans'?++requests:++statusRequests)>600)return json(429,{error:'Retry later'});
       const data=await body(req);
+      if(name==='/api/product-catalog'){
+        refreshProducts();
+        return json(200,products.snapshot(data.country,data.revision));
+      }
       return json(200,name==='/api/scans'?scans.ingest(data):scans.productStatus(data));
     }
     if(name==='/admin'||name.startsWith('/admin/')){
