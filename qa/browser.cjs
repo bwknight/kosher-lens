@@ -263,8 +263,12 @@ const run=async(type,profile)=>{
     });
     await waitCount(prior+3);
     const of=await admin.evaluate(async()=> (await (await fetch('/admin/api/field')).json()).rows);
-    assert.equal(of[0].method,'shelf');assert.equal(of[0].label,1);assert.equal(of[0].seal,1);
-    assert.equal(of[1].reason,'unverified');assert.equal(of[2].expected,'7290000446547');
+    const recent=of.slice(0,3);
+    const shelfFailure=recent.find(row=>row.method==='shelf');
+    assert(shelfFailure,JSON.stringify(recent));
+    assert.equal(shelfFailure.label,1);assert.equal(shelfFailure.seal,1);
+    assert.equal(recent.filter(row=>row.method==='manual'&&row.reason==='unverified').length,1,JSON.stringify(recent));
+    assert.equal(recent.filter(row=>row.expected==='7290000446547'&&row.reason==='wrong-product').length,1,JSON.stringify(recent));
     await admin.locator('#fieldStop').click();
     await admin.locator('#fieldBar').waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
