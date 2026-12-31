@@ -222,6 +222,66 @@ const run=async(type,profile)=>{
     await page.reload();await page.selectOption('#country','IL');
     await page.getByRole('button',{name:'Scan barcode',exact:true}).click();
     await page.getByText('Camera unavailable').waitFor();
+    // The tester must explicitly start on the authenticated browser.
+    assert(await page.locator('#fieldBar').isHidden());
+    await admin.goto(base+'/admin/#field');
+    const prior=await admin.evaluate(async()=> (await (await fetch('/admin/api/field')).json()).total);
+    await admin.locator('#fieldStart').click();
+    await admin.locator('#fieldBar').waitFor();
+    await admin.waitForFunction(()=>document.getElementById('fieldCount').textContent.includes('/10'));
+    await admin.selectOption('#country','IL');
+    const count=()=>admin.evaluate(async()=> (await (await fetch('/admin/api/field')).json()).total);
+    // Poll resolved HTTP responses in Node; an async page predicate can be truthy before its fetch resolves.
+    const waitCount=async total=>{
+      const deadline=Date.now()+15000;
+      let actual;
+      do{
+        actual=await count();
+        if(actual===total)return;
+        assert(actual<total,`Unexpected extra field reports: ${actual}, expected ${total}`);
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }while(Date.now()<deadline);
+      assert.equal(actual,total,'Field report did not reach the server');
+    };
+    const enter=async n=>{
+      await admin.locator('.manual').click();
+      await admin.fill('#code',n);await admin.locator('#form button').click();
+      await admin.locator('.fieldFeedback').waitFor();
+    };
+    await enter(code);
+    await admin.locator('.verdict.yes').waitFor();
+    await admin.locator('.close').click();
+    await enter('7290000523514');
+    assert.equal(await count(),prior);
+    await admin.locator('.fieldFeedback summary').click();
+    await admin.locator('.fieldFeedback input').fill('7290000446547');
+    await admin.locator('[data-field-reason="wrong-product"]').click();
+    await admin.locator('.close').click();
+    await waitCount(prior+1);
+    await enter('7290000523514');
+    assert.equal(await count(),prior+1,'No provisional failures');
+    await admin.locator('.close').click();
+    await waitCount(prior+2);
+    await admin.reload();await admin.locator('#fieldBar').waitFor();
+    await admin.selectOption('#country','IL');
+    await admin.evaluate(()=>{
+      const shared=new Map(),b={code:'7290000523514',type:'review',name:'Sample'};
+      for(let i=0;i<15;i++){
+        const detail={...b};scanLog.shelf({shared},detail);
+        fieldTest.observe(detail,'live',{marks:[{}],text:'private text'});
+      }
+      fieldTest.finish();
+    });
+    await waitCount(prior+3);
+    const of=await admin.evaluate(async()=> (await (await fetch('/admin/api/field')).json()).rows);
+    const recent=of.slice(0,3);
+    const shelfFailure=recent.find(row=>row.method==='shelf');
+    assert(shelfFailure,JSON.stringify(recent));
+    assert.equal(shelfFailure.label,1);assert.equal(shelfFailure.seal,1);
+    assert.equal(recent.filter(row=>row.method==='manual'&&row.reason==='unverified').length,1,JSON.stringify(recent));
+    assert.equal(recent.filter(row=>row.expected==='7290000446547'&&row.reason==='wrong-product').length,1,JSON.stringify(recent));
+    await admin.locator('#fieldStop').click();
+    await admin.locator('#fieldBar').waitFor({state:'hidden'});
     assert.deepEqual(errors,[]);
     console.log(type.name(),profile.viewport,'language, offline checks, camera denial, scan and admin sync passed');
   }finally{await browser.close()}

@@ -21,6 +21,7 @@ const adminAssets=new Map([['/admin','index.html'],['/admin/','index.html'],['/a
 const scans=require('./scans.cjs');
 const ai=require('./ai.cjs');
 const quality=require('./quality.cjs');
+const field=require('./field.cjs');
 adminAssets.set('/admin/quality.js','quality.js');
 const israel=require('./israel.cjs').start();
 const products=require('./product-store.cjs').createStore();
@@ -65,6 +66,10 @@ http.createServer(async(req,res)=>{
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('X-Frame-Options','DENY');
     const url=new URL(req.url,'http://localhost'),name=decodeURIComponent(url.pathname);
+    if(name==='/api/field'){
+      res.setHeader('Cache-Control','no-store');
+      return json(200,await field.handle(req,res,body));
+    }
     if(name==='/api/basket'||name==='/api/ai'||name==='/api/scans'||name==='/api/product-catalog'||name==='/api/product-status'||name==='/api/qa-photo'){
       res.setHeader('Cache-Control','no-store');
       if(['http://127.0.0.1:43871','https://appassets.androidplatform.net'].includes(req.headers.origin)){
@@ -124,6 +129,7 @@ http.createServer(async(req,res)=>{
         if(adminAssets.has(name)){const f=adminAssets.get(name);return finish(200,types[path.extname(f)],fs.readFileSync(path.join(__dirname,'..','dashboard',f)))}
         if(name==='/admin/api/ai-calls')return json(200,ai.calls(url.searchParams));
         if(name==='/admin/api/ai-cache')return json(200,scans.aiCache.list(url.searchParams));
+        if(name==='/admin/api/field')return json(200,field.list(url.searchParams.get('offset')));
         if(name==='/admin/api/quality')return json(200,{...quality.list(),ai:ai.stats()});
         if(name==='/admin/api/quality/photo'){
           const id=url.searchParams.get('id'),v=url.searchParams.get('variant');
@@ -143,6 +149,7 @@ http.createServer(async(req,res)=>{
       }
       if(req.method==='POST'&&req.headers['x-kosherlens-action']==='review'){
         if(name==='/admin/api/ai-cache')return json(200,scans.aiCache.edit(await body(req)));
+        if(name==='/admin/api/field/start')return json(200,field.start(res));
         if(name==='/admin/api/quality/review')return json(200,quality.review(await body(req)));
         if(name==='/admin/api/quality/run')return json(200,quality.start((await body(req)).full===true));
         if(name==='/admin/api/scans/review')return json(200,scans.review(await body(req)));

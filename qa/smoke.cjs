@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const url=process.argv[2]||'https://kosher-lens-production.up.railway.app';
 const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../KosherLens/Web/index.html'),'utf8');
 const scripts=[...html.matchAll(/src="([\w-]+\.js\?v=\d+)"/g)].map(m=>m[1]);
-const required=['product-data','resolution','product-sync','shelf-reader','signals','app','israel','israel-ui','ai','report','analytics','shelf-detect','basket'].map(name=>{
+const required=['product-data','resolution','product-sync','shelf-reader','signals','app','israel','israel-ui','ai','report','analytics','shelf-detect','basket','field'].map(name=>{
   const src=scripts.find(s=>s.startsWith(name+'.js?'));
   assert(src,'Missing release script: '+name);
   return src;
@@ -14,6 +14,8 @@ async function probe(){
   assert.match(page,/id="country"/);
   for(const src of required)assert(page.includes('src="'+src+'"'),'Waiting for '+src);
   assert.equal((await get('/admin/api/quality')).status,401);
+  assert.equal((await get('/admin/api/field')).status,401);
+  assert.equal((await get('/api/field')).status,403);
   for(const src of required)assert.equal((await get('/'+src)).status,200,src);
   const catalog=await fetch(url+'/api/product-catalog',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({country:'IL'}),signal:AbortSignal.timeout(12000)});

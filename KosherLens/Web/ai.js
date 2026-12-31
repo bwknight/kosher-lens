@@ -84,6 +84,7 @@ async function attachAI(input,n,photo,ticket){
       if(!res.ok)throw Error(String(res.status));
       const data=await res.json();if(!current())return;
       if(data.miss){start();return}
+      globalThis.fieldTest?.ai();
       if(data.reviewed){
         area.replaceChildren();
         claim?.replaceChildren();
@@ -178,7 +179,7 @@ async function attachAI(input,n,photo,ticket){
       picker();
     }catch(e){
       if(!current())return;
-      start();if(mode==='cached')return;add('p',e.message==='429'?tr('AI limit reached','מכסת ה־AI מוצתה','Límite de IA alcanzado'):
+      start();if(mode==='cached')return;globalThis.fieldTest?.ai(true);add('p',e.message==='429'?tr('AI limit reached','מכסת ה־AI מוצתה','Límite de IA alcanzado'):
         tr('AI unavailable. Check the label.','בדיקת AI אינה זמינה. בדקו את התווית.','IA no disponible. Comprueba la etiqueta.'));
     }finally{busy=false;clearTimeout(timer)}
   }

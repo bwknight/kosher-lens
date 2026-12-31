@@ -253,6 +253,7 @@ async function liveShelf(){
               Number(!!a.code)-Number(!!b.code)||a.observations.frames-b.observations.frames)[0];
           if(target)reader.read(target,()=>tracks.find(b=>b.id===target.id));
           let codes=0,names=0;
+          globalThis.fieldTest?.unlock();
           for(const b of tracks){
             const obs=shelfObservation(b);
             const identity=observedProduct(b,obs);
@@ -265,6 +266,7 @@ async function liveShelf(){
               if(b.code)codes++;else names++;
               seenCodes.add(identity.padStart(14,"0"));
               globalThis.scanLog?.shelf({shared},detail);
+              globalThis.fieldTest?.observe(detail,'live',obs,lock?.id===b.id);
             }else if(b.name)names++;
             const caption=obs.warning?esc(obs.warning):detail?esc(detail.name)+'<br>'+(b.code?'':'Label match · ')+esc(detail.status):obs.confirmed?
               esc(b.name||'Package')+'<br>'+esc(obs.marks[0].name+' · '+obs.marks[0].designation+' · Show barcode'):b.name?(b.checked?'Possible · repeated view · ':'Possible · ')+esc(b.name):esc(b.quality||'');
@@ -357,6 +359,7 @@ function renderShelf(){
   processShelf(s,run);
 }
 function paintShelfItem(b,i){
+  if(b.done&&!shelfSession?.demo)globalThis.fieldTest?.observe(b,'frozen');
   const status=b.status||'Checking…',name=b.name||'Product '+(i+1);
   b.tile.className=b.type||'unknown';b.tile.setAttribute('aria-label',name+' · '+status);
   b.row.className='shelfRow '+b.tile.className;
@@ -392,6 +395,7 @@ function drawShelfBox(){
 }
 function openShelfItem(i){
   const s=shelfSession,b=s.boxes[i];s.active=i;globalThis.scanLog?.resume(b.scanEvent);
+  globalThis.fieldTest?.focus(b);
   const c=shelfCrop(s.src,b,2200);
   original=photoSource=c;packageMarks=safeDetect(c);context={fromPhoto:true,marks:packageMarks,q:'',text:''};
   if(b.code)return lookup(b.code,true,'','',{marks:packageMarks,warning:b.warning},'shelf');

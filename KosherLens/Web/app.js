@@ -37,6 +37,7 @@ function stop() {
 dlg.onclose = () => {
   // The browser may deliver a previous close after the next scan has opened.
   if(dlg.open)return;
+  globalThis.fieldTest?.finish();
   endShelf();
   stop();
   original = photoSource = null;
@@ -65,6 +66,7 @@ function show(title, body, authority = null) {
       : "") +
     (["Compare your package","Product check","Product identified","Check the sealed package","Scan a shelf","Live shelf view","Package check"].includes(title)?standardReview():"") + body;
   if(typeof attachQAReport==='function' && box.querySelector('.verdict,.registryVerdict,#term'))attachQAReport(box);
+  globalThis.fieldTest?.view(title);
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
   if (!box.querySelector(".verdict")) box.querySelector("input")?.focus();
@@ -668,6 +670,7 @@ for (let [k, m] of Object.entries(markets).sort((a, b) =>
 ))
   picker.add(new Option(m[0], k));
 function change() {
+  globalThis.fieldTest?.finish();
   stop();
   endShelf();
   original=photoSource=null; packageMarks=[];
@@ -1717,7 +1720,7 @@ function example(bar) {
     g.fillText("Tassoni", 55, 106);
     g.fillText("Cedrata", 55, 196);
   }
-  c.toBlob(readPhoto);
+  c.toBlob(blob=>{globalThis.fieldTest?.sample();readPhoto(blob)});
 }
 
 
